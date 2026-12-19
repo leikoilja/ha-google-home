@@ -201,7 +201,7 @@
         "step": {
           "init": {
             "title": "Aldaketen galdeketa desgaituta dago",
-            "description": "**Gaitu aldaketen galdeketa** aukera desgaituta dago integrazioaren sistema-aukeretan; beraz, integrazioak ez ditu zure gailuak berez egiaztatzen. Alarmak, tenporizadoreak eta gainerako entitateak eskatzen duzunean soilik eguneratzen dira, adibidez **Freskatu gailuak** ekintzarekin. Zerk funtzionatzen duen oraindik jakiteko, kontsultatu {docs_url}.\n\nGaldeketa berriro gaitzen baduzu, integrazioa birkargatu egiten da eta, ondoren, zure gailuak egiaztatzen ditu bere eguneratze-tartearen arabera. Desgaituta mantentzen baduzu, konponketa hau ezkutatuta egongo da galdeketa gaitu eta berriro desgaitu arte.",
+            "description": "**Gaitu aldaketak ikusteko inkesta** aukera desgaituta dago integrazioaren sistema-aukeretan; beraz, integrazioak ez ditu zure gailuak berez egiaztatzen. Alarmak, tenporizadoreak eta gainerako entitateak eskatzen duzunean soilik eguneratzen dira, adibidez **Freskatu gailuak** ekintzarekin. Zerk funtzionatzen duen oraindik jakiteko, kontsultatu {docs_url}.\n\nGaldeketa berriro gaitzen baduzu, integrazioa birkargatu egiten da eta, ondoren, zure gailuak egiaztatzen ditu bere eguneratze-tartearen arabera. Desgaituta mantentzen baduzu, konponketa hau ezkutatuta egongo da galdeketa gaitu eta berriro desgaitu arte.",
             "menu_options": {
               "turn_on": "Gaitu berriro galdeketa",
               "keep_off": "Mantendu galdeketa desgaituta eta ezkutatu konponketa hau"
@@ -230,11 +230,11 @@
     },
     "homes_deselected": {
       "title": "Ez dago zure Google kontuaren etxerik hautatuta",
-      "description": "Zure Google kontua integrazioaren aukeretan desautatu dituzun etxeetako kidea da soilik; beraz, integrazioak ez ditu haietako bozgorailuak eta pantailak gehitzen. Etxe bateko gailuak gehitzeko, ireki [Google Home integrazioa]({integration_url}), hautatu **Konfiguratu**, hautatu etxea **Etxeak** atalean eta, ondoren, hautatu **Bidali**.\n\nEtxe hauek desautatuta mantendu nahi badituzu, hautatu **Ez ikusi**."
+      "description": "Zure Google kontua integrazioaren aukeretan desautatu dituzun etxeetako kidea da soilik; beraz, integrazioak ez ditu haietako bozgorailuak eta pantailak gehitzen. Etxe bateko gailuak gehitzeko, ireki [Google Home integrazioa]({integration_url}), hautatu **Konfiguratu**, hautatu etxea **Etxeak** atalean eta, ondoren, hautatu **Bidali**.\n\nEtxe hauek desautatuta mantendu nahi badituzu, hautatu **Muzin egin**."
     },
     "no_home": {
       "title": "Google-k ez du etxerik adierazten zure konturako",
-      "description": "Google-ren arabera, integrazioak saioa hasteko erabili duen kontua ez da inongo etxetako kidea; beraz, ez dago bozgorailurik edo pantailarik gehitzeko. Google Home aplikazioan, gonbidatu kontu hau zure gailuak dauden etxera, eta onartu gonbidapena. Ondoren, birkargatu [Google Home integrazioa]({integration_url}): hautatu **⋮** > **Birkargatu**.\n\nIntegrazioa nahita mantentzen ari bazara, adibidez etxez aldatzen ari zarelako, hautatu **Ez ikusi**. Jada behar ez baduzu, orri berean ezaba dezakezu."
+      "description": "Google-ren arabera, integrazioak saioa hasteko erabili duen kontua ez da inongo etxetako kidea; beraz, ez dago bozgorailurik edo pantailarik gehitzeko. Google Home aplikazioan, gonbidatu kontu hau zure gailuak dauden etxera, eta onartu gonbidapena. Ondoren, birkargatu [Google Home integrazioa]({integration_url}): hautatu **⋮** > **Birkargatu**.\n\nIntegrazioa nahita mantentzen ari bazara, adibidez etxez aldatzen ari zarelako, hautatu **Muzin egin**. Jada behar ez baduzu, orri berean ezaba dezakezu."
     },
     "unsupported_ha_version": {
       "title": "Google Home-k Home Assistant {required_version} edo berriagoa behar du",
