@@ -1,0 +1,418 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hasi saioa Google-n",
+        "description": "Integrazio honek zure Google bozgorailu eta pantailekin funtzionatzen du, adibidez Nest Mini, Nest Audio eta Nest Hub. Ez ditu gehitzen zure Google Home aplikazioko beste gailuak.\n\nAukeratu nola hasi saioa zure etxeko kide den Google kontu batean. Laguntza behar baduzu, ikusi {docs_url}.",
+        "menu_options": {
+          "browser": "Saio-hasiera nabigatzailean (gomendatua)",
+          "master_token": "Token nagusia"
+        },
+        "menu_option_descriptions": {
+          "browser": "Hasi saioa Google-n ordenagailuko nabigatzaile batean eta, ondoren, itsatsi cookie bat.",
+          "master_token": "Itsatsi lehendik duzun token nagusi bat."
+        }
+      },
+      "browser": {
+        "title": "Saio-hasiera nabigatzailean",
+        "description": "1. Ordenagailu batean, ireki {embedded_setup_url} nabigatzailearen leiho pribatu batean eta hasi saioa. Onartu ondoren, baliteke orria kargatzen jarraitzea; hori normala da.\n2. Ireki nabigatzailearen garatzaile-tresnak eta bilatu `accounts.google.com` domeinuko cookieak.\n3. Kopiatu `oauth_token` cookiearen balioa eta itsatsi behean berehala. Laster iraungi daiteke eta behin bakarrik funtzionatzen du.\n\nUrratsez urratseko argibideak: {browser_docs_url}\n\nSaioa hasteko beste modu bat aukeratzeko, itxi leiho hau eta gehitu berriro integrazioa.",
+        "data": {
+          "oauth_token": "oauth_token cookiea"
+        },
+        "data_description": {
+          "oauth_token": "oauth2_4/ aurrizkiarekin hasten da"
+        }
+      },
+      "master_token": {
+        "title": "Token nagusia",
+        "description": "Itsatsi lehenago lortu duzun token nagusi bat, adibidez beste tresna batekin lortutakoa.\n\nSaioa hasteko beste modu bat aukeratzeko, itxi leiho hau eta gehitu berriro integrazioa.",
+        "data": {
+          "master_token": "Google kontuaren token nagusia"
+        },
+        "data_description": {
+          "master_token": "aas_et/ aurrizkiarekin hasten da"
+        }
+      },
+      "homes": {
+        "title": "Aukeratu etxeak",
+        "description": "Zure Google kontua hainbat etxetako kidea da. Aukeratu zein etxetako bozgorailuak eta pantailak gehitu nahi dituzun. Geroago alda dezakezu integrazioaren aukeretan: hautatu **Konfiguratu** integrazioaren orrian.",
+        "data": {
+          "homes": "Etxeak"
+        },
+        "data_description": {
+          "homes": "Hautatu etxe bat gutxienez. Zure kontua geroago sartzen den etxeetako bozgorailuak eta pantailak ere gehitzen dira."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Hasi saioa berriro",
+        "description": "Hasi saioa berriro {name} integrazioak erabiltzen duen Google kontuan. Zure gailuak, entitateak eta automatizazioak dauden bezala geratzen dira. Hori egin arte, baliteke zure gailuen entitateek balio zaharkituak erakustea edo erabilgarri ez egotea.",
+        "data": {
+          "sign_in_method": "Saioa hasteko metodoa",
+          "oauth_token": "oauth_token cookiea",
+          "master_token": "Google kontuaren token nagusia"
+        },
+        "data_description": {
+          "oauth_token": "1. Ordenagailu batean, ireki {embedded_setup_url} nabigatzailearen leiho pribatu batean eta hasi saioa Google kontu berean. Onartu ondoren, baliteke orria kargatzen jarraitzea; hori normala da.\n2. Ireki nabigatzailearen garatzaile-tresnak eta bilatu `accounts.google.com` domeinuko cookieak.\n3. Kopiatu `oauth_token` cookiearen balioa eta itsatsi eremu honetan berehala. Laster iraungi daiteke eta behin bakarrik funtzionatzen du.\n\nUrratsez urratseko argibideak: {browser_docs_url}\n\noauth2_4/ aurrizkiarekin hasten da",
+          "master_token": "Itsatsi Google kontu bereko token nagusi bat, adibidez beste tresna batekin lortutakoa.\n\naas_et/ aurrizkiarekin hasten da"
+        }
+      }
+    },
+    "error": {
+      "oauth-token-invalid": "Google-k ez du saio-hasiera onartu. Lortu cookie berri bat eta itsatsi berehala: laster iraungi daiteke eta behin bakarrik funtzionatzen du. Kopiatu balio osoa, oauth2_4/ aurrizkitik hasita.",
+      "master-token-invalid": "Google-k ez du token nagusia onartu. Egiaztatu ondo kopiatu duzula. Lehen funtzionatzen bazuen, adibidez Google kontuko pasahitza aldatu zenuen arte, Google-k ez du onartzen jada: erabili saio-hasiera nabigatzailean horren ordez.",
+      "google-rejected": "Google-k ez du saio-hasiera onartu. Xehetasunak ikusteko, kontsultatu Home Assistant-en erregistroa.",
+      "google-unreachable": "Ezin izan da Google-rekin konektatu. Egiaztatu Home Assistant Internetera konektatuta dagoela eta saiatu berriro.",
+      "google-busy": "Google lanpetuta dago edo saio-hasierak mugatzen ari da. Itxaron minutu batzuk eta hasi saioa berriro.",
+      "oauth-token-format": "Cookiearen balioak oauth2_4/ aurrizkiarekin hasi behar du. Kopiatu oauth_token cookiearen balio osoa eta itsatsi hemen.",
+      "master-token-format": "Token nagusiak aas_et/ aurrizkiarekin hasi behar du. Kopiatu token osoa eta itsatsi hemen.",
+      "master-token-empty": "Soilik aas_et/ sartu da. Kopiatu token nagusi osoa eta itsatsi hemen.",
+      "master-token-characters": "Token nagusiak zuriuneak, lerro-jauziak edo onartzen ez diren karaktereak ditu. Kopiatu berriro token osoa eta itsatsi hemen lerro bakarrean.",
+      "master-token-too-short": "Token nagusiak 200 karaktere izan behar ditu gutxienez. Kopiatu token osoa. Luzera: {token_length} karaktere.",
+      "other-account": "Beste Google kontu batean hasi duzu saioa; beraz, ez da ezer aldatu. Hasi saioa integrazio honek erabiltzen duen kontuarekin. Beste kontua erabili nahi baduzu, ezabatu integrazioa eta gehitu berriro.",
+      "no-home-selected": "Aukeratu etxe bat gutxienez."
+    },
+    "abort": {
+      "no-home": "Google-ren arabera, kontu hau ez da inongo etxetako kidea; beraz, ez dago bozgorailurik edo pantailarik gehitzeko. Google Home aplikazioan, gonbidatu kontua zure gailuak dauden etxera eta onartu gonbidapena; ondoren, gehitu berriro integrazioa. Google Workspace kontu bat ezin da gonbidatu; beraz, gehitu integrazioa etxeko kide den Gmail kontu batekin. Xehetasunak ikusteko, kontsultatu {docs_url}.",
+      "unsupported-ha-version": "Google Home integrazioaren bertsio honek Home Assistant {required_version} edo berriagoa behar du, baina sistema honek {current_version} bertsioa erabiltzen du. Eguneratu Home Assistant eta gehitu berriro integrazioa. Home Assistant {current_version} bertsioan jarraitu nahi baduzu, instalatu integrazioaren bertsio zaharrago bat. Urratsak ikusteko, kontsultatu {docs_url}."
+    }
+  },
+  "entity": {
+    "button": {
+      "reboot": {
+        "name": "Berrabiarazi"
+      }
+    },
+    "number": {
+      "alarm_volume": {
+        "name": "Alarmaren bolumena"
+      }
+    },
+    "sensor": {
+      "alarms": {
+        "name": "Alarmak"
+      },
+      "device": {
+        "name": "Gailua"
+      },
+      "timers": {
+        "name": "Tenporizadoreak"
+      },
+      "wifi_network": {
+        "name": "Wi-Fi sarea"
+      }
+    },
+    "switch": {
+      "do_not_disturb": {
+        "name": "Ez molestatu"
+      }
+    },
+    "event": {
+      "alarm_events": {
+        "name": "Alarma-gertaerak",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ringing": "Jotzen",
+              "snoozed": "Atzeratuta",
+              "stopped": "Geldituta"
+            }
+          }
+        }
+      },
+      "timer_events": {
+        "name": "Tenporizadore-gertaerak",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ringing": "Jotzen",
+              "stopped": "Geldituta"
+            }
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "alarms_and_timers_not_fetched": {
+      "message": "Ezin izan dira {device} gailuaren uneko alarmak eta tenporizadoreak eskuratu; beraz, ez da ezer ezabatu bertatik. Egiaztatu linean dagoela eta saiatu berriro geroago."
+    },
+    "alarms_and_timers_not_fetched_token_rejected_polling_off": {
+      "message": "Ezin izan dira {device} gailuaren uneko alarmak eta tenporizadoreak eskuratu; beraz, ez da ezer ezabatu bertatik. Gailuak bere tokena baztertu du. Galdeketa desgaituta dago; beraz, integrazioak ez dio Google-ri token berririk eskatzen bere kabuz: exekutatu «Freskatu gailuak» ekintza eta saiatu berriro."
+    },
+    "alarms_and_timers_not_fetched_from_devices": {
+      "message": "Ezin izan dira gailu hauen uneko alarmak eta tenporizadoreak eskuratu; beraz, ez da ezer ezabatu haietatik: {devices}. Egiaztatu linean daudela eta saiatu berriro geroago."
+    },
+    "alarms_and_timers_not_deleted": {
+      "message": "{device} gailuak ez du berretsi alarmak edo tenporizadoreak ezabatu dituenik; beraz, baliteke oraindik ezarrita egotea. Egiaztatu linean dagoela eta saiatu berriro geroago."
+    },
+    "alarms_and_timers_not_deleted_token_rejected_polling_off": {
+      "message": "{device} gailuak ez du berretsi alarmak edo tenporizadoreak ezabatu dituenik; beraz, baliteke oraindik ezarrita egotea. Gailuak bere tokena baztertu du. Galdeketa desgaituta dago; beraz, integrazioak ez dio Google-ri token berririk eskatzen bere kabuz: exekutatu «Freskatu gailuak» ekintza eta saiatu berriro."
+    },
+    "alarms_and_timers_not_deleted_from_devices": {
+      "message": "Ezin izan dira gailu hauetako alarmak edo tenporizadoreak ezabatu, edo ezin izan da berretsi ezabatu direla: {devices}. Egiaztatu linean daudela eta saiatu berriro geroago."
+    },
+    "alarms_and_timers_not_deleted_from_devices_token_rejected_polling_off": {
+      "message": "Ezin izan dira gailu hauetako alarmak edo tenporizadoreak ezabatu, edo ezin izan da berretsi ezabatu direla: {devices}. Gutxienez horietako batek bere tokena baztertu du. Galdeketa desgaituta dago; beraz, integrazioak ez dio Google-ri token berririk eskatzen bere kabuz: exekutatu «Freskatu gailuak» ekintza, egiaztatu gailuak linean daudela eta saiatu berriro."
+    },
+    "invalid_alarm_id": {
+      "message": "“{alarm_id}” ez da alarma-ID bat. Kopiatu IDa, alarm/ aurrizkiarekin hasten dena, gailuaren alarma-sentsorearen alarms atribututik."
+    },
+    "invalid_timer_id": {
+      "message": "“{timer_id}” ez da tenporizadore-ID bat. Kopiatu IDa, timer/ aurrizkiarekin hasten dena, gailuaren tenporizadore-sentsorearen timers atribututik."
+    },
+    "alarm_not_found": {
+      "message": "Ezin izan da {alarm_id} alarma aurkitu hautatutako gailuetan. Baliteke dagoeneko jo izana edo ezabatu izana."
+    },
+    "timer_not_found": {
+      "message": "Ezin izan da {timer_id} tenporizadorea aurkitu hautatutako gailuetan. Baliteke dagoeneko amaitu izana edo ezabatu izana."
+    },
+    "device_offline": {
+      "message": "Ezin izan da {device} gailuarekin konektatu. Egiaztatu piztuta eta zure sarera konektatuta dagoela, eta saiatu berriro."
+    },
+    "device_no_reply": {
+      "message": "{device} gailuak ez du berretsi hau egin duenik: ez du garaiz erantzun, edo haren erantzuna eten egin da. Egiaztatu linean dagoela eta saiatu berriro."
+    },
+    "device_token_rejected": {
+      "message": "{device} gailuak bere tokena baztertu du. Integrazioak Google-ri token bat eskatzen jarraitzen du; beraz, saiatu berriro geroago."
+    },
+    "device_token_rejected_polling_off": {
+      "message": "{device} gailuak bere tokena baztertu du. Galdeketa desgaituta dago; beraz, integrazioak ez dio Google-ri token berririk eskatzen bere kabuz: exekutatu «Freskatu gailuak» ekintza eta saiatu berriro."
+    },
+    "device_not_ready": {
+      "message": "{device} gailuak “ez da aurkitu” erantzun du. Baliteke oraindik abiarazten ari izatea; kasu horretan, saiatu berriro geroago. Bestela, baliteke hau onartzen ez izatea."
+    },
+    "device_request_failed": {
+      "message": "Ezin izan da hau egin {device} gailuan. Xehetasunak ikusteko, kontsultatu Home Assistant-en erregistroa."
+    },
+    "devices_not_rebooted": {
+      "message": "Gailu hauek ez dute berretsi berrabiaraziko direnik: {devices}. Egiaztatu linean daudela eta saiatu berriro geroago."
+    },
+    "saved_sign_in_invalid": {
+      "message": "Gordetako saio-hasierako datuak falta dira edo baliogabeak dira. Hasi saioa berriro."
+    },
+    "sign_in_rejected": {
+      "message": "Google-k ez du saio-hasiera onartu ({reason}). Hasi saioa berriro."
+    }
+  },
+  "issues": {
+    "polling_disabled": {
+      "title": "Aldaketen galdeketa desgaituta dago",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Aldaketen galdeketa desgaituta dago",
+            "description": "**Gaitu aldaketen galdeketa** aukera desgaituta dago integrazioaren sistema-aukeretan; beraz, integrazioak ez ditu zure gailuak berez egiaztatzen. Alarmak, tenporizadoreak eta gainerako entitateak eskatzen duzunean soilik eguneratzen dira, adibidez **Freskatu gailuak** ekintzarekin. Zerk funtzionatzen duen oraindik jakiteko, kontsultatu {docs_url}.\n\nGaldeketa berriro gaitzen baduzu, integrazioa birkargatu egiten da eta, ondoren, zure gailuak egiaztatzen ditu bere eguneratze-tartearen arabera. Desgaituta mantentzen baduzu, konponketa hau ezkutatuta egongo da galdeketa gaitu eta berriro desgaitu arte.",
+            "menu_options": {
+              "turn_on": "Gaitu berriro galdeketa",
+              "keep_off": "Mantendu galdeketa desgaituta eta ezkutatu konponketa hau"
+            }
+          }
+        },
+        "abort": {
+          "polling_kept_off": "Galdeketa desgaituta geratzen da, eta konponketa hau ezkutatuta."
+        }
+      }
+    },
+    "invalid_update_interval": {
+      "title": "Gordetako eguneratze-tartea {min_interval} s baino txikiagoa da",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Gordetako eguneratze-tartea {min_interval} s baino txikiagoa da",
+            "description": "Integrazioaren aukeretan gordetako eguneratze-tartea {interval} s da, eta hori gutxieneko {min_interval} s baino txikiagoa da. Integrazioak balio lehenetsia erabiltzen du horren ordez, eta zure gailuak {default_interval} s-ko tarteetan egiaztatzen ditu.\n\n0 gorde bazenuen ohiko egiaztapen horiek gelditzeko, desgaitu galdeketa horren ordez. 0 ez bezala, horrek Bluetooth eskaneatzeak eta mDNSk aurkitzen dituen gailu berriak gehitzea ere gelditzen ditu. Xehetasunak ikusteko, kontsultatu {docs_url}.\n\nBeste tarte bat erabiltzeko, ireki [Google Home integrazioa]({integration_url}), hautatu **Konfiguratu**, sartu tartea eta, ondoren, hautatu **Bidali**.",
+            "menu_options": {
+              "use_default": "Erabili {default_interval} s balio lehenetsia",
+              "turn_off_polling": "Desgaitu galdeketa horren ordez"
+            }
+          }
+        }
+      }
+    },
+    "homes_deselected": {
+      "title": "Ez dago zure Google kontuaren etxerik hautatuta",
+      "description": "Zure Google kontua integrazioaren aukeretan desautatu dituzun etxeetako kidea da soilik; beraz, integrazioak ez ditu haietako bozgorailuak eta pantailak gehitzen. Etxe bateko gailuak gehitzeko, ireki [Google Home integrazioa]({integration_url}), hautatu **Konfiguratu**, hautatu etxea **Etxeak** atalean eta, ondoren, hautatu **Bidali**.\n\nEtxe hauek desautatuta mantendu nahi badituzu, hautatu **Ez ikusi**."
+    },
+    "no_home": {
+      "title": "Google-k ez du etxerik adierazten zure konturako",
+      "description": "Google-ren arabera, integrazioak saioa hasteko erabili duen kontua ez da inongo etxetako kidea; beraz, ez dago bozgorailurik edo pantailarik gehitzeko. Google Home aplikazioan, gonbidatu kontu hau zure gailuak dauden etxera, eta onartu gonbidapena. Ondoren, birkargatu [Google Home integrazioa]({integration_url}): hautatu **⋮** > **Birkargatu**.\n\nIntegrazioa nahita mantentzen ari bazara, adibidez etxez aldatzen ari zarelako, hautatu **Ez ikusi**. Jada behar ez baduzu, orri berean ezaba dezakezu."
+    },
+    "unsupported_ha_version": {
+      "title": "Google Home-k Home Assistant {required_version} edo berriagoa behar du",
+      "description": "Google Home integrazioaren bertsio honek Home Assistant {required_version} edo berriagoa behar du, baina sistema honek {current_version} bertsioa erabiltzen du; beraz, integrazioa ez da konfiguratu. Haren ezarpenak gordetzen dira, eta haiekin abiaraziko da Home Assistant eguneratzen duzunean.\n\nHome Assistant {current_version} bertsioan jarraitu nahi baduzu, instalatu integrazioaren bertsio zaharrago bat. Urratsak ikusteko, kontsultatu {docs_url}."
+    }
+  },
+  "config_subentries": {
+    "bluetooth_device": {
+      "entry_type": "Bluetooth gailua",
+      "initiate_flow": {
+        "user": "Egin Bluetooth gailu baten jarraipena"
+      },
+      "step": {
+        "user": {
+          "title": "Egin Bluetooth gailu baten jarraipena",
+          "description": "Sartu telefono baten IRKa, edo helbidea inoiz aldatzen ez duen gailu baten MAC helbidea, adibidez erloju eta etiketa batzuena. Telefonoek noizean behin aldatzen dute helbidea; beraz, egin haien jarraipena IRK bidez. IRKa nola aurkitu jakiteko, kontsultatu {docs_url}.",
+          "data": {
+            "name": "Izena",
+            "irk_or_mac": "IRKa edo MAC helbidea",
+            "additional_departure_delay": "Irteerako atzerapen gehigarria"
+          },
+          "data_description": {
+            "name": "Jarraitzailearen izena, adibidez Alexen telefonoa.",
+            "irk_or_mac": "Telefono baten Identity Resolving Key (IRK), {irk_hex_length} digitu hamaseitar gisa edo base64 formatuan, edo MAC helbide bat, adibidez AA:BB:CC:DD:EE:FF.",
+            "additional_departure_delay": "Etxean egoeratik Kanpoan egoerara aldatu aurretik, {presence_window} segundoko ohiko presentzia-tartearen ondoren gehitzen den denbora. Denbora arruntean ez dago atzerapen gehigarririk. Atzerapen luzeago batek benetako irteera hautematea ere atzeratzen du. Eskaneatzeek ezin badute baieztatu gailua kanpoan dagoela, baliteke jarraitzailea erabilgarri ez egotea."
+          }
+        },
+        "reconfigure": {
+          "title": "Bluetooth gailuaren ezarpenak",
+          "description": "Aldatu jarraitzaile honen irteerako atzerapen gehigarria.",
+          "data": {
+            "additional_departure_delay": "Irteerako atzerapen gehigarria"
+          },
+          "data_description": {
+            "additional_departure_delay": "Etxean egoeratik Kanpoan egoerara aldatu aurretik, {presence_window} segundoko ohiko presentzia-tartearen ondoren gehitzen den denbora. Denbora arruntean ez dago atzerapen gehigarririk. Atzerapen luzeago batek benetako irteera hautematea ere atzeratzen du. Eskaneatzeek ezin badute baieztatu gailua kanpoan dagoela, baliteke jarraitzailea erabilgarri ez egotea."
+          }
+        }
+      },
+      "error": {
+        "name-empty": "Sartu izen bat.",
+        "irk-or-mac": "Sartu IRK bat edo MAC helbide bat.",
+        "irk-invalid": "Hau ez da IRK bat. Sartu {irk_bytes} byte, {irk_hex_length} digitu hamaseitar gisa edo base64 formatuan.",
+        "mac-invalid": "Hau ez da MAC helbide bat. Sartu digitu hamaseitarren sei bikote, bi punturekin edo marratxoekin bereizita, adibidez AA:BB:CC:DD:EE:FF.",
+        "already-tracked": "Gailu honen jarraipena egiten da dagoeneko.",
+        "departure-delay-invalid": "Aukeratu zerrendako irteera-atzerapenetako bat."
+      },
+      "abort": {
+        "bluetooth-tracking-off": "Bluetooth bidezko jarraipena desaktibatuta dago. Aktibatu lehenik integrazioaren aukeretan: hautatu «Konfiguratu» integrazioaren orrian.",
+        "device-removed": "Bluetooth gailu hau kendu egin da. Gehitu berriro haren jarraipena egiteko."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "update_interval": "Eguneratze-tartea (segundoak)",
+          "known_hosts": "Ostalari ezagunak",
+          "homes": "Etxeak"
+        },
+        "data_description": {
+          "update_interval": "Handitu hau zure gailuek askotan garaiz erantzuten ez badute. Lehenetsia: {default_interval} segundo.",
+          "known_hosts": "Integrazioak berez aurkitu ezin dituen bozgorailu eta pantailen IP helbideak, adibidez beste sare edo VLAN batean daudelako.",
+          "homes": "Desautatzen dituzun etxeetako bozgorailuak eta pantailak ez dira gehitzen. Etxe bat desautatzean, haren gailuak eta haien entitateak Home Assistant-etik kentzen dira; beraz, haiek erabiltzen dituzten automatizazioek, scriptek eta aginte-panelek funtzionatzeari uzten diote. Hautatu berriro etxea haiek berriro gehitzeko, eman zenizkien izen eta eremuekin."
+        },
+        "sections": {
+          "bluetooth": {
+            "name": "Bluetooth",
+            "data": {
+              "bluetooth_tracking": "Bluetooth bidezko jarraipena",
+              "bluetooth_excluded_speakers": "Bluetooth bidezko jarraipenerako erabiltzen ez diren bozgorailuak"
+            },
+            "data_description": {
+              "bluetooth_tracking": "Erabili zure bozgorailuak zure telefonoa edo beste Bluetooth gailu batzuk etxean dauden jakiteko. Aktibatu ondoren, hautatu «Egin Bluetooth gailu baten jarraipena» integrazioaren orrian, jarraitu nahi duzun gailu bakoitzeko. Desaktibatuta dagoen bitartean, integrazioak ez die Bluetooth eskaerarik bidaltzen zure bozgorailuei.",
+              "bluetooth_excluded_speakers": "Bluetooth gailuak bilatzen ez dituzten bozgorailuak. Gehitu entxufatu gabe edo zerbitzuz kanpo dagoen bozgorailu bat."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "known-host-not-ip": "Sartu IP helbideak soilik, adibidez 192.168.1.20.",
+      "no-home-selected": "Aukeratu etxe bat gutxienez."
+    }
+  },
+  "services": {
+    "delete_alarm": {
+      "description": "Ezabatu alarma bat Google Home gailu batetik.",
+      "fields": {
+        "alarm_id": {
+          "description": "Alarma baten IDa (alarm/xxx).",
+          "name": "Alarmaren IDa"
+        },
+        "skip_refresh": {
+          "description": "Ez freskatu Google Home gailuak alarma bat ezabatu ondoren.",
+          "name": "Saltatu freskatzea"
+        },
+        "entity_id": {
+          "description": "Google Home gailu bat adierazten du (sensor.xxxx_alarms).",
+          "name": "Entitatea"
+        }
+      },
+      "name": "Ezabatu alarma"
+    },
+    "delete_timer": {
+      "description": "Ezabatu tenporizadore bat Google Home gailu batetik.",
+      "fields": {
+        "timer_id": {
+          "description": "Tenporizadore baten IDa (timer/xxx).",
+          "name": "Tenporizadorearen IDa"
+        },
+        "skip_refresh": {
+          "description": "Ez freskatu Google Home gailuak tenporizadore bat ezabatu ondoren.",
+          "name": "Saltatu freskatzea"
+        },
+        "entity_id": {
+          "description": "Google Home gailu bat adierazten du (sensor.xxxx_timers).",
+          "name": "Entitatea"
+        }
+      },
+      "name": "Ezabatu tenporizadorea"
+    },
+    "delete_all_alarms": {
+      "description": "Ezabatu Google Home gailuetako alarma guztiak.",
+      "fields": {
+        "skip_refresh": {
+          "description": "Ez freskatu Google Home gailuak alarmak ezabatu ondoren.",
+          "name": "Saltatu freskatzea"
+        }
+      },
+      "name": "Ezabatu alarma guztiak"
+    },
+    "delete_all_timers": {
+      "description": "Ezabatu Google Home gailuetako tenporizadore guztiak.",
+      "fields": {
+        "skip_refresh": {
+          "description": "Ez freskatu Google Home gailuak tenporizadoreak ezabatu ondoren.",
+          "name": "Saltatu freskatzea"
+        }
+      },
+      "name": "Ezabatu tenporizadore guztiak"
+    },
+    "reboot_device": {
+      "description": "Berrabiarazi Google Home gailu bat.",
+      "name": "Berrabiarazi gailua"
+    },
+    "refresh_devices": {
+      "description": "Freskatu Google Home gailu guztien egoera.",
+      "name": "Freskatu gailuak"
+    }
+  },
+  "system_health": {
+    "info": {
+      "can_reach_sign_in": "Google-ren saio-hasiera zerbitzarirako sarbidea",
+      "can_reach_device_list": "Google-ren gailu-zerrendaren zerbitzarirako sarbidea",
+      "device_list": "Google-ren gailu-zerrenda",
+      "retry_not_before": "Berriro saiatzeko lehen unea",
+      "polling": "Aldaketen galdeketa",
+      "bluetooth_tracking": "Bluetooth bidezko jarraipena",
+      "devices_listed": "Google-ren zerrendako gailuak",
+      "devices_not_answering": "Erantzuten ez duten gailuak"
+    }
+  },
+  "selector": {
+    "departure_delay": {
+      "options": {
+        "0": "0 segundo (denbora arrunta)",
+        "30": "30 segundo",
+        "60": "60 segundo",
+        "90": "90 segundo",
+        "120": "120 segundo"
+      }
+    },
+    "sign_in_method": {
+      "options": {
+        "browser": "Saio-hasiera nabigatzailean (gomendatua)",
+        "master_token": "Token nagusia"
+      }
+    }
+  }
+}
