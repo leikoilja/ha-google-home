@@ -1,0 +1,418 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Google ile oturum aç",
+        "description": "Bu entegrasyon Nest Mini, Nest Audio ve Nest Hub gibi Google hoparlör ve ekranlarınızla çalışır. Google Home uygulamanızdaki diğer cihazları eklemez.\n\nEvinizin üyesi olan bir Google hesabıyla nasıl oturum açacağınızı seçin. Yardım için bkz. {docs_url}.",
+        "menu_options": {
+          "browser": "Tarayıcı ile oturum aç (önerilen)",
+          "master_token": "Ana belirteç (Master token)"
+        },
+        "menu_option_descriptions": {
+          "browser": "Masaüstü tarayıcıda Google'da oturum açın, ardından bir çerez yapıştırın.",
+          "master_token": "Önceden sahip olduğunuz bir ana belirteci yapıştırın."
+        }
+      },
+      "browser": {
+        "title": "Tarayıcı ile oturum aç",
+        "description": "1. Bir bilgisayarda gizli tarayıcı penceresinde {embedded_setup_url} adresini açın ve oturum açın. Onayladıktan sonra sayfa yüklenmeye devam edebilir; bu beklenen bir durumdur.\n2. Tarayıcının geliştirici araçlarını açın ve `accounts.google.com` için çerezleri bulun.\n3. `oauth_token` çerezinin değerini kopyalayıp hemen aşağıya yapıştırın. Kısa sürede süresi dolabilir ve yalnızca bir kez çalışır.\n\nAdım adım yönergeler: {browser_docs_url}\n\nBaşka bir oturum açma yöntemi seçmek için bu pencereyi kapatın ve entegrasyonu yeniden ekleyin.",
+        "data": {
+          "oauth_token": "oauth_token çerezi"
+        },
+        "data_description": {
+          "oauth_token": "oauth2_4/ ile başlar"
+        }
+      },
+      "master_token": {
+        "title": "Ana belirteç",
+        "description": "Daha önce örneğin başka bir araçla aldığınız ana belirteci yapıştırın.\n\nBaşka bir oturum açma yöntemi seçmek için bu pencereyi kapatın ve entegrasyonu yeniden ekleyin.",
+        "data": {
+          "master_token": "Google hesabı ana belirteci"
+        },
+        "data_description": {
+          "master_token": "aas_et/ ile başlar"
+        }
+      },
+      "homes": {
+        "title": "Evleri seç",
+        "description": "Google hesabınız birden fazla eve üye. Hoparlör ve ekranlarını eklemek istediğiniz evleri seçin. Bunu daha sonra entegrasyon seçeneklerinden değiştirebilirsiniz: entegrasyon sayfasında **Yapılandır** seçeneğini seçin.",
+        "data": {
+          "homes": "Evler"
+        },
+        "data_description": {
+          "homes": "En az bir ev seçin. Hesabınızın daha sonra katıldığı evlerdeki hoparlör ve ekranlar da eklenir."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Yeniden oturum aç",
+        "description": "{name} tarafından kullanılan Google hesabında yeniden oturum açın. Cihazlarınız, varlıklarınız ve otomasyonlarınız olduğu gibi kalır. Bunu yapana kadar cihaz varlıklarınız güncel olmayan değerler gösterebilir veya kullanılamayabilir.",
+        "data": {
+          "sign_in_method": "Oturum açma yöntemi",
+          "oauth_token": "oauth_token çerezi",
+          "master_token": "Google hesabı ana belirteci"
+        },
+        "data_description": {
+          "oauth_token": "1. Bir bilgisayarda gizli tarayıcı penceresinde {embedded_setup_url} adresini açın ve aynı Google hesabıyla oturum açın. Onayladıktan sonra sayfa yüklenmeye devam edebilir; bu beklenen bir durumdur.\n2. Tarayıcının geliştirici araçlarını açın ve `accounts.google.com` için çerezleri bulun.\n3. `oauth_token` çerezinin değerini kopyalayıp hemen bu alana yapıştırın. Kısa sürede süresi dolabilir ve yalnızca bir kez çalışır.\n\nAdım adım yönergeler: {browser_docs_url}\n\noauth2_4/ ile başlar",
+          "master_token": "Aynı Google hesabı için örneğin başka bir araçla aldığınız bir ana belirteci yapıştırın.\n\naas_et/ ile başlar"
+        }
+      }
+    },
+    "error": {
+      "oauth-token-invalid": "Google oturum açmayı kabul etmedi. Yeni bir çerez alıp hemen yapıştırın: kısa sürede süresi dolabilir ve yalnızca bir kez çalışır. oauth2_4/ ile başlayan değerin tamamını kopyalayın.",
+      "master-token-invalid": "Google ana belirteci kabul etmedi. Doğru kopyaladığınızı kontrol edin. Daha önce çalışıyorduysa (örneğin Google parolanızı değiştirene kadar), Google artık kabul etmiyordur: bunun yerine tarayıcı ile oturum açmayı kullanın.",
+      "google-rejected": "Google oturum açmayı kabul etmedi. Ayrıntılar için Home Assistant günlüğüne bakın.",
+      "google-unreachable": "Google'a ulaşılamadı. Home Assistant'ın internete bağlı olduğunu kontrol edip tekrar deneyin.",
+      "google-busy": "Google meşgul veya oturum açma işlemlerini sınırlandırıyor. Birkaç dakika bekleyip tekrar oturum açın.",
+      "oauth-token-format": "Çerez değeri oauth2_4/ ile başlamalıdır. oauth_token çerezinin tamamını kopyalayıp buraya yapıştırın.",
+      "master-token-format": "Ana belirteç aas_et/ ile başlamalıdır. Belirtecin tamamını kopyalayıp buraya yapıştırın.",
+      "master-token-empty": "Yalnızca aas_et/ girildi. Ana belirtecin tamamını kopyalayıp buraya yapıştırın.",
+      "master-token-characters": "Ana belirteç boşluk, satır sonu veya desteklenmeyen karakterler içeriyor. Belirtecin tamamını tekrar kopyalayıp tek satır olarak buraya yapıştırın.",
+      "master-token-too-short": "Ana belirteç en az 200 karakter uzunluğunda olmalıdır. Belirtecin tamamını kopyalayın. Uzunluk: {token_length} karakter.",
+      "other-account": "Farklı bir Google hesabıyla oturum açtınız, bu nedenle hiçbir değişiklik yapılmadı. Bu entegrasyonun kullandığı hesapla oturum açın. Diğer hesabı kullanmak için entegrasyonu silip yeniden ekleyin.",
+      "no-home-selected": "En az bir ev seçin."
+    },
+    "abort": {
+      "no-home": "Google bu hesabın herhangi bir eve üye olmadığını bildiriyor; bu yüzden eklenecek hoparlör veya ekran yok. Google Home uygulamasında bu hesabı cihazlarınızın bulunduğu eve davet edip daveti kabul edin, ardından entegrasyonu yeniden ekleyin. Google Workspace hesapları davet edilemediğinden eve üye bir Gmail hesabıyla ekleyin. Ayrıntılar için bkz. {docs_url}.",
+      "unsupported-ha-version": "Google Home entegrasyonunun bu sürümü Home Assistant {required_version} veya üzerini gerektirir, ancak bu sistemde {current_version} çalışıyor. Home Assistant'ı güncelleyip entegrasyonu yeniden ekleyin. Home Assistant {current_version} sürümünde kalmak için entegrasyonun daha eski bir sürümünü kurun. Adımlar için bkz. {docs_url}."
+    }
+  },
+  "entity": {
+    "button": {
+      "reboot": {
+        "name": "Yeniden başlat"
+      }
+    },
+    "number": {
+      "alarm_volume": {
+        "name": "Alarm ses düzeyi"
+      }
+    },
+    "sensor": {
+      "alarms": {
+        "name": "Alarmlar"
+      },
+      "device": {
+        "name": "Cihaz"
+      },
+      "timers": {
+        "name": "Zamanlayıcılar"
+      },
+      "wifi_network": {
+        "name": "Wi-Fi ağı"
+      }
+    },
+    "switch": {
+      "do_not_disturb": {
+        "name": "Rahatsız Etme"
+      }
+    },
+    "event": {
+      "alarm_events": {
+        "name": "Alarm olayları",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ringing": "Çalıyor",
+              "snoozed": "Ertelendi",
+              "stopped": "Durduruldu"
+            }
+          }
+        }
+      },
+      "timer_events": {
+        "name": "Zamanlayıcı olayları",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ringing": "Çalıyor",
+              "stopped": "Durduruldu"
+            }
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "alarms_and_timers_not_fetched": {
+      "message": "{device} cihazından mevcut alarmlar ve zamanlayıcılar alınamadı, bu yüzden hiçbir şey silinmedi. Çevrimiçi olduğunu kontrol edip daha sonra tekrar deneyin."
+    },
+    "alarms_and_timers_not_fetched_token_rejected_polling_off": {
+      "message": "{device} cihazından mevcut alarmlar ve zamanlayıcılar alınamadı, bu yüzden hiçbir şey silinmedi. Cihaz belirtecini reddetti. Yoklama kapalı olduğu için entegrasyon Google'dan kendiliğinden yeni belirteç istemiyor: Cihazları yenile eylemini çalıştırıp tekrar deneyin."
+    },
+    "alarms_and_timers_not_fetched_from_devices": {
+      "message": "Bu cihazlardan mevcut alarmlar ve zamanlayıcılar alınamadı, bu yüzden hiçbir şey silinmedi: {devices}. Çevrimiçi olduklarını kontrol edip daha sonra tekrar deneyin."
+    },
+    "alarms_and_timers_not_deleted": {
+      "message": "{device} alarmların veya zamanlayıcıların silindiğini onaylamadı, bu yüzden hâlâ kurulu olabilirler. Çevrimiçi olduğunu kontrol edip daha sonra tekrar deneyin."
+    },
+    "alarms_and_timers_not_deleted_token_rejected_polling_off": {
+      "message": "{device} alarmların veya zamanlayıcıların silindiğini onaylamadı, bu yüzden hâlâ kurulu olabilirler. Cihaz belirtecini reddetti. Yoklama kapalı olduğu için entegrasyon Google'dan kendiliğinden yeni belirteç istemiyor: Cihazları yenile eylemini çalıştırıp tekrar deneyin."
+    },
+    "alarms_and_timers_not_deleted_from_devices": {
+      "message": "Bu cihazlardan alarmlar veya zamanlayıcılar silinemedi ya da silindiği onaylanamadı: {devices}. Çevrimiçi olduklarını kontrol edip daha sonra tekrar deneyin."
+    },
+    "alarms_and_timers_not_deleted_from_devices_token_rejected_polling_off": {
+      "message": "Bu cihazlardan alarmlar veya zamanlayıcılar silinemedi ya da silindiği onaylanamadı: {devices}. En az biri belirtecini reddetti. Yoklama kapalı olduğu için entegrasyon Google'dan kendiliğinden yeni belirteç istemiyor: Cihazları yenile eylemini çalıştırın, cihazların çevrimiçi olduğunu kontrol edin ve tekrar deneyin."
+    },
+    "invalid_alarm_id": {
+      "message": "“{alarm_id}” geçerli bir alarm kimliği değil. alarm/ ile başlayan kimliği cihazın alarmlar sensöründeki alarms özniteliğinden kopyalayın."
+    },
+    "invalid_timer_id": {
+      "message": "“{timer_id}” geçerli bir zamanlayıcı kimliği değil. timer/ ile başlayan kimliği cihazın zamanlayıcılar sensöründeki timers özniteliğinden kopyalayın."
+    },
+    "alarm_not_found": {
+      "message": "Hedeflenen cihazlarda {alarm_id} alarmı bulunamadı. Zaten çalmış veya silinmiş olabilir."
+    },
+    "timer_not_found": {
+      "message": "Hedeflenen cihazlarda {timer_id} zamanlayıcısı bulunamadı. Zaten dolmuş veya silinmiş olabilir."
+    },
+    "device_offline": {
+      "message": "{device} cihazına ulaşılamadı. Açık ve ağınıza bağlı olduğunu kontrol edip tekrar deneyin."
+    },
+    "device_no_reply": {
+      "message": "{device} bu işlemi yaptığını onaylamadı: zamanında yanıt vermedi veya yanıtı kesildi. Çevrimiçi olduğunu kontrol edip tekrar deneyin."
+    },
+    "device_token_rejected": {
+      "message": "{device} belirtecini reddetti. Entegrasyon Google'dan yenisini istemeye devam ediyor, daha sonra tekrar deneyin."
+    },
+    "device_token_rejected_polling_off": {
+      "message": "{device} belirtecini reddetti. Yoklama kapalı olduğu için entegrasyon Google'dan kendiliğinden yeni belirteç istemiyor: Cihazları yenile eylemini çalıştırıp tekrar deneyin."
+    },
+    "device_not_ready": {
+      "message": "{device} “bulunamadı” yanıtını verdi. Hâlâ başlıyor olabilir; daha sonra tekrar deneyin veya cihaz bunu desteklemiyor olabilir."
+    },
+    "device_request_failed": {
+      "message": "{device} üzerinde bu işlem yapılamadı. Ayrıntılar için Home Assistant günlüğüne bakın."
+    },
+    "devices_not_rebooted": {
+      "message": "Bu cihazlar yeniden başlatılacaklarını onaylamadı: {devices}. Çevrimiçi olduklarını kontrol edip daha sonra tekrar deneyin."
+    },
+    "saved_sign_in_invalid": {
+      "message": "Kayıtlı oturum açma bilgileri eksik veya geçersiz. Yeniden oturum açın."
+    },
+    "sign_in_rejected": {
+      "message": "Google oturum açmayı kabul etmedi ({reason}). Yeniden oturum açın."
+    }
+  },
+  "issues": {
+    "polling_disabled": {
+      "title": "Değişiklikler için yoklama kapalı",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Değişiklikler için yoklama kapalı",
+            "description": "Entegrasyonun sistem seçeneklerinde **Değişiklikler için yoklamayı etkinleştir** kapalı, bu yüzden entegrasyon cihazlarınızı kendiliğinden kontrol etmiyor. Alarmlar, zamanlayıcılar ve diğer varlıklar yalnızca siz istediğinizde (örneğin **Cihazları yenile** eylemiyle) güncellenir. Nelerin çalışmaya devam ettiğini görmek için bkz. {docs_url}.\n\nYoklamayı tekrar açarsanız entegrasyon yeniden yüklenir ve cihazlarınızı güncelleme aralığında kontrol eder. Kapalı bırakırsanız, yoklamayı tekrar açıp kapatana kadar bu onarım gizlenir.",
+            "menu_options": {
+              "turn_on": "Yoklamayı tekrar aç",
+              "keep_off": "Yoklamayı kapalı tut ve bu onarımı gizle"
+            }
+          }
+        },
+        "abort": {
+          "polling_kept_off": "Yoklama kapalı kalmaya devam eder ve bu onarım gizlenir."
+        }
+      }
+    },
+    "invalid_update_interval": {
+      "title": "Kayıtlı güncelleme aralığı {min_interval} sn'nin altında",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Kayıtlı güncelleme aralığı {min_interval} sn'nin altında",
+            "description": "Entegrasyon seçeneklerinde kayıtlı güncelleme aralığı {interval} sn ve bu değer en az {min_interval} sn sınırının altında. Entegrasyon bunun yerine varsayılanı kullanıyor ve cihazlarınızı her {default_interval} sn'de bir kontrol ediyor.\n\nDüzenli kontrolleri durdurmak için 0 kaydettiyseniz bunun yerine yoklamayı kapatın. 0'dan farklı olarak bu işlem Bluetooth taramalarını ve mDNS ile bulunan yeni cihazların eklenmesini de durdurur. Ayrıntılar için bkz. {docs_url}.\n\nBaşka bir aralık kullanmak için [Google Home entegrasyonunu]({integration_url}) açın, **Yapılandır**'ı seçin, yeni değeri girin ve **Gönder**'e tıklayın.",
+            "menu_options": {
+              "use_default": "Varsayılan {default_interval} sn değerini kullan",
+              "turn_off_polling": "Bunun yerine yoklamayı kapat"
+            }
+          }
+        }
+      }
+    },
+    "homes_deselected": {
+      "title": "Google hesabınızın evlerinden hiçbiri seçili değil",
+      "description": "Google hesabınız yalnızca entegrasyon seçeneklerinde seçimini kaldırdığınız evlere üye; bu yüzden entegrasyon buradaki hoparlör ve ekranları eklemiyor. Bir evin cihazlarını eklemek için [Google Home entegrasyonunu]({integration_url}) açın, **Yapılandır**'ı seçin, **Evler** altında evi seçin ve **Gönder**'e tıklayın.\n\nBu evleri seçili olmadan tutmak istiyorsanız **Yoksay**'ı seçin."
+    },
+    "no_home": {
+      "title": "Google hesabınız için ev bildirmiyor",
+      "description": "Google, entegrasyonun oturum açtığı hesabın herhangi bir eve üye olmadığını bildiriyor; bu yüzden eklenecek hoparlör veya ekran yok. Google Home uygulamasında bu hesabı cihazlarınızın bulunduğu eve davet edip daveti kabul edin. Ardından [Google Home entegrasyonunu]({integration_url}) yeniden yükleyin: **⋮** > **Yeniden yükle**.\n\nEntegrasyonu bilerek tutuyorsanız (örneğin ev değiştirirken) **Yoksay**'ı seçin. Artık ihtiyacınız yoksa aynı sayfadan silebilirsiniz."
+    },
+    "unsupported_ha_version": {
+      "title": "Google Home, Home Assistant {required_version} veya üzerini gerektirir",
+      "description": "Google Home entegrasyonunun bu sürümü Home Assistant {required_version} veya üzerini gerektiriyor, ancak bu sistemde {current_version} çalışıyor; bu nedenle entegrasyon kurulmadı. Ayarları korunur ve Home Assistant'ı güncellediğinizde bu ayarlarla başlar.\n\nHome Assistant {current_version} sürümünde kalmak için entegrasyonun daha eski bir sürümünü kurun. Adımlar için bkz. {docs_url}."
+    }
+  },
+  "config_subentries": {
+    "bluetooth_device": {
+      "entry_type": "Bluetooth cihazı",
+      "initiate_flow": {
+        "user": "Bir Bluetooth cihazını izle"
+      },
+      "step": {
+        "user": {
+          "title": "Bir Bluetooth cihazını izle",
+          "description": "Bir telefonun IRK anahtarını veya bazı saat ve etiketler gibi adresi hiç değişmeyen bir cihazın MAC adresini girin. Telefonlar zaman zaman adres değiştirdiği için onları IRK ile izleyin. IRK'yi nasıl bulacağınız için bkz. {docs_url}.",
+          "data": {
+            "name": "Ad",
+            "irk_or_mac": "IRK veya MAC adresi",
+            "additional_departure_delay": "Ek ayrılış gecikmesi"
+          },
+          "data_description": {
+            "name": "İzleyicinin adı (ör. Ahmet'in telefonu).",
+            "irk_or_mac": "Bir telefonun Kimlik Çözümleme Anahtarı (IRK), {irk_hex_length} onaltılık basamak veya base64 olarak; ya da AA:BB:CC:DD:EE:FF gibi bir MAC adresi.",
+            "additional_departure_delay": "Evde durumundan Uzakta durumuna geçmeden önce normal {presence_window} saniyelik varlık penceresine eklenecek ek süre. Normal zamanlama gecikme eklemez. Daha uzun bir gecikme gerçek bir ayrılışı da geciktirir. Taramalar yokluğu doğrulayamazsa izleyici kullanılamaz hâle gelebilir."
+          }
+        },
+        "reconfigure": {
+          "title": "Bluetooth cihazı ayarları",
+          "description": "Bu izleyici için ek ayrılış gecikmesini değiştirin.",
+          "data": {
+            "additional_departure_delay": "Ek ayrılış gecikmesi"
+          },
+          "data_description": {
+            "additional_departure_delay": "Evde durumundan Uzakta durumuna geçmeden önce normal {presence_window} saniyelik varlık penceresine eklenecek ek süre. Normal zamanlama gecikme eklemez. Daha uzun bir gecikme gerçek bir ayrılışı da geciktirir. Taramalar yokluğu doğrulayamazsa izleyici kullanılamaz hâle gelebilir."
+          }
+        }
+      },
+      "error": {
+        "name-empty": "Bir ad girin.",
+        "irk-or-mac": "Bir IRK veya MAC adresi girin.",
+        "irk-invalid": "Bu geçerli bir IRK değil. {irk_bytes} baytı {irk_hex_length} onaltılık basamak veya base64 olarak girin.",
+        "mac-invalid": "Bu geçerli bir MAC adresi değil. İki nokta veya tireyle ayrılmış altı çift onaltılık basamak girin (ör. AA:BB:CC:DD:EE:FF).",
+        "already-tracked": "Bu cihaz zaten izleniyor.",
+        "departure-delay-invalid": "Listelenen ayrılış gecikmelerinden birini seçin."
+      },
+      "abort": {
+        "bluetooth-tracking-off": "Bluetooth izleme kapalı. Önce entegrasyon seçeneklerinden açın: entegrasyon sayfasında Yapılandır'ı seçin.",
+        "device-removed": "Bu Bluetooth cihazı kaldırıldı. İzlemek için yeniden ekleyin."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "update_interval": "Güncelleme aralığı (saniye)",
+          "known_hosts": "Bilinen sunucular",
+          "homes": "Evler"
+        },
+        "data_description": {
+          "update_interval": "Cihazlarınız sık sık zamanında yanıt vermiyorsa bunu artırın. Varsayılan: {default_interval} saniye.",
+          "known_hosts": "Entegrasyonun kendiliğinden bulamadığı (örneğin başka bir ağda veya VLAN'da olan) hoparlör ve ekranların IP adresleri.",
+          "homes": "Seçimini kaldırdığınız evlerdeki hoparlör ve ekranlar eklenmez. Bir evin seçimini kaldırmak cihazlarını ve varlıklarını Home Assistant'tan kaldırır; bunları kullanan otomasyonlar, betikler ve panolar çalışmayı durdurur. Verdiğiniz adlar ve alanlarla geri eklemek için evi yeniden seçin."
+        },
+        "sections": {
+          "bluetooth": {
+            "name": "Bluetooth",
+            "data": {
+              "bluetooth_tracking": "Bluetooth izleme",
+              "bluetooth_excluded_speakers": "Bluetooth izleme için kullanılmayan hoparlörler"
+            },
+            "data_description": {
+              "bluetooth_tracking": "Telefonunuzun veya diğer Bluetooth cihazlarının evde olup olmadığını anlamak için hoparlörlerinizi kullanın. Açtıktan sonra izlenecek her cihaz için entegrasyon sayfasında Bir Bluetooth cihazını izle seçeneğini seçin. Kapalıyken entegrasyon hoparlörlerinize Bluetooth isteği göndermez.",
+              "bluetooth_excluded_speakers": "Bluetooth cihazları için tarama yapmayan hoparlörler. Fişi çekili veya hizmet dışı bir hoparlörü buraya ekleyin."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "known-host-not-ip": "Yalnızca IP adresleri girin (ör. 192.168.1.20).",
+      "no-home-selected": "En az bir ev seçin."
+    }
+  },
+  "services": {
+    "delete_alarm": {
+      "description": "Bir Google Home cihazından bir alarmı siler.",
+      "fields": {
+        "alarm_id": {
+          "description": "Bir alarmın kimliği (alarm/xxx).",
+          "name": "Alarm Kimliği"
+        },
+        "skip_refresh": {
+          "description": "Bir alarm silindikten sonra Google Home cihazlarını yenilemeyi atla.",
+          "name": "Yenilemeyi atla"
+        },
+        "entity_id": {
+          "description": "Bir Google Home cihazını temsil eder (sensor.xxxx_alarms).",
+          "name": "Varlık"
+        }
+      },
+      "name": "Alarmı sil"
+    },
+    "delete_timer": {
+      "description": "Bir Google Home cihazından bir zamanlayıcıyı siler.",
+      "fields": {
+        "timer_id": {
+          "description": "Bir zamanlayıcının kimliği (timer/xxx).",
+          "name": "Zamanlayıcı Kimliği"
+        },
+        "skip_refresh": {
+          "description": "Bir zamanlayıcı silindikten sonra Google Home cihazlarını yenilemeyi atla.",
+          "name": "Yenilemeyi atla"
+        },
+        "entity_id": {
+          "description": "Bir Google Home cihazını temsil eder (sensor.xxxx_timers).",
+          "name": "Varlık"
+        }
+      },
+      "name": "Zamanlayıcıyı sil"
+    },
+    "delete_all_alarms": {
+      "description": "Google Home cihazlarındaki tüm alarmları siler.",
+      "fields": {
+        "skip_refresh": {
+          "description": "Alarmlar silindikten sonra Google Home cihazlarını yenilemeyi atla.",
+          "name": "Yenilemeyi atla"
+        }
+      },
+      "name": "Tüm alarmları sil"
+    },
+    "delete_all_timers": {
+      "description": "Google Home cihazlarındaki tüm zamanlayıcıları siler.",
+      "fields": {
+        "skip_refresh": {
+          "description": "Zamanlayıcılar silindikten sonra Google Home cihazlarını yenilemeyi atla.",
+          "name": "Yenilemeyi atla"
+        }
+      },
+      "name": "Tüm zamanlayıcıları sil"
+    },
+    "reboot_device": {
+      "description": "Bir Google Home cihazını yeniden başlatır.",
+      "name": "Cihazı yeniden başlat"
+    },
+    "refresh_devices": {
+      "description": "Tüm Google Home cihazlarının durumunu yeniler.",
+      "name": "Cihazları yenile"
+    }
+  },
+  "system_health": {
+    "info": {
+      "can_reach_sign_in": "Google oturum açma sunucusuna erişim",
+      "can_reach_device_list": "Google cihaz listesi sunucusuna erişim",
+      "device_list": "Google cihaz listesi",
+      "retry_not_before": "En erken yeniden deneme",
+      "polling": "Değişiklikler için yoklama",
+      "bluetooth_tracking": "Bluetooth izleme",
+      "devices_listed": "Google listesindeki cihazlar",
+      "devices_not_answering": "Yanıt vermeyen cihazlar"
+    }
+  },
+  "selector": {
+    "departure_delay": {
+      "options": {
+        "0": "0 saniye (normal zamanlama)",
+        "30": "30 saniye",
+        "60": "60 saniye",
+        "90": "90 saniye",
+        "120": "120 saniye"
+      }
+    },
+    "sign_in_method": {
+      "options": {
+        "browser": "Tarayıcı ile oturum aç (önerilen)",
+        "master_token": "Ana belirteç"
+      }
+    }
+  }
+}
