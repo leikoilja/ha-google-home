@@ -175,6 +175,8 @@ class GoogleHomeTimerList(GoogleHomeFeatureEntity, TimerListEntity):
         # How often the rows stopped following the speaker. An action from before that
         # deletes nothing, as a ring may have been missed.
         self._breaks = 0
+        # Whether this list was removed, which Assist can still use to cancel more timers
+        self._removed = False
 
     @property
     @override
@@ -203,6 +205,7 @@ class GoogleHomeTimerList(GoogleHomeFeatureEntity, TimerListEntity):
     @override
     async def async_will_remove_from_hass(self) -> None:
         """Stop following the timers, also for an action that outlasts this list."""
+        self._removed = True
         await super().async_will_remove_from_hass()
         self._breaks += 1
         if self._followed is not None:
@@ -382,7 +385,7 @@ class GoogleHomeTimerList(GoogleHomeFeatureEntity, TimerListEntity):
             )
         if cancel and item.status not in RUNNING_OR_PAUSED:
             return
-        if not self.available:
+        if self._removed or not self.available:
             raise AlarmsAndTimersNotFetched(self.device_name)
         speaker_id, run = next(
             (

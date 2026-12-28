@@ -34,6 +34,7 @@ from custom_components.google_home.const import (
     FETCH_DEVICES_INTERVAL,
     UNANSWERED_UPDATES,
 )
+from custom_components.google_home.exceptions import AlarmsAndTimersNotFetched
 
 # ruff sorts homeassistant as first-party, pylint as third-party
 # pylint: disable=wrong-import-order
@@ -1962,6 +1963,42 @@ async def test_assist_stops_at_a_speaker_that_fails(watch: Watch) -> None:
 
     assert seen.sent()[1] == [[T]]
     assert await seen.seen() == []
+
+
+@pytest.mark.parametrize("how", ["disabled", "reloaded"])
+async def test_assist_goes_on_with_a_removed_list(watch: Watch, how: str) -> None:
+    """Delete nothing more once the list is removed while Assist cancels all timers.
+
+    Assist gets the timers once and goes on with that list, which no longer sees a ring.
+    """
+    both = listing(timer(SET, 100, U), timer(SET))
+    seen = await watch(both)
+    assert await async_setup_component(seen.hass, "intent", {})
+    seen.replies[SPEAKER][DELETE] = confirms = Held(CONFIRMED)
+    cancel = asyncio.create_task(cancel_all_timers(seen.hass))
+    await confirms.asked.wait()
+    seen.replies[SPEAKER][DELETE] = CONFIRMED
+
+    seen.replies[SPEAKER][ALARMS] = listing(timer(SET, 100, U), timer(RINGING))
+    if how == "reloaded":
+        assert await seen.hass.config_entries.async_reload(seen.entry.entry_id)
+    else:
+        er.async_get(seen.hass).async_update_entity(
+            LIST, disabled_by=er.RegistryEntryDisabler.USER
+        )
+        # Not async_block_till_done(), which waits for Assist too
+        for _ in range(100):
+            await asyncio.sleep(0)
+        assert seen.hass.states.get(LIST) is None
+        await seen.update(listing(timer(SET, 100, U), timer(RINGING)))
+    await seen.update(listing(timer(SET, 100, U), timer(SET, 300)))
+    confirms.released.set()
+    (error,) = await asyncio.gather(cancel, return_exceptions=True)
+
+    assert seen.sent()[1] == [[U]]
+    # Assist raises its own error from the list's
+    assert isinstance(error, HomeAssistantError)
+    assert isinstance(error.__cause__, AlarmsAndTimersNotFetched)
 
 
 async def test_assist_leaves_out_a_disabled_list(
