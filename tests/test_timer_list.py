@@ -9,6 +9,7 @@ numbered in the order that the list first showed them, as their IDs are random.
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from http import HTTPStatus
@@ -56,7 +57,7 @@ from .test_coordinators import runtime, update_account
 from .test_fire_times import FIRE, alarm, answer, timer
 from .test_missing_devices import ALARM_ID, TIMER_ID as T
 from .test_setup import requests, set_up
-from .test_unsupported_devices import ALARMS, SPEAKER, Reply
+from .test_unsupported_devices import ALARMS, SPEAKER, VOLUME, Reply
 
 # pylint: enable=wrong-import-order
 
@@ -129,7 +130,7 @@ class Watched:
     deltas: list[float] = field(default_factory=list)
 
     def at(self, seconds: float) -> None:
-        """Move the clock to this many seconds after FIRE, without starting updates."""
+        """Move the clock to this many seconds after FIRE."""
         self.freezer.move_to(datetime.fromtimestamp(FIRE + seconds, UTC))
 
     async def open_card(self) -> list[Row]:
@@ -263,6 +264,10 @@ async def fixture_watch(
         replies[SPEAKER][ALARMS] = reply
         replies[SPEAKER][DELETE] = CONFIRMED
         await set_up(hass, config_entry)
+        # Only the updates that a test starts. A scheduled one would be due once it moves
+        # the clock, and could find a change before the action that it tests.
+        runtime(config_entry).account.update_interval = None
+        await runtime(config_entry).devices[SPEAKER_ID].async_refresh()
         # Where the automation integration adds its blueprints
         hass.config.config_dir = str(tmp_path)
         ran = async_mock_service(hass, "test", "ran")
@@ -567,6 +572,36 @@ async def test_timers_that_share_an_id_are_left_out(watch: Watch) -> None:
     assert await seen.poll(listing(timer(SET), timer(SET, 100, U))) == [("created", 1)]
 
 
+@pytest.mark.parametrize("action", ["cancel_timer", "remove_timer"])
+async def test_timer_that_shares_its_id_with_an_alarm(
+    watch: Watch, action: str
+) -> None:
+    """Never delete an ID that an alarm has too, as the speaker deletes alarms and timers alike."""
+    others = timer(SET, 100, U)
+    seen = await watch(listing(timer(SET), others))
+    both = listing(timer(SET), others, alarms=(alarm(SET, 600, T),))
+    seen.replies[SPEAKER][ALARMS] = both
+
+    with pytest.raises(HomeAssistantError) as error:
+        await seen.act(action, seen.list_id(1))
+
+    assert error_key(error) == NOT_FETCHED
+    assert seen.sent() == (1, [])
+    assert await seen.seen() == [("removed", 1)]
+    assert seen.shown() == [(2, "active", 160)]
+    assert set(seen.sensor_ids()) == {T, U}
+    # Once only the timer has it, it's shown again
+    assert await seen.poll(listing(timer(SET), others)) == [("created", 1)]
+
+
+async def test_timer_with_an_alarm_id(watch: Watch) -> None:
+    """Leave out a timer whose ID says that it's an alarm, which the timers sensor still shows."""
+    seen = await watch(listing(timer(SET, 0, ALARM_ID), timer(SET, 100, U)))
+
+    assert seen.shown() == [(1, "active", 160)]
+    assert set(seen.sensor_ids()) == {ALARM_ID, U}
+
+
 @pytest.mark.parametrize(
     ("label", "name"), [("Pasta", "Pasta"), ("", None), ("  ", None), (7, None)]
 )
@@ -861,8 +896,11 @@ async def test_one_action_at_a_time(watch: Watch) -> None:
     assert await seen.seen() == [("cancelled", 1), ("cancelled", 2)]
 
 
-async def test_timer_rings_while_cancelled(watch: Watch) -> None:
-    """Keep a timer finished if it rang before the speaker confirmed its delete."""
+@pytest.mark.parametrize("refreshed", [None, timer(RINGING)], ids=["gone", "rings-on"])
+async def test_timer_rings_while_cancelled(
+    watch: Watch, refreshed: JsonTimer | None
+) -> None:
+    """Keep a timer finished, once, if it rang before the speaker confirmed its delete."""
     seen = await watch(listing(timer(SET)))
     seen.at(1)
     seen.replies[SPEAKER][DELETE] = held = Held(CONFIRMED)
@@ -870,7 +908,7 @@ async def test_timer_rings_while_cancelled(watch: Watch) -> None:
     await held.asked.wait()
     await seen.update(listing(timer(RINGING)))
 
-    seen.replies[SPEAKER][ALARMS] = listing()
+    seen.replies[SPEAKER][ALARMS] = listing(*([refreshed] if refreshed else []))
     held.released.set()
     await action
 
@@ -903,10 +941,7 @@ async def test_action_finds_timer_ended(
 
 
 async def test_remove_finds_timer_ringing(watch: Watch) -> None:
-    """Finish a running timer that rings by the time it's removed, then delete it.
-
-    This speaker confirms the delete but still has the timer, which is then a new run.
-    """
+    """Finish a running timer that rings by the time it's removed, then delete it."""
     seen = await watch(listing(timer(SET)))
     seen.at(1)
     seen.replies[SPEAKER][ALARMS] = listing(timer(RINGING))
@@ -914,7 +949,61 @@ async def test_remove_finds_timer_ringing(watch: Watch) -> None:
     await seen.act("remove_timer", seen.list_id(1))
 
     assert seen.sent()[1] == [[T]]
-    assert await seen.seen() == [("finished", 1), ("removed", 1), ("finished", 2)]
+    assert await seen.seen() == [("finished", 1), ("removed", 1)]
+
+
+@pytest.mark.parametrize(
+    ("how", "events"),
+    [
+        ("remove_timer", [("removed", 1)]),
+        ("delete_timer", []),
+    ],
+)
+async def test_deleted_timer_that_rings_on(
+    watch: Watch, how: str, events: list[Event]
+) -> None:
+    """Don't finish a timer again if the speaker confirms its delete but it rings on.
+
+    That's still the same ring, until the speaker stops listing it or it runs again.
+    """
+    rings = listing(timer(RINGING))
+    seen = await watch(rings)
+
+    if how == "delete_timer":
+        await delete_with_sensor(seen.hass, "timer", T)
+    else:
+        await seen.act(how, seen.list_id(1))
+
+    assert seen.sent()[1] == [[T]]
+    assert await seen.seen() == events
+    assert await seen.poll(rings) == []
+    assert await seen.poll(listing(timer(UNKNOWN))) == []
+    assert await seen.poll(rings) == []
+    assert await seen.poll(listing(timer(SET, 300))) == [("created", 2)]
+    assert await seen.poll(rings) == [("finished", 2)]
+    # Once it was gone, a ring is a new one
+    assert await seen.poll(listing()) == []
+    assert await seen.poll(rings) == [("finished", 3)]
+
+
+async def test_delete_timer_removes_a_running_row(watch: Watch) -> None:
+    """Remove the row as soon as the speaker confirms the integration's own delete."""
+    seen = await watch(listing(timer(SET), timer(SET, 100, U)))
+
+    await delete_with_sensor(seen.hass, "timer", T)
+
+    assert await seen.seen() == [("removed", 1)]
+    assert seen.shown() == [(2, "active", 160)]
+
+
+async def test_running_timer_still_listed_after_delete(watch: Watch) -> None:
+    """Show a timer again, as a new one, if the speaker confirms its delete but still has it."""
+    seen = await watch(listing(timer(SET)))
+
+    await seen.act("cancel_timer", seen.list_id(1))
+
+    assert await seen.seen() == [("cancelled", 1), ("created", 2)]
+    assert seen.shown() == [(1, "cancelled", 0), (2, "active", 60)]
 
 
 @pytest.mark.parametrize(
@@ -948,6 +1037,176 @@ async def test_cancel_keeps_timer_that_rang_while_it_fetched(
     assert seen.sent()[1] == []
     assert await seen.seen() == events
     assert (1, "finished", 0) in seen.shown()
+
+
+@pytest.mark.parametrize(
+    ("action", "events", "rows"),
+    [
+        pytest.param(
+            "cancel_timer",
+            [("finished", 1), ("created", 2)],
+            [(1, "finished", 0), (2, "active", 299)],
+            id="cancel",
+        ),
+        pytest.param(
+            "remove_timer",
+            [("finished", 1), ("created", 2), ("removed", 1)],
+            [(2, "active", 299)],
+            id="remove",
+        ),
+    ],
+)
+@pytest.mark.parametrize("starts", ["before-ring", "after-ring"])
+@pytest.mark.parametrize("found_by", ["update", "delete_alarm"])
+async def test_ring_replaced_before_the_list_reads_it(
+    watch: Watch,
+    found_by: str,
+    starts: str,
+    action: str,
+    events: list[Event],
+    rows: list[Row],
+) -> None:
+    """Don't delete a snoozed timer whose ring is known only from a reply still being handled.
+
+    An update asks for the alarm volume, and Delete alarm sends its delete, between
+    getting the timers and showing them. The action gets them again meanwhile.
+    """
+    seen = await watch(listing(timer(SET), alarms=(alarm(SET, 600),)))
+    seen.at(1)
+    seen.replies[SPEAKER][ALARMS] = rings = Held(
+        listing(timer(RINGING), alarms=(alarm(SET, 600),))
+    )
+    if found_by == "update":
+        pending = seen.replies[SPEAKER][VOLUME] = Held((HTTPStatus.OK, {"volume": 0.7}))
+        coordinator = runtime(seen.entry).devices[SPEAKER_ID]
+        other = asyncio.create_task(coordinator.async_refresh())
+    else:
+        pending = seen.replies[SPEAKER][DELETE] = Held(CONFIRMED)
+        other = asyncio.create_task(delete_with_sensor(seen.hass, "alarm", ALARM_ID))
+    await rings.asked.wait()
+    if starts == "after-ring":
+        rings.released.set()
+        await pending.asked.wait()
+    seen.replies[SPEAKER][ALARMS] = fetch = Held(listing(timer(SET, 300)))
+    started = seen.start(action, 1)
+    await fetch.asked.wait()
+    if starts == "before-ring":
+        rings.released.set()
+        await pending.asked.wait()
+    # So that a wrong delete fails the test instead of waiting for the held reply
+    seen.replies[SPEAKER][DELETE] = CONFIRMED
+
+    fetch.released.set()
+    await started
+    pending.released.set()
+    await other
+
+    assert [T] not in seen.sent()[1]
+    assert await seen.seen() == events
+    assert seen.shown() == rows
+
+
+async def test_ring_replaced_twice_before_the_list_reads_it(watch: Watch) -> None:
+    """Read every reply since the last time, not only the last two."""
+    others = (alarm(SET, 600),)
+    seen = await watch(listing(timer(SET), alarms=others))
+    seen.at(1)
+    seen.replies[SPEAKER][ALARMS] = listing(timer(RINGING), alarms=others)
+    seen.replies[SPEAKER][VOLUME] = volume = Held((HTTPStatus.OK, {"volume": 0.7}))
+    coordinator = runtime(seen.entry).devices[SPEAKER_ID]
+    update = asyncio.create_task(coordinator.async_refresh())
+    await volume.asked.wait()
+    seen.replies[SPEAKER][ALARMS] = listing(timer(SET, 300), alarms=others)
+    seen.replies[SPEAKER][DELETE] = confirms = Held(CONFIRMED)
+    delete = asyncio.create_task(delete_with_sensor(seen.hass, "alarm", ALARM_ID))
+    await confirms.asked.wait()
+    seen.replies[SPEAKER][DELETE] = CONFIRMED
+
+    await seen.start("cancel_timer", 1)
+    volume.released.set()
+    confirms.released.set()
+    await asyncio.gather(update, delete)
+
+    assert seen.sent()[1] == [[ALARM_ID]]
+    assert await seen.seen() == [("finished", 1), ("created", 2)]
+
+
+@pytest.mark.parametrize(
+    ("reported", "events", "rows"),
+    [
+        pytest.param(
+            timer(RINGING), [("finished", 1)], [(1, "finished", 0)], id="rings"
+        ),
+        pytest.param(
+            timer(SET), [("cancelled", 1)], [(1, "cancelled", 0)], id="still-runs"
+        ),
+    ],
+)
+async def test_delete_confirmed_before_the_list_reads_a_reply(
+    watch: Watch, reported: JsonTimer, events: list[Event], rows: list[Row]
+) -> None:
+    """Take what an unfinished update got before the confirmation into account, and nothing more.
+
+    A ring counts, and a timer that still ran isn't a new one.
+    """
+    seen = await watch(listing(timer(SET)))
+    seen.at(1)
+    seen.replies[SPEAKER][DELETE] = confirms = Held(CONFIRMED)
+    action = seen.start("cancel_timer", 1)
+    await confirms.asked.wait()
+    seen.replies[SPEAKER][ALARMS] = listing(reported)
+    seen.replies[SPEAKER][VOLUME] = volume = Held((HTTPStatus.OK, {"volume": 0.7}))
+    coordinator = runtime(seen.entry).devices[SPEAKER_ID]
+    update = asyncio.create_task(coordinator.async_refresh())
+    await volume.asked.wait()
+
+    seen.replies[SPEAKER][ALARMS] = listing()
+    confirms.released.set()
+    await action
+    volume.released.set()
+    await update
+
+    assert seen.sent()[1] == [[T]]
+    assert await seen.seen() == events
+    assert seen.shown() == rows
+
+
+@pytest.mark.parametrize("request_held", [None, ALARMS, DELETE])
+async def test_no_copies_kept_without_a_list(
+    watch: Watch, request_held: str | None
+) -> None:
+    """Don't collect copies of the timers that no list reads, also after it's disabled.
+
+    An action that is waiting for this request then ends after the list is gone.
+    """
+    seen = await watch(listing(timer(SET)))
+    device = runtime(seen.entry).devices[SPEAKER_ID].data
+    assert device is not None
+    for at in range(3):
+        await seen.poll(listing(timer(SET, at)))
+    assert device.unread_timer_copies == []
+
+    held = Held(CONFIRMED if request_held == DELETE else listing(timer(SET, 2)))
+    action = None
+    if request_held is not None:
+        seen.replies[SPEAKER][request_held] = held
+        action = seen.start("cancel_timer", 1)
+        await held.asked.wait()
+    er.async_get(seen.hass).async_update_entity(
+        LIST, disabled_by=er.RegistryEntryDisabler.USER
+    )
+    # Not async_block_till_done(), which waits for the action too
+    for _ in range(100):
+        await asyncio.sleep(0)
+    assert seen.hass.states.get(LIST) is None
+    if action is not None:
+        held.released.set()
+        with suppress(HomeAssistantError):
+            await action
+    for at in range(3):
+        await seen.update(listing(timer(SET, at)))
+
+    assert device.unread_timer_copies is None
 
 
 async def test_reload_while_action_fetches(watch: Watch) -> None:

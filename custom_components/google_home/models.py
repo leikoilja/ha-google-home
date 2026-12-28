@@ -1,6 +1,7 @@
 """Models for Google Home."""
 
 from collections.abc import Mapping
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from http import HTTPStatus
 import logging
@@ -41,6 +42,19 @@ _LOGGER: logging.Logger = logging.getLogger(__package__)
 def convert_from_ms_to_s(timestamp: int) -> int:
     """Convert from milliseconds to seconds."""
     return round(timestamp / 1000)
+
+
+@dataclass(frozen=True)
+class TimerCopy:
+    """The timers that a device had at one moment, for the Timer list."""
+
+    timers: tuple[GoogleHomeTimer, ...]
+    # The IDs of the alarms in the same reply
+    alarm_ids: frozenset[str]
+    # The number of the request whose reply had them
+    request: int
+    # Whether these are the timers left after a confirmed delete, not a whole reply
+    after_delete: bool = False
 
 
 class GoogleHomeDevice:
@@ -101,11 +115,13 @@ class GoogleHomeDevice:
         # lists above take every readable reply, also one to a request from before a
         # timer was deleted. This copy takes only replies to requests later than its
         # last change, by their number: requests and confirmed deletes of timers count up.
-        self.timer_copy: tuple[GoogleHomeTimer, ...] | None = None
+        self.timer_copy: TimerCopy | None = None
         self.timer_number = 0
-        # The number of the copy's last change, and of the request it came from
         self.timer_copy_number = 0
-        self.timer_copy_request = 0
+        # The copies before it that the Timer list hasn't read, oldest first, or None if
+        # no Timer list reads them. An update can still be asking for the volume when an
+        # action gets the timers again, and only the first of the two may show a ring.
+        self.unread_timer_copies: list[TimerCopy] | None = None
         # The last answer to a request for its alarms and timers, as it came, for
         # diagnostics
         self.alarms_reply: JsonDict | None = None
@@ -220,8 +236,14 @@ class GoogleHomeDevice:
     def copy_timers(self, number: int) -> None:
         """Give the Timer list the timers just stored, unless its copy is newer than their request."""
         if number > self.timer_copy_number:
-            self.timer_copy = tuple(self._timers)
-            self.timer_copy_number = self.timer_copy_request = number
+            self.timer_copy_number = number
+            self._change_timer_copy(
+                TimerCopy(
+                    timers=tuple(self._timers),
+                    alarm_ids=frozenset(alarm.alarm_id for alarm in self._alarms),
+                    request=number,
+                )
+            )
 
     def forget_timers(self, ids: list[str]) -> None:
         """Remove timers from the Timer list's copy once the device confirms their delete.
@@ -229,10 +251,15 @@ class GoogleHomeDevice:
         A reply to an earlier request may still have them, so the copy won't take it.
         """
         self.timer_copy_number = self.next_timer_number()
-        if self.timer_copy is not None:
-            self.timer_copy = tuple(
-                timer for timer in self.timer_copy if timer.timer_id not in ids
-            )
+        if (copy := self.timer_copy) is not None:
+            left = tuple(timer for timer in copy.timers if timer.timer_id not in ids)
+            self._change_timer_copy(replace(copy, timers=left, after_delete=True))
+
+    def _change_timer_copy(self, copy: TimerCopy) -> None:
+        """Replace the Timer list's copy, and keep the old one if the list may not have read it."""
+        if self.unread_timer_copies is not None and self.timer_copy is not None:
+            self.unread_timer_copies.append(self.timer_copy)
+        self.timer_copy = copy
 
     def get_sorted_alarms(self) -> list[GoogleHomeAlarm]:
         """Return alarms in a sorted order. Inactive, missed and unknown alarms are at the end."""

@@ -24,7 +24,7 @@ from .const import LABEL_TIMER_LIST
 from .coordinator import GoogleHomeDeviceCoordinator
 from .entity import GoogleHomeFeatureEntity, async_add_device_entities
 from .exceptions import AlarmsAndTimersNotDeleted, AlarmsAndTimersNotFetched
-from .models import GoogleHomeDevice, GoogleHomeTimer, GoogleHomeTimerStatus
+from .models import GoogleHomeDevice, GoogleHomeTimer, GoogleHomeTimerStatus, TimerCopy
 from .types import GoogleHomeConfigEntry
 
 PARALLEL_UPDATES = 0
@@ -57,7 +57,7 @@ class Run:
     first_seen: datetime
     # As last shown, also while its data can't be shown
     item: TimerItem | None = None
-    # Whether the last reply lists it with data that can't be shown
+    # Whether the last reply lists it with data that can't be shown or used to delete it
     hidden: bool = False
     # Whether a reply had it paused since it was last shown running
     pause_seen: bool = False
@@ -126,10 +126,11 @@ def time_added(old: TimerItem, new: TimerItem) -> timedelta:
 class GoogleHomeTimerList(GoogleHomeFeatureEntity, TimerListEntity):
     """The timers that the speaker reports, and those that ended recently.
 
-    It compares the device's timer_copy with its rows after each update and action. It's
-    available once a request made since setup, or since the speaker became unavailable,
-    got the timers. Those replace its rows without events, as nobody saw what happened
-    meanwhile, before its state shows that it's available.
+    After each update and action, it compares its rows with each copy of the timers that
+    the device got since the last time, in order. It's available once a request made
+    since setup, or since the speaker became unavailable, got the timers. Those replace
+    its rows without events, as nobody saw what happened meanwhile, before its state
+    shows that it's available.
     """
 
     _attr_translation_key = "timers"
@@ -188,6 +189,13 @@ class GoogleHomeTimerList(GoogleHomeFeatureEntity, TimerListEntity):
         self._follow()
         await super().async_added_to_hass()
 
+    @override
+    async def async_will_remove_from_hass(self) -> None:
+        """Stop the device from keeping copies that this list won't read."""
+        await super().async_will_remove_from_hass()
+        if self._followed is not None:
+            self._followed.unread_timer_copies = None
+
     @callback
     @override
     def _handle_coordinator_update(self) -> None:
@@ -201,30 +209,54 @@ class GoogleHomeTimerList(GoogleHomeFeatureEntity, TimerListEntity):
         device = self.get_device()
         if device is not self._followed:
             self._following, self._followed, self._outdated = False, device, 0
+            # From now on, the device keeps each copy until it's read here
+            if device is not None:
+                device.unread_timer_copies = []
         if device is None:
             return
+        # Not started again once this list was removed, which an action can outlast
+        if unread := device.unread_timer_copies or []:
+            device.unread_timer_copies = []
         was_available = self._speaker_available
         self._speaker_available = super().available
         if not self._speaker_available:
             if was_available:
                 self._following, self._outdated = False, device.timer_number
             return
-        if device.timer_copy is None or device.timer_copy_request <= self._outdated:
-            return
+        copies = [
+            copy
+            for copy in (*unread, device.timer_copy)
+            if copy is not None and copy.request > self._outdated
+        ]
+        for copy in copies:
+            self._follow_copy(copy)
+        self._following = self._following or bool(copies)
+
+    @callback
+    def _follow_copy(self, copy: TimerCopy) -> None:
+        """Compare the rows with one copy of the timers, and publish each change."""
         now = dt_util.utcnow()
-        # None for an ID that the reply has more than once, as it's unclear which is meant
+        # None for an ID that another timer or an alarm has too, or that says it's an
+        # alarm's. The speaker deletes alarms and timers alike, by their ID alone.
         listed: dict[str, GoogleHomeTimer | None] = {}
-        for timer in device.timer_copy:
-            listed[timer.timer_id] = None if timer.timer_id in listed else timer
-        for speaker_id in list(self._runs):
+        for timer in copy.timers:
+            unclear = (
+                timer.timer_id in listed
+                or timer.timer_id in copy.alarm_ids
+                or timer.timer_id.startswith("alarm/")
+            )
+            listed[timer.timer_id] = None if unclear else timer
+        for speaker_id, run in list(self._runs.items()):
             if speaker_id in listed or speaker_id == self._deleting:
                 continue
-            run = self._runs.pop(speaker_id)
+            # A timer can ring on after its delete was confirmed, which is no new ring
+            if run.rang and copy.after_delete:
+                continue
+            del self._runs[speaker_id]
             if run.list_id in self._items and not run.rang:
                 self._publish(TimerListEventType.REMOVED, self._items.pop(run.list_id))
         for speaker_id, listed_timer in listed.items():
             self._follow_timer(speaker_id, listed_timer, now)
-        self._following = True
 
     @callback
     def _follow_timer(
@@ -350,15 +382,17 @@ class GoogleHomeTimerList(GoogleHomeFeatureEntity, TimerListEntity):
         self._deleting = speaker_id
         try:
             await self.client.delete_alarm_or_timer(device, [speaker_id])
-            if self._runs.get(speaker_id) is run:
+            # It may have rung according to a reply from before the confirmation
+            self._follow()
+            if self._runs.get(speaker_id) is run and not run.rang:
                 del self._runs[speaker_id]
             if not cancel:
                 self._remove_row(run.list_id)
-            # It may have rung since
             elif not run.rang:
                 self._cancel_row(run.list_id)
         finally:
             self._deleting = None
+            # Reads the copy again, as this timer's changes were held back until now
             self.async_show_device_changes()
 
     async def _fetch(self) -> GoogleHomeDevice:
@@ -366,7 +400,7 @@ class GoogleHomeTimerList(GoogleHomeFeatureEntity, TimerListEntity):
         device = self.get_device()
         assert device is not None
         asked_after = device.timer_number
-        while device.timer_copy_request <= asked_after:
+        while device.timer_copy is None or device.timer_copy.request <= asked_after:
             # Again if a confirmed delete came after this request, so its reply wasn't
             # taken and the copy may be older than this action
             asked_after = device.timer_number
