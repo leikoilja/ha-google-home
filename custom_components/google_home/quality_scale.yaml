@@ -1,4 +1,4 @@
-# Home Assistant's integration quality scale rules, as of Home Assistant 2026.11:
+# Home Assistant's integration quality scale rules, as of Home Assistant 2026.12:
 # https://contributors.home-assistant.io/core/quality-scale/rules/
 # Hassfest doesn't check this file for custom integrations, so CI runs
 # script/check_quality_scale.py instead.

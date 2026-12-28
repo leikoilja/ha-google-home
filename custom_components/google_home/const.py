@@ -39,6 +39,7 @@ BUTTON: Final = "button"
 BINARY_SENSOR: Final = "binary_sensor"
 DEVICE_TRACKER: Final = "device_tracker"
 EVENT: Final = "event"
+TIMER_LIST: Final = "timer_list"
 PLATFORMS: Final = [
     SENSOR,
     SWITCH,
@@ -47,6 +48,7 @@ PLATFORMS: Final = [
     BINARY_SENSOR,
     DEVICE_TRACKER,
     EVENT,
+    TIMER_LIST,
 ]
 
 # Services
@@ -85,8 +87,8 @@ NO_DEVICES_DOCS_URL: Final = (
     "https://ha-google-home.pages.dev/troubleshooting/#no-devices-appear"
 )
 # The oldest Home Assistant release that this version sets up on, as (year, month).
-# hacs.json declares it too. Its betas count: 2026.11.0b0 has what this version needs.
-MIN_HA_VERSION: Final = (2026, 11)
+# hacs.json declares it too. Its betas count: 2026.12.0b0 has what this version needs.
+MIN_HA_VERSION: Final = (2026, 12)
 # The repair shown when Home Assistant is older, and the docs that its text links to,
 # which say how to install an earlier release with HACS or by hand
 ISSUE_UNSUPPORTED_HA: Final = "unsupported_ha_version"
@@ -111,6 +113,7 @@ GOOGLE_HOME_ALARM_DEFAULT_VALUE: Final = 0
 LABEL_ALARMS: Final = "alarms"
 LABEL_ALARM_VOLUME: Final = "alarm volume"
 LABEL_TIMERS: Final = "timers"
+LABEL_TIMER_LIST: Final = "timer list"
 LABEL_DEVICE: Final = "device"
 LABEL_DO_NOT_DISTURB: Final = "Do Not Disturb"
 LABEL_REBOOT: Final = "reboot"

@@ -48,7 +48,7 @@ from .exceptions import (
     DeviceRequestFailed,
     RequestFailure,
 )
-from .models import GoogleHomeDevice
+from .models import GoogleHomeDevice, is_alarm_id
 from .observations import observe_poll
 from .types import JsonDict
 
@@ -361,6 +361,8 @@ class GlocaltokensApiClient(GoogleAccountClient):
         work from the alarms and timers of the last update. A reply that can't be
         read replaces neither, and an update doesn't count it as having got them.
         """
+        # Before it's sent, so the Timer list can tell which of two replies is older
+        number = device.next_timer_number()
         try:
             response = await self.request(
                 method="GET",
@@ -384,6 +386,7 @@ class GlocaltokensApiClient(GoogleAccountClient):
             return device
         device.alarms_reply = response
         if isinstance(response, dict) and device.set_alarms_and_timers(response):
+            device.copy_timers(number)
             if polling:
                 device.polled_snapshots += 1
                 device.poll_observation = observe_poll(device)
@@ -452,6 +455,8 @@ class GlocaltokensApiClient(GoogleAccountClient):
         if isinstance(response, dict) and response.get("success") is True:
             _LOGGER.debug("Successfully deleted %s for %s", item_type, device.name)
             device.remove_alarms_and_timers(items_to_delete)
+            if not all(is_alarm_id(item_id) for item_id in items_to_delete):
+                device.forget_timers(items_to_delete)
             return
         if response is not None:
             _LOGGER.error(

@@ -4,9 +4,7 @@ Projects that other users built on top of this integration. They are maintained 
 
 To add yours, [edit this page](https://github.com/leikoilja/ha-google-home/edit/master/docs/community.md) and open a pull request.
 
-## Dashboard cards
-
-- [Google Home timers card](https://github.com/DurgNomis-drol/google_home_timers_card) by [@DurgNomis-drol](https://github.com/DurgNomis-drol): shows the timers of a device on a dashboard. Its author no longer updates it.
+To show timers on a dashboard, use Home Assistant's own card for a [Timer list](entities.md#timer-list).
 
 ## Node-RED flows
 

@@ -37,6 +37,11 @@
       "timer_events": {
         "default": "mdi:timer-alert-outline"
       }
+    },
+    "timer_list": {
+      "timers": {
+        "default": "mdi:timer-sand"
+      }
     }
   },
   "services": {

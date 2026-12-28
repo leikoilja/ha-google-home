@@ -5,6 +5,7 @@
 This custom integration brings your Google Home and Nest speakers and displays into Home Assistant. You can:
 
 - See every alarm and timer set on each device, and use them in automations.
+- Show timers with their countdowns on a dashboard, with a [Timer list](entities.md#timer-list) for each device.
 - Delete alarms and timers.
 - Turn Do Not Disturb on or off.
 - Change the alarm volume.

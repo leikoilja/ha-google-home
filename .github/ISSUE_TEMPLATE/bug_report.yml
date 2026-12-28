@@ -41,7 +41,7 @@ body:
     attributes:
       label: Home Assistant version
       description: Find it in [**Settings** > **About**](https://my.home-assistant.io/redirect/info/).
-      placeholder: 2026.11.0
+      placeholder: 2026.12.0
     validations:
       required: true
   - type: textarea

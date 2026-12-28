@@ -11,7 +11,7 @@ dependencies = [
     "bluetooth-data-tools>=1.29.24",
     "ghome-local-api==0.1.0",
     "glocaltokens==2.1.1",
-    "homeassistant==2026.11.0",
+    "homeassistant==2026.12.0",
 ]
 
 [dependency-groups]
@@ -27,8 +27,8 @@ dev = [
     "pytest-github-actions-annotate-failures>=0.4.2",
     # Home Assistant's test fixtures, released with homeassistant above and
     # requiring that exact version: bump both together.
-    "pytest-homeassistant==2026.11.0",
-    "ruff>=0.17.3",
+    "pytest-homeassistant==2026.12.0",
+    "ruff>=0.17.5",
     "types-grpcio>=1.83,<1.86",
     "types-requests>=2.33.0.20261006",
 ]
@@ -44,7 +44,7 @@ package = false
 # above, plus a few extra rules marked below. Re-sync when bumping homeassistant.
 # Also update the pinned language-list link in docs/contributing.md.
 [tool.ruff]
-required-version = ">=0.17.3"
+required-version = ">=0.17.5"
 target-version = "py314"
 
 [tool.ruff.lint]

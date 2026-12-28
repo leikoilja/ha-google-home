@@ -665,3 +665,54 @@
     'state': 'on',
   })
 # ---
+# name: test_entities[timer_list][timer_list.kitchen_speaker_timers-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('google_home', 'kitchen')]>,
+    'disabled_by': None,
+    'domain': 'timer_list',
+    'entity_category': None,
+    'entity_id': 'timer_list.kitchen_speaker_timers',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Timers',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Timers',
+    'platform': 'google_home',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <TimerListEntityFeature: 20>,
+    'translation_key': 'timers',
+    'unique_id': 'kitchen/timer list',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[timer_list][timer_list.kitchen_speaker_timers-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Kitchen speaker Timers',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <TimerListEntityFeature: 20>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'timer_list.kitchen_speaker_timers',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '0',
+  })
+# ---
