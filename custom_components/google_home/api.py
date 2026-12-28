@@ -48,7 +48,7 @@ from .exceptions import (
     DeviceRequestFailed,
     RequestFailure,
 )
-from .models import GoogleHomeDevice
+from .models import GoogleHomeDevice, is_alarm_id
 from .observations import observe_poll
 from .types import JsonDict
 
@@ -455,7 +455,7 @@ class GlocaltokensApiClient(GoogleAccountClient):
         if isinstance(response, dict) and response.get("success") is True:
             _LOGGER.debug("Successfully deleted %s for %s", item_type, device.name)
             device.remove_alarms_and_timers(items_to_delete)
-            if item_type != "alarm":
+            if not all(is_alarm_id(item_id) for item_id in items_to_delete):
                 device.forget_timers(items_to_delete)
             return
         if response is not None:

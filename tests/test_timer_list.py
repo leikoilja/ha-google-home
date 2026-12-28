@@ -49,6 +49,7 @@ from .conftest import (
     DELETE,
     INVALID_JSON,
     SPEAKER_ID,
+    UNEXPECTED,
     Held,
     Replies,
     kitchen_speaker,
@@ -310,6 +311,10 @@ async def fixture_watch(
     yield watch
     for websocket in websockets:
         await websocket.close()
+
+
+# A length that isn't positive can't be shown
+UNUSABLE_RING = {**timer(RINGING), "original_duration": 0}
 
 
 def error_key(error: pytest.ExceptionInfo[HomeAssistantError]) -> str | None:
@@ -594,12 +599,13 @@ async def test_timer_that_shares_its_id_with_an_alarm(
     assert await seen.poll(listing(timer(SET), others)) == [("created", 1)]
 
 
-async def test_timer_with_an_alarm_id(watch: Watch) -> None:
+@pytest.mark.parametrize("alarm_id", [ALARM_ID, "alarm"])
+async def test_timer_with_an_alarm_id(watch: Watch, alarm_id: str) -> None:
     """Leave out a timer whose ID says that it's an alarm, which the timers sensor still shows."""
-    seen = await watch(listing(timer(SET, 0, ALARM_ID), timer(SET, 100, U)))
+    seen = await watch(listing(timer(SET, 0, alarm_id), timer(SET, 100, U)))
 
     assert seen.shown() == [(1, "active", 160)]
-    assert set(seen.sensor_ids()) == {ALARM_ID, U}
+    assert set(seen.sensor_ids()) == {alarm_id, U}
 
 
 @pytest.mark.parametrize(
@@ -996,6 +1002,23 @@ async def test_delete_timer_removes_a_running_row(watch: Watch) -> None:
     assert seen.shown() == [(2, "active", 160)]
 
 
+async def test_delete_all_timers_with_an_alarm_id(watch: Watch) -> None:
+    """Remove the rows of a confirmed delete even if its first ID says that it's an alarm."""
+    seen = await watch(listing(timer(SET, 0, ALARM_ID), timer(SET, 100, U)))
+    assert seen.shown() == [(1, "active", 160)]
+
+    await seen.hass.services.async_call(
+        DOMAIN,
+        "delete_all_timers",
+        {"entity_id": TIMERS_SENSOR, "skip_refresh": True},
+        blocking=True,
+    )
+
+    assert seen.sent()[1] == [[ALARM_ID, U]]
+    assert await seen.seen() == [("removed", 1)]
+    assert seen.sensor_ids() == []
+
+
 async def test_running_timer_still_listed_after_delete(watch: Watch) -> None:
     """Show a timer again, as a new one, if the speaker confirms its delete but still has it."""
     seen = await watch(listing(timer(SET)))
@@ -1104,6 +1127,137 @@ async def test_ring_replaced_before_the_list_reads_it(
     assert [T] not in seen.sent()[1]
     assert await seen.seen() == events
     assert seen.shown() == rows
+
+
+@pytest.mark.parametrize("action", ["cancel_timer", "remove_timer"])
+@pytest.mark.parametrize(
+    "rings",
+    [
+        pytest.param([UNUSABLE_RING], id="no-length"),
+        pytest.param([timer(RINGING), timer(SET, 300)], id="id-twice"),
+    ],
+)
+async def test_ring_that_cant_be_shown(
+    watch: Watch, rings: list[JsonTimer], action: str
+) -> None:
+    """Take a timer that runs after such a ring for a new one, which an old button can't delete."""
+    seen = await watch(listing(timer(SET)))
+    seen.at(1)
+    seen.replies[SPEAKER][ALARMS] = first = Held(listing(*rings))
+    coordinator = runtime(seen.entry).devices[SPEAKER_ID]
+    update = asyncio.create_task(coordinator.async_refresh())
+    await first.asked.wait()
+    seen.replies[SPEAKER][ALARMS] = fetch = Held(listing(timer(SET, 300)))
+    started = seen.start(action, 1)
+    await fetch.asked.wait()
+    first.released.set()
+    await update
+    fetch.released.set()
+    await started
+
+    assert seen.sent()[1] == []
+    assert await seen.seen() == [("removed", 1), ("created", 2)]
+    assert seen.shown() == [(2, "active", 299)]
+
+
+async def test_ring_that_can_be_shown_later(watch: Watch) -> None:
+    """Finish a timer once if only a later reply about the same ring can be shown."""
+    seen = await watch(listing(timer(SET)))
+
+    assert await seen.poll(listing(UNUSABLE_RING)) == [("removed", 1)]
+    assert await seen.poll(listing(timer(RINGING))) == [("finished", 1)]
+    assert await seen.poll(listing(UNUSABLE_RING)) == []
+    assert await seen.poll(listing(timer(RINGING))) == []
+
+
+@pytest.mark.parametrize("times", [1, 2])
+@pytest.mark.parametrize(
+    ("reply", "ended"), [(CONFIRMED, "cancelled"), (NOT_CONFIRMED, "removed")]
+)
+async def test_ring_that_cant_be_shown_during_delete(
+    watch: Watch, reply: Reply, ended: str, times: int
+) -> None:
+    """Leave no old row if a timer rang and was snoozed, also twice, while its delete was sent."""
+    seen = await watch(listing(timer(SET)))
+    seen.replies[SPEAKER][DELETE] = held = Held(reply)
+    action = seen.start("cancel_timer", 1)
+    await held.asked.wait()
+    for _ in range(times):
+        await seen.update(listing(UNUSABLE_RING))
+        await seen.update(listing(timer(SET, 300)))
+
+    held.released.set()
+    with suppress(HomeAssistantError):
+        await action
+
+    events = await seen.seen()
+    assert [event for event, number in events if number == 1] == [ended]
+    # Only the speaker's one timer still runs
+    assert [status for _, status, _ in seen.shown()].count("active") == 1
+
+
+@pytest.mark.parametrize("how", ["update-fails", "outage", "listed-again"])
+async def test_ring_reported_just_before_a_break(
+    watch: Watch, google: Mock, clock: Mock, how: str
+) -> None:
+    """Remember a ring that the list hadn't read when it stopped following the speaker.
+
+    So a button from before that can't delete the snoozed timer afterwards.
+    """
+    others = (alarm(SET, 600),)
+    snoozed = listing(timer(SET, 300), alarms=others)
+    seen = await watch(listing(timer(SET), alarms=others))
+    seen.at(1)
+    coordinator = runtime(seen.entry).devices[SPEAKER_ID]
+    rings = listing(timer(RINGING), alarms=others)
+    if how == "update-fails":
+        seen.replies[SPEAKER][ALARMS] = rings
+        seen.replies[SPEAKER][VOLUME] = UNEXPECTED
+        await coordinator.async_refresh()
+        seen.replies[SPEAKER][VOLUME] = (HTTPStatus.OK, {"volume": 0.7})
+    elif how == "outage":
+        # An update is about to be the last unanswered one when two actions get the ring
+        # and then the snoozed timer
+        for _ in range(UNANSWERED_UPDATES - 1):
+            await seen.update(TimeoutError())
+        seen.replies[SPEAKER][ALARMS] = unanswered = Held(TimeoutError())
+        update = asyncio.create_task(coordinator.async_refresh())
+        await unanswered.asked.wait()
+        deletes = []
+        for reply in (rings, snoozed):
+            seen.replies[SPEAKER][ALARMS] = reply
+            seen.replies[SPEAKER][DELETE] = confirms = Held(CONFIRMED)
+            delete = delete_with_sensor(seen.hass, "alarm", ALARM_ID)
+            deletes.append((confirms, asyncio.create_task(delete)))
+            await confirms.asked.wait()
+        unanswered.released.set()
+        await update
+        assert list_state(seen.hass) == STATE_UNAVAILABLE
+        for confirms, deleted in deletes:
+            confirms.released.set()
+            await deleted
+    else:
+        seen.replies[SPEAKER][ALARMS] = rings
+        seen.replies[SPEAKER][VOLUME] = volume = Held((HTTPStatus.OK, {"volume": 0.7}))
+        update = asyncio.create_task(coordinator.async_refresh())
+        await volume.asked.wait()
+        google.return_value = []
+        clock.return_value = FETCH_DEVICES_INTERVAL
+        await runtime(seen.entry).account.async_refresh()
+        volume.released.set()
+        await update
+        seen.replies[SPEAKER][ALARMS] = snoozed
+        google.return_value = [kitchen_speaker()]
+        clock.return_value = 2 * FETCH_DEVICES_INTERVAL
+        await runtime(seen.entry).account.async_refresh()
+    await seen.update(snoozed)
+    assert list_state(seen.hass) == "1"
+    seen.sent()
+
+    await seen.act("cancel_timer", seen.list_id(1))
+
+    assert seen.sent()[1] == []
+    assert await seen.open_card() == [(1, "finished", 0), (2, "active", 299)]
 
 
 async def test_ring_replaced_twice_before_the_list_reads_it(watch: Watch) -> None:
@@ -1225,6 +1379,81 @@ async def test_reload_while_action_fetches(watch: Watch) -> None:
     await action
 
     assert seen.sent()[1] == []
+
+
+@pytest.mark.parametrize("action", ["cancel_timer", "remove_timer"])
+@pytest.mark.parametrize("how", ["disabled", "reloaded", "outage", "listed-again"])
+async def test_action_from_before_a_break(
+    watch: Watch, google: Mock, clock: Mock, how: str, action: str
+) -> None:
+    """Send no delete if the list stopped following the speaker since, as it can miss a ring.
+
+    Neither does an action that waited for that one.
+    """
+    seen = await watch(listing(timer(SET)))
+    seen.at(1)
+    seen.replies[SPEAKER][ALARMS] = held = Held(listing(timer(SET, 300)))
+    actions = [seen.start(action, 1), seen.start(action, 1)]
+    await held.asked.wait()
+
+    # The list doesn't see that it rang before this
+    seen.replies[SPEAKER][ALARMS] = listing(timer(SET, 300))
+    if how == "disabled":
+        er.async_get(seen.hass).async_update_entity(
+            LIST, disabled_by=er.RegistryEntryDisabler.USER
+        )
+        for _ in range(100):
+            await asyncio.sleep(0)
+        assert seen.hass.states.get(LIST) is None
+    elif how == "reloaded":
+        assert await seen.hass.config_entries.async_reload(seen.entry.entry_id)
+    elif how == "outage":
+        await make_unavailable(seen)
+        await seen.update(listing(timer(SET, 300)))
+    else:
+        for number, speakers in enumerate(([], [kitchen_speaker()]), 1):
+            google.return_value = speakers
+            clock.return_value = number * FETCH_DEVICES_INTERVAL
+            await runtime(seen.entry).account.async_refresh()
+        await seen.update(listing(timer(SET, 300)))
+    held.released.set()
+    results = await asyncio.gather(*actions, return_exceptions=True)
+
+    assert [
+        isinstance(error, HomeAssistantError) and error.translation_key
+        for error in results
+    ] == [NOT_FETCHED, NOT_FETCHED]
+    assert seen.sent()[1] == []
+
+
+async def test_changed_entity_id(watch: Watch) -> None:
+    """Keep the rows, and still read every reply in order, after the entity ID changes."""
+    others = (alarm(SET, 600),)
+    seen = await watch(listing(timer(SET), alarms=others))
+    renamed = "timer_list.renamed"
+    er.async_get(seen.hass).async_update_entity(LIST, new_entity_id=renamed)
+    await seen.hass.async_block_till_done()
+    state = seen.hass.states.get(renamed)
+    assert state is not None
+    assert state.state == "1"
+
+    seen.at(1)
+    seen.replies[SPEAKER][ALARMS] = listing(timer(RINGING), alarms=others)
+    seen.replies[SPEAKER][DELETE] = confirms = Held(CONFIRMED)
+    delete = asyncio.create_task(delete_with_sensor(seen.hass, "alarm", ALARM_ID))
+    await confirms.asked.wait()
+    seen.replies[SPEAKER][ALARMS] = listing(timer(SET, 300), alarms=others)
+    seen.replies[SPEAKER][DELETE] = CONFIRMED
+    await seen.hass.services.async_call(
+        "timer_list",
+        "cancel_timer",
+        {"entity_id": renamed, "timer_id": seen.list_id(1)},
+        blocking=True,
+    )
+    confirms.released.set()
+    await delete
+
+    assert seen.sent()[1] == [[ALARM_ID]]
 
 
 async def test_unknown_and_ended_timers(watch: Watch) -> None:

@@ -44,6 +44,11 @@ def convert_from_ms_to_s(timestamp: int) -> int:
     return round(timestamp / 1000)
 
 
+def is_alarm_id(item_id: str) -> bool:
+    """Return whether this is the ID of an alarm, not of a timer."""
+    return item_id.split("/", maxsplit=1)[0] == "alarm"
+
+
 @dataclass(frozen=True)
 class TimerCopy:
     """The timers that a device had at one moment, for the Timer list."""
