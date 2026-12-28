@@ -136,7 +136,7 @@ timer_list.kitchen_timers:
 
 `name` is `null` for a timer without a name. In a template, `{{ result['timer_list.kitchen_timers'].timers | length }}` gives the number of timers.
 
-To delete one of these timers, use `timer_list.cancel_timer` with its `timer_id` from this response. [Delete timer](#delete-timer) needs the other ID, from the timers sensor. It doesn't fail if the timer ended just before, but once the timer has left the list, it fails with "Unable to find timer with id".
+To delete one of these timers, use `timer_list.cancel_timer` with its `timer_id` from this response. [Delete timer](#delete-timer) needs the other ID, from the timers sensor. `timer_list.cancel_timer` doesn't fail if the timer ended just before, but once the timer has left the list, it fails with "Unable to find timer with id".
 
 ## If a delete fails
 
