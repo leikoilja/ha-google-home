@@ -63,7 +63,7 @@
       "google-rejected": "Google oturum açmayı kabul etmedi. Ayrıntılar için Home Assistant günlüğüne bakın.",
       "google-unreachable": "Google'a ulaşılamadı. Home Assistant'ın internete bağlı olduğunu kontrol edip tekrar deneyin.",
       "google-busy": "Google meşgul veya oturum açma işlemlerini sınırlandırıyor. Birkaç dakika bekleyip tekrar oturum açın.",
-      "oauth-token-format": "Çerez değeri oauth2_4/ ile başlamalıdır. oauth_token çerezinin tamamını kopyalayıp buraya yapıştırın.",
+      "oauth-token-format": "Çerez değeri oauth2_4/ ile başlamalıdır. oauth_token çerezinin değerinin tamamını kopyalayıp buraya yapıştırın.",
       "master-token-format": "Ana belirteç aas_et/ ile başlamalıdır. Belirtecin tamamını kopyalayıp buraya yapıştırın.",
       "master-token-empty": "Yalnızca aas_et/ girildi. Ana belirtecin tamamını kopyalayıp buraya yapıştırın.",
       "master-token-characters": "Ana belirteç boşluk, satır sonu veya desteklenmeyen karakterler içeriyor. Belirtecin tamamını tekrar kopyalayıp tek satır olarak buraya yapıştırın.",
@@ -201,7 +201,7 @@
         "step": {
           "init": {
             "title": "Değişiklikler için yoklama kapalı",
-            "description": "Entegrasyonun sistem seçeneklerinde **Değişiklikler için yoklamayı etkinleştir** kapalı, bu yüzden entegrasyon cihazlarınızı kendiliğinden kontrol etmiyor. Alarmlar, zamanlayıcılar ve diğer varlıklar yalnızca siz istediğinizde (örneğin **Cihazları yenile** eylemiyle) güncellenir. Nelerin çalışmaya devam ettiğini görmek için bkz. {docs_url}.\n\nYoklamayı tekrar açarsanız entegrasyon yeniden yüklenir ve cihazlarınızı güncelleme aralığında kontrol eder. Kapalı bırakırsanız, yoklamayı tekrar açıp kapatana kadar bu onarım gizlenir.",
+            "description": "Entegrasyonun sistem seçeneklerinde **Değişiklikleri otomatik kontrol etmeyi etkinleştir** kapalı, bu yüzden entegrasyon cihazlarınızı kendiliğinden kontrol etmiyor. Alarmlar, zamanlayıcılar ve diğer varlıklar yalnızca siz istediğinizde (örneğin **Cihazları yenile** eylemiyle) güncellenir. Nelerin çalışmaya devam ettiğini görmek için bkz. {docs_url}.\n\nYoklamayı tekrar açarsanız entegrasyon yeniden yüklenir ve cihazlarınızı güncelleme aralığında kontrol eder. Kapalı bırakırsanız, yoklamayı tekrar açıp kapatana kadar bu onarım gizlenir.",
             "menu_options": {
               "turn_on": "Yoklamayı tekrar aç",
               "keep_off": "Yoklamayı kapalı tut ve bu onarımı gizle"
@@ -234,7 +234,7 @@
     },
     "no_home": {
       "title": "Google hesabınız için ev bildirmiyor",
-      "description": "Google, entegrasyonun oturum açtığı hesabın herhangi bir eve üye olmadığını bildiriyor; bu yüzden eklenecek hoparlör veya ekran yok. Google Home uygulamasında bu hesabı cihazlarınızın bulunduğu eve davet edip daveti kabul edin. Ardından [Google Home entegrasyonunu]({integration_url}) yeniden yükleyin: **⋮** > **Yeniden yükle**.\n\nEntegrasyonu bilerek tutuyorsanız (örneğin ev değiştirirken) **Yoksay**'ı seçin. Artık ihtiyacınız yoksa aynı sayfadan silebilirsiniz."
+      "description": "Google, entegrasyonun oturum açtığı hesabın herhangi bir eve üye olmadığını bildiriyor; bu yüzden eklenecek hoparlör veya ekran yok. Google Home uygulamasında bu hesabı cihazlarınızın bulunduğu eve davet edip daveti kabul edin. Ardından [Google Home entegrasyonunu]({integration_url}) yeniden yükleyin: **⋮** > **Tekrar yükle**.\n\nEntegrasyonu bilerek tutuyorsanız (örneğin ev değiştirirken) **Yoksay**'ı seçin. Artık ihtiyacınız yoksa aynı sayfadan silebilirsiniz."
     },
     "unsupported_ha_version": {
       "title": "Google Home, Home Assistant {required_version} veya üzerini gerektirir",
@@ -259,7 +259,7 @@
           "data_description": {
             "name": "İzleyicinin adı (ör. Ahmet'in telefonu).",
             "irk_or_mac": "Bir telefonun Kimlik Çözümleme Anahtarı (IRK), {irk_hex_length} onaltılık basamak veya base64 olarak; ya da AA:BB:CC:DD:EE:FF gibi bir MAC adresi.",
-            "additional_departure_delay": "Evde durumundan Uzakta durumuna geçmeden önce normal {presence_window} saniyelik varlık penceresine eklenecek ek süre. Normal zamanlama gecikme eklemez. Daha uzun bir gecikme gerçek bir ayrılışı da geciktirir. Taramalar yokluğu doğrulayamazsa izleyici kullanılamaz hâle gelebilir."
+            "additional_departure_delay": "Evde durumundan Dışarıda durumuna geçmeden önce normal {presence_window} saniyelik varlık penceresine eklenecek ek süre. Normal zamanlama gecikme eklemez. Daha uzun bir gecikme gerçek bir ayrılışı da geciktirir. Taramalar yokluğu doğrulayamazsa izleyici kullanılamaz hâle gelebilir."
           }
         },
         "reconfigure": {
@@ -269,7 +269,7 @@
             "additional_departure_delay": "Ek ayrılış gecikmesi"
           },
           "data_description": {
-            "additional_departure_delay": "Evde durumundan Uzakta durumuna geçmeden önce normal {presence_window} saniyelik varlık penceresine eklenecek ek süre. Normal zamanlama gecikme eklemez. Daha uzun bir gecikme gerçek bir ayrılışı da geciktirir. Taramalar yokluğu doğrulayamazsa izleyici kullanılamaz hâle gelebilir."
+            "additional_departure_delay": "Evde durumundan Dışarıda durumuna geçmeden önce normal {presence_window} saniyelik varlık penceresine eklenecek ek süre. Normal zamanlama gecikme eklemez. Daha uzun bir gecikme gerçek bir ayrılışı da geciktirir. Taramalar yokluğu doğrulayamazsa izleyici kullanılamaz hâle gelebilir."
           }
         }
       },
