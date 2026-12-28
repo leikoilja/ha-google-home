@@ -4,7 +4,7 @@
 
 You need:
 
-- Home Assistant 2026.11.0 or later.
+- Home Assistant 2026.12.0 or later.
 - Google speakers or displays. The integration is known to work with the original Google Home, Google Home Mini, Nest Mini, Nest Audio and Nest Hub. It doesn't add the other devices in your Google Home app, such as lights or thermostats. See [Other Google Home devices](other-integrations.md#other-google-home-devices).
 - A Google account that is a member of your home in the Google Home app, or of each home if your devices are in several. Open the Google Home app with that account and check that your devices are listed.
 - Home Assistant on the same local network as your devices, so the integration finds them automatically. If you run Home Assistant in Docker, set the container's network mode to `host`, as the [official installation guide](https://www.home-assistant.io/installation/linux) does. If your devices are on another network, or the container can't use `host` mode, [add them as known hosts](configuration.md#add-devices-on-another-network) instead.
@@ -88,7 +88,7 @@ If the form says the token must start with `aas_et/`, check that you copied the 
 Set a timer on one speaker and check that Home Assistant shows it:
 
 1. Go to **Settings** > **Devices & services** > **Google Home** and select one of your speakers or displays.
-2. On its device page, find the **Timers** sensor. It shows **Unavailable** while no timer is running; that is expected, not an error. If **Timers** shows a time, a timer is already running on that speaker: choose another speaker, or wait until the timer finishes.
+2. On its device page, find the **Timers** sensor. The page also has a [Timer list](entities.md#timer-list) named **Timers**, which shows a number instead. The sensor shows **Unavailable** while no timer is running; that is expected, not an error. If **Timers** shows a time, a timer is already running on that speaker: choose another speaker, or wait until the timer finishes.
 3. Ask that speaker to set a timer, for example "Hey Google, set a timer for 10 minutes". A timer belongs to the speaker that set it, so ask the one whose page you opened.
 4. Wait for the next update. The integration checks your devices every 15 seconds, unless you [changed the update interval](configuration.md#change-the-update-interval). **Timers** then shows when the timer goes off.
 5. Say "Hey Google, cancel the timer". After the next update, **Timers** shows **Unavailable** again.
@@ -103,7 +103,7 @@ If it doesn't work:
 
 [When a timer finishes](automations.md#when-a-timer-finishes) sends a notification to your phone when a speaker's timer finishes. [Automation examples](automations.md) has more, such as turning on lights before an alarm.
 
-The examples use entity IDs such as `sensor.kitchen_timers`. Replace them with your own: on the device page, select **Timers**, then the settings (gear) icon. **Entity ID** shows the sensor's ID. If it has the room name twice, see [Room name twice in entity IDs](entities.md#room-name-twice-in-entity-ids).
+The examples use entity IDs such as `sensor.kitchen_timers`. Replace them with your own: on the device page, select the **Timers** sensor, then the settings (gear) icon. **Entity ID** shows the sensor's ID. If it has the room name twice, see [Room name twice in entity IDs](entities.md#room-name-twice-in-entity-ids).
 
 ## Manage the integration
 

@@ -129,7 +129,7 @@ Once the cause is fixed, you can reload the integration to ask Google straight a
 
 ### No alarms or timers sensors
 
-The integration adds the alarms sensor, timers sensor, alarm and timer event entities, Do Not Disturb switch and alarm volume for a device once the device answers successfully. Until then, a device that is offline, or that doesn't support these features, has only a device sensor, a reboot button, an update sensor, and disabled Wi-Fi and uptime sensors. Check the device sensor:
+The integration adds the alarms sensor, timers sensor, Timer list, alarm and timer event entities, Do Not Disturb switch and alarm volume for a device once the device answers successfully. Until then, a device that is offline, or that doesn't support these features, has only a device sensor, a reboot button, an update sensor, and disabled Wi-Fi and uptime sensors. Check the device sensor:
 
 - **It shows an IP address:** the entities appear at the next update the device answers successfully. If they don't, the device may have [no alarms and timers](#devices-without-alarms-and-timers).
 - **It's unavailable on all your devices:** first check that Home Assistant can reach them on your network; see [Home Assistant can't reach your devices](#device-offline-or-not-compatible). For other causes, see [When entities are unavailable](entities.md#when-entities-are-unavailable).
@@ -176,7 +176,7 @@ If only some devices are affected, check that Home Assistant can discover and re
 Check that the device is on and connected to your network. The entities become unavailable once the device hasn't answered 5 updates in a row, and come back at the next update it answers with anything other than "not found", which a speaker answers for a while as it starts. See [When entities are unavailable](entities.md#when-entities-are-unavailable).
 
 - If they become unavailable for a moment while a speaker restarts and you use a short update interval, [increase the interval](configuration.md#change-the-update-interval).
-- If only the alarms sensor, timers sensor, switch and alarm volume are unavailable while the device sensor shows an IP address, the integration may have found that the device has [no alarms and timers](#devices-without-alarms-and-timers).
+- If only the alarms sensor, timers sensor, Timer list, switch and alarm volume are unavailable while the device sensor shows an IP address, the integration may have found that the device has [no alarms and timers](#devices-without-alarms-and-timers).
 - An alarms or timers sensor on its own also shows `unavailable` when nothing is coming up; see [Alarms sensor](entities.md#alarms-sensor).
 - If the entities of all your devices are unavailable, check that Home Assistant can still reach them on your network; see [Home Assistant can't reach your devices](#device-offline-or-not-compatible).
 
@@ -214,9 +214,9 @@ Deleting alarms or timers, rebooting, turning Do Not Disturb on or off and setti
 
 ### A delete fails
 
-The four [delete actions](actions.md#if-a-delete-fails) show these errors:
+The four [delete actions](actions.md#if-a-delete-fails) show these errors. Cancelling or removing a timer in a [Timer list](entities.md#timer-list) shows the first two as well:
 
-- "Couldn't get the current alarms and timers from Kitchen, so nothing was deleted from it. Check that it's online and try again later". The device didn't send its current alarms and timers, for example because it has just become unreachable or, while polling is on, rejects its token, so it got no delete request.
+- "Couldn't get the current alarms and timers from Kitchen, so nothing was deleted from it. Check that it's online and try again later". The device didn't send its current alarms and timers, for example because it has just become unreachable or, while polling is on, rejects its token, so it got no delete request. A Timer list also shows this error if the device answers but doesn't say how much time a paused timer has left: the timer then leaves the list, and [Delete timer](actions.md#delete-timer) can delete it.
 - "Kitchen didn't confirm deleting the alarms or timers, so they may still be set. Check that it's online and try again later". The device stopped answering, refused or sent an unexpected reply, and may still have deleted them. Unless `skip_refresh` is `true`, the action asks the device for an update, which shows what it has.
 - While [polling is turned off](configuration.md#turn-off-polling), when the device rejected its token, either error ends with this instead of "Check that it's online and try again later": "It rejected its token. Polling is turned off, so the integration doesn't ask Google again by itself: run the Refresh devices action, then try again". Run [Refresh devices](actions.md#refresh-devices) once, then try the delete again. If that doesn't help, see the same message under [A setting or reboot fails](#a-setting-or-reboot-fails).
 - If several devices fail, one error names them all. When none of them sent its current alarms and timers: "Couldn't get the current alarms and timers from these devices, so nothing was deleted from them: Bedroom, Kitchen. Check that they're online and try again later". Otherwise: "Couldn't delete alarms or timers from these devices, or confirm that they were deleted: Bedroom, Kitchen. Check that they're online and try again later". While polling is turned off, the error is this instead when at least one of them rejected its token: "Couldn't delete alarms or timers from these devices, or confirm that they were deleted: Bedroom, Kitchen. At least one of them rejected its token. Polling is turned off, so the integration doesn't ask Google again by itself: run the Refresh devices action, check that the devices are online, then try again". Refresh devices updates all of them, so you don't need to know which one it was.

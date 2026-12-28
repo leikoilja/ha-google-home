@@ -6,7 +6,7 @@ To add yours, [edit this page](https://github.com/leikoilja/ha-google-home/edit/
 
 ## Dashboard cards
 
-- [Google Home timers card](https://github.com/DurgNomis-drol/google_home_timers_card) by [@DurgNomis-drol](https://github.com/DurgNomis-drol): shows the timers of a device on a dashboard. Its author no longer updates it.
+- [Google Home timers card](https://github.com/DurgNomis-drol/google_home_timers_card) by [@DurgNomis-drol](https://github.com/DurgNomis-drol): shows the timers of a device on a dashboard. Its author no longer updates it. Home Assistant's own card for a [Timer list](entities.md#timer-list) does this without it.
 
 ## Node-RED flows
 

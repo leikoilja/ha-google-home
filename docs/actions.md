@@ -11,7 +11,7 @@ The integration adds these actions, which older Home Assistant versions called s
 | [`google_home.reboot_device`](#reboot-device)         | Reboots a device                |
 | [`google_home.refresh_devices`](#refresh-devices)     | Updates all devices immediately |
 
-The actions don't return data. To read alarms and timers, use the attributes of the [alarms](entities.md#alarms-sensor) and [timers](entities.md#timers-sensor) sensors.
+The actions don't return data. To read alarms and timers, use the attributes of the [alarms](entities.md#alarms-sensor) and [timers](entities.md#timers-sensor) sensors, or for timers, Home Assistant's own [`timer_list.get_timers`](#get-timers).
 
 There are no actions to create, change or snooze alarms and timers, or to turn alarms on or off. The local API that the integration uses can only read and delete them. Set them by voice or on a display's screen. The [alarms](entities.md#alarms-sensor) and [timers](entities.md#timers-sensor) sensors show them after the next [scheduled update](configuration.md#change-the-update-interval), or straight away when you run [`google_home.refresh_devices`](#refresh-devices).
 
@@ -103,6 +103,40 @@ target:
 Target the timers sensor of each device, or the devices themselves; see [Targets](#targets). To clear every speaker, target `entity_id: all`. The action asks each device for its current timers first, so it also deletes timers set since the last update.
 
 If the action can't get a device's current timers, that device's timers stay. See [If a delete fails](#if-a-delete-fails).
+
+## Get timers
+
+Returns the timers in a device's [Timer list](entities.md#timer-list), with their time left in seconds. This is Home Assistant's own action:
+
+```yaml
+action: timer_list.get_timers
+target:
+  entity_id: timer_list.kitchen_timers
+data:
+  status: active
+response_variable: result
+```
+
+`status` is optional: `active`, `paused`, `finished` or `cancelled`, or a list of them. With a 10-minute timer named Pasta, `result` is:
+
+```yaml
+timer_list.kitchen_timers:
+  timers:
+    - timer_id: 01KK4H6V28C1T9Q0ZB7M5RXWEN
+      name: Pasta
+      status: active
+      created_duration: 600.0
+      total_duration: 600.0
+      created_at: "2026-03-07T14:16:17+00:00"
+      finishes_at: "2026-03-07T14:26:17+00:00"
+      paused_remaining: null
+      ended_at: null
+      remaining: 465.0
+```
+
+`name` is `null` for a timer without a name. In a template, `{{ result['timer_list.kitchen_timers'].timers | length }}` gives the number of timers.
+
+To delete one of these timers, use `timer_list.cancel_timer` with its `timer_id` from this response. [Delete timer](#delete-timer) needs the other ID, from the timers sensor. It doesn't fail if the timer ended just before, but once the timer has left the list, it fails with "Unable to find timer with id".
 
 ## If a delete fails
 

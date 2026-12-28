@@ -97,6 +97,15 @@ class GoogleHomeDevice:
         self.alarm_volume = GOOGLE_HOME_ALARM_DEFAULT_VALUE
         self._timers: list[GoogleHomeTimer] = []
         self._alarms: list[GoogleHomeAlarm] = []
+        # The timers for the Timer list only, or None until a reply could be read. The
+        # lists above take every readable reply, also one to a request from before a
+        # timer was deleted. This copy takes only replies to requests later than its
+        # last change, by their number: requests and confirmed deletes of timers count up.
+        self.timer_copy: tuple[GoogleHomeTimer, ...] | None = None
+        self.timer_number = 0
+        # The number of the copy's last change, and of the request it came from
+        self.timer_copy_number = 0
+        self.timer_copy_request = 0
         # The last answer to a request for its alarms and timers, as it came, for
         # diagnostics
         self.alarms_reply: JsonDict | None = None
@@ -203,6 +212,28 @@ class GoogleHomeDevice:
         self._alarms = [alarm for alarm in self._alarms if alarm.alarm_id not in ids]
         self._timers = [timer for timer in self._timers if timer.timer_id not in ids]
 
+    def next_timer_number(self) -> int:
+        """Count a request for the alarms and timers, or a confirmed delete of timers."""
+        self.timer_number += 1
+        return self.timer_number
+
+    def copy_timers(self, number: int) -> None:
+        """Give the Timer list the timers just stored, unless its copy is newer than their request."""
+        if number > self.timer_copy_number:
+            self.timer_copy = tuple(self._timers)
+            self.timer_copy_number = self.timer_copy_request = number
+
+    def forget_timers(self, ids: list[str]) -> None:
+        """Remove timers from the Timer list's copy once the device confirms their delete.
+
+        A reply to an earlier request may still have them, so the copy won't take it.
+        """
+        self.timer_copy_number = self.next_timer_number()
+        if self.timer_copy is not None:
+            self.timer_copy = tuple(
+                timer for timer in self.timer_copy if timer.timer_id not in ids
+            )
+
     def get_sorted_alarms(self) -> list[GoogleHomeAlarm]:
         """Return alarms in a sorted order. Inactive, missed and unknown alarms are at the end."""
         return sorted(
@@ -251,16 +282,21 @@ class GoogleHomeTimer:
     ) -> None:
         """Create Google Home Timer object."""
         self.timer_id = timer_id
-        self.duration = str(timedelta(seconds=convert_from_ms_to_s(duration)))
+        self.length = timedelta(seconds=convert_from_ms_to_s(duration))
+        self.duration = str(self.length)
         self.status = GoogleHomeTimerStatus(status)
         self.label = label
         # Only for a paused timer: a running one has a fire time, and the time left it
         # had at the last update would be out of date. Rounded up, as the speaker shows it.
-        self.remaining = (
-            str(timedelta(seconds=math.ceil(remaining / 1000)))
+        self.time_left = (
+            timedelta(seconds=math.ceil(remaining / 1000))
             if remaining is not None and self.status is GoogleHomeTimerStatus.PAUSED
             else None
         )
+        self.remaining = None if self.time_left is None else str(self.time_left)
+        # Rounding up hides a time left just below zero
+        if remaining is not None and remaining < 0:
+            self.time_left = None
 
         if fire_time is None:
             self.fire_time = None

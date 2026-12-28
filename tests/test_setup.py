@@ -97,6 +97,8 @@ STATES = {
     UPDATE_SENSOR: STATE_OFF,
     "event.kitchen_speaker_alarm_events": STATE_UNKNOWN,
     "event.kitchen_speaker_timer_events": STATE_UNKNOWN,
+    # Its number of running timers
+    "timer_list.kitchen_speaker_timers": "0",
 }
 # The icon that each entity has shown since before icons.json, in the states above.
 # The reboot button and update sensor have none of their own: the frontend shows its
@@ -111,6 +113,7 @@ ICONS = {
     UPDATE_SENSOR: None,
     "event.kitchen_speaker_alarm_events": "mdi:alarm-bell",
     "event.kitchen_speaker_timer_events": "mdi:timer-alert-outline",
+    "timer_list.kitchen_speaker_timers": "mdi:timer-sand",
 }
 # The actions, each with data that it accepts
 ACTIONS: dict[str, dict[str, object]] = {

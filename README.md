@@ -20,6 +20,7 @@
 This integration brings your Google Home and Nest speakers and displays into Home Assistant. You can:
 
 - See and delete [alarms](https://ha-google-home.pages.dev/entities/#alarms-sensor) and [timers](https://ha-google-home.pages.dev/entities/#timers-sensor).
+- Show timers with their countdowns on a dashboard, with a [Timer list](https://ha-google-home.pages.dev/entities/#timer-list) for each device.
 - Turn [Do Not Disturb](https://ha-google-home.pages.dev/entities/#do-not-disturb-switch) on or off and change the [alarm volume](https://ha-google-home.pages.dev/entities/#alarm-volume).
 - [Reboot](https://ha-google-home.pages.dev/entities/#reboot-button) a device.
 - See each device's [firmware version](https://ha-google-home.pages.dev/entities/#firmware-version) and whether it says [a firmware update is waiting](https://ha-google-home.pages.dev/entities/#update-sensor).

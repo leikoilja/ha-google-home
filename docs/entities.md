@@ -6,6 +6,7 @@ Each Google Home device gets the entities below. The examples use a device named
 | ---------------------- | ------------------------------------ | --------------------------------------------------------------- |
 | Alarms sensor          | `sensor.living_room_alarms`          | Time of the next alarm, with all alarms in its attributes       |
 | Timers sensor          | `sensor.living_room_timers`          | Time of the next timer, with all timers in its attributes       |
+| Timer list | `timer_list.living_room_timers` | All timers with their countdowns, for dashboards, automations and Assist |
 | Alarm events | `event.living_room_alarm_events` | Last observed alarm event: ringing, snoozed or stopped |
 | Timer events | `event.living_room_timer_events` | Last observed timer event: ringing or stopped |
 | Device sensor          | `sensor.living_room_device`          | The device's IP address and connection details                  |
@@ -21,7 +22,7 @@ The device page also shows the device's [firmware version](#firmware-version).
 
 If you turn on [Bluetooth tracking](bluetooth.md), each phone or other Bluetooth device you track also gets a tracker entity.
 
-The alarms sensor, timers sensor, event entities, switch and alarm volume are added once the device answers successfully. If a device has only a device sensor, a reboot button, an update sensor, and disabled Wi-Fi and uptime sensors, see [No alarms or timers sensors](troubleshooting.md#no-alarms-or-timers-sensors). A device without alarms and timers, such as a Chromecast Audio, doesn't get these entities.
+The alarms sensor, timers sensor, Timer list, event entities, switch and alarm volume are added once the device answers successfully. If a device has only a device sensor, a reboot button, an update sensor, and disabled Wi-Fi and uptime sensors, see [No alarms or timers sensors](troubleshooting.md#no-alarms-or-timers-sensors). A device without alarms and timers, such as a Chromecast Audio, doesn't get these entities.
 
 Entities become unavailable, for example, while a device is unplugged or after you remove it from the Google Home app. See [When entities are unavailable](#when-entities-are-unavailable).
 
@@ -73,7 +74,45 @@ Each timer in `timers` has these keys:
 | `status`         | `set`                                                | [Status](#alarm-and-timer-status) of the timer                                                                                                       |
 | `label`          | `Pasta`                                              | Name of the timer, if you gave it one. `None` if the device leaves it out.                                                                           |
 
-To use the time left in a template or automation, convert `remaining` to seconds with `as_timedelta`. For example, `{{ as_timedelta('0:07:45').total_seconds() }}` gives 465 seconds. `remaining` is `None` unless the timer is paused, and `as_timedelta` fails on `None`, so check first, for example with `timer.remaining is not none`.
+The device's [Timer list](#timer-list) has the time left of running timers too, in seconds.
+
+To use this sensor's `remaining` in a template or automation, convert it to seconds with `as_timedelta`. For example, `{{ as_timedelta('0:07:45').total_seconds() }}` gives 465 seconds. `remaining` is `None` unless the timer is paused, and `as_timedelta` fails on `None`, so check first, for example with `timer.remaining is not none`.
+
+## Timer list
+
+Shows the device's timers with their countdowns in Home Assistant's own [Timer list](https://www.home-assistant.io/integrations/timer_list/). Open the entity to see them, or add the **Timer list** card to a dashboard. The state is the number of running timers. It's `0` when none are running, and paused timers don't count.
+
+```yaml
+type: timer-list
+entity: timer_list.living_room_timers
+```
+
+On the card, you can:
+
+- **Cancel a running or paused timer** with its X. This deletes the timer from the device.
+- **Remove a finished timer** with its X. If it's still ringing on the device, this deletes it there too, but don't rely on that to stop the sound: say "Hey Google, stop". The card hides a finished timer by itself after 5 minutes.
+
+If the device doesn't answer, both fail with the same errors as the [delete actions](troubleshooting.md#a-delete-fails).
+
+You can't start, pause, resume, extend or shorten a timer from Home Assistant, because the device's local API can't do that. Do it by voice or on a display's screen, and the list shows it after the next [update](configuration.md#change-the-update-interval).
+
+The timers work with Home Assistant's [timer triggers](automations.md#react-to-changes-in-a-timer-list) and [`timer_list.get_timers`](actions.md#get-timers). What to expect:
+
+- **Paused timers:** if the device doesn't report how much time a paused timer has left, the timer leaves the list until it runs again or rings. The timers sensor still shows it, and [Delete timer](actions.md#delete-timer) can delete it.
+- **Snoozed timers:** a timer you snooze appears as a new timer, and the finished one stays.
+- **IDs:** the list gives each timer its own ID. It isn't the `timer_id` in the timers sensor, and it changes when you reload the integration or restart Home Assistant.
+- **Creation time:** `created_at` is an estimate, because the device doesn't report it. It's wrong if the timer was paused, extended or shortened before Home Assistant first saw it.
+- **Ended timers:** the list keeps the last 10 finished and cancelled timers until you reload the integration or restart Home Assistant.
+
+### Timer lists in Assist
+
+Assist, Home Assistant's own voice assistant, uses every Timer list, so its timer commands include the timers on your Google devices:
+
+- **"Cancel all timers" also deletes the timers on your Google devices**, in the area you name, or everywhere if you don't name one. Assist cancels them one at a time and stops at the first error, for example when a speaker has just gone offline or one of its timers has just ended. Timers it hadn't reached yet stay. The number it says can include timers that had already ended.
+- **"Pause" and "add time" fail** if they pick a timer on a Google device.
+- Timers on an [unavailable](#when-entities-are-unavailable) device are left out.
+
+To keep a device's timers out of Assist, disable its Timer list: open the entity, select the settings (gear) icon, turn off **Enabled** and select **Update**. The timers sensor and timer events keep working.
 
 ## Alarm and timer status
 
@@ -225,11 +264,11 @@ When the integration can't get your device list from Google, the devices it alre
 
 Some entities are also unavailable on their own:
 
-- On a [device without alarms and timers](troubleshooting.md#devices-without-alarms-and-timers), such as a Chromecast Audio, the alarms sensor, timers sensor, event entities, switch and alarm volume, if it had them. Reloading the integration or restarting Home Assistant brings them back only if the device then answers for these features.
+- On a [device without alarms and timers](troubleshooting.md#devices-without-alarms-and-timers), such as a Chromecast Audio, the alarms sensor, timers sensor, Timer list, event entities, switch and alarm volume, if it had them. Reloading the integration or restarting Home Assistant brings them back only if the device then answers for these features.
 - The device sensor, reboot button, update sensor, Wi-Fi sensors and uptime sensor, while Home Assistant doesn't know the device's IP address.
 - The alarms sensor, timers sensor, event entities, Do Not Disturb switch and alarm volume, once Home Assistant hasn't known the device's IP address for 5 updates in a row. This happens when Google's list misses the device once and lists it again before Home Assistant finds it; until then, the sensors show no alarms and the settings have default values; event entities retain their last-event history. From the first update with the address, only the other conditions apply: they show those values until the device sends its own, and become unavailable once it hasn't answered 5 updates in a row.
 
-Entities that became unavailable because the device didn't answer are available again at the next update the device answers, after it finishes starting. Being available again doesn't always mean new values; see [Alarms, timers or settings stop changing](troubleshooting.md#alarms-timers-or-settings-stop-changing).
+Entities that became unavailable because the device didn't answer are available again at the next update the device answers, after it finishes starting. The Timer list also waits for an answer with the device's timers. It does so too when Home Assistant starts, and when Google lists the device again after leaving it out. Being available again doesn't always mean new values; see [Alarms, timers or settings stop changing](troubleshooting.md#alarms-timers-or-settings-stop-changing).
 
 Home Assistant usually skips an unavailable entity without an error, so an action on it does nothing and doesn't fail. [Refresh devices](actions.md#refresh-devices) is an exception: it still runs, so it can bring the device back. For the integration's other actions, see [Unavailable sensors](actions.md#unavailable-sensors).
 
