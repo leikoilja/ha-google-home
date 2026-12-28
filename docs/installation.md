@@ -43,6 +43,11 @@ You need:
 
     To update, repeat these steps with the new release. Delete the old `google_home` folder first.
 
+!!! note "Updating from 1.18.0 or earlier"
+
+    - Later versions need Home Assistant 2026.12.0 or later, so update Home Assistant first. To stay on 2026.11, keep 1.18.0 or [go back to it](troubleshooting.md#the-integration-doesnt-load-after-an-update).
+    - Each speaker gets a [Timer list](entities.md#timer-list), which is turned on. If you use Assist, "cancel all timers" then also deletes the timers on your speakers. To leave a speaker out, [disable its Timer list](entities.md#timer-lists-in-assist).
+
 To see which version you have, open [**Settings** > **Devices & services** > **Google Home**](https://my.home-assistant.io/redirect/integration/?domain=google_home). The version is under the title.
 
 ## Add the integration

@@ -57,7 +57,7 @@ The **[documentation site](https://ha-google-home.pages.dev/)** has these pages:
 - [Actions](https://ha-google-home.pages.dev/actions/): delete alarms and timers, reboot and refresh devices
 - [Other integrations](https://ha-google-home.pages.dev/other-integrations/): media, media volume, spoken messages, Assistant commands and other Google Home devices
 - [Troubleshooting](https://ha-google-home.pages.dev/troubleshooting/): setup errors, missing devices, unavailable entities, diagnostics and debug logs
-- [Community](https://ha-google-home.pages.dev/community/): dashboard cards and Node-RED flows
+- [Community](https://ha-google-home.pages.dev/community/): Node-RED flows
 - [Contributing](https://ha-google-home.pages.dev/contributing/): questions, bug reports, translations and development
 
 ## Contribution

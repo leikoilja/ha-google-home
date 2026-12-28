@@ -92,6 +92,8 @@ On the card, you can:
 - **Cancel a running or paused timer** with its X. This deletes the timer from the device.
 - **Remove a finished timer** with its X. If it's still ringing on the device, this deletes it there too, but don't rely on that to stop the sound: say "Hey Google, stop". The card hides a finished timer by itself after 5 minutes.
 
+Home Assistant checks the device's timers just before it deletes one. If someone snoozes a ringing timer in the moment between that check and the delete, the snoozed timer can be deleted too.
+
 If the device doesn't answer, both fail with the same errors as the [delete actions](troubleshooting.md#a-delete-fails).
 
 You can't start, pause, resume, extend or shorten a timer from Home Assistant, because the device's local API can't do that. Do it by voice or on a display's screen, and the list shows it after the next [update](configuration.md#change-the-update-interval).
@@ -99,7 +101,7 @@ You can't start, pause, resume, extend or shorten a timer from Home Assistant, b
 The timers work with Home Assistant's [timer triggers](automations.md#react-to-changes-in-a-timer-list) and [`timer_list.get_timers`](actions.md#get-timers). What to expect:
 
 - **Paused timers:** if the device doesn't report how much time a paused timer has left, the timer leaves the list until it runs again or rings. The timers sensor still shows it, and [Delete timer](actions.md#delete-timer) can delete it.
-- **Snoozed timers:** a timer you snooze appears as a new timer, and the finished one stays.
+- **Snoozed timers:** a timer you snooze appears as a new timer, and the finished one stays. If the whole ring fell between two checks, the timer can stay in the list as the same one with more time instead.
 - **IDs:** the list gives each timer its own ID. It isn't the `timer_id` in the timers sensor, and it changes when you reload the integration or restart Home Assistant.
 - **Creation time:** `created_at` is an estimate, because the device doesn't report it. It's wrong if the timer was paused, extended or shortened before Home Assistant first saw it.
 - **Ended timers:** the list keeps the last 10 finished and cancelled timers until you reload the integration or restart Home Assistant.
@@ -109,7 +111,7 @@ The timers work with Home Assistant's [timer triggers](automations.md#react-to-c
 Assist, Home Assistant's own voice assistant, uses every Timer list, so its timer commands include the timers on your Google devices:
 
 - **"Cancel all timers" also deletes the timers on your Google devices**, in the area you name, or everywhere if you don't name one. Assist cancels them one at a time and stops at the first error, for example when a speaker has just gone offline or one of its timers has just ended. Timers it hadn't reached yet stay. The number it says can include timers that had already ended.
-- **"Pause" and "add time" fail** if they pick a timer on a Google device.
+- **"Pause", "resume", "add time" and "remove time" fail** if they pick a timer on a Google device.
 - Timers on an [unavailable](#when-entities-are-unavailable) device are left out.
 
 To keep a device's timers out of Assist, disable its Timer list: open the entity, select the settings (gear) icon, turn off **Enabled** and select **Update**. The timers sensor and timer events keep working.

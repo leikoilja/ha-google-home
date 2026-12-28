@@ -84,7 +84,7 @@ Each speaker's [Timer list](entities.md#timer-list) works with Home Assistant's 
 | **Timer created** | A new timer runs, or a ringing timer was snoozed. For a new timer that's already paused, **Timer paused** runs instead. |
 | **Timer paused** | A timer was paused |
 | **Timer resumed** | A paused timer runs again |
-| **Timer time changed** | Time was added or taken away, by more than a second |
+| **Timer time changed** | The time left changed by more than a second, such as when time was added or taken away |
 | **Timer finished** | A timer rings |
 | **Timer cancelled** | You cancelled a timer in Home Assistant: on the card, with `timer_list.cancel_timer` or with Assist |
 
@@ -110,7 +110,9 @@ For a timer named Pasta, the message is "Pasta is paused with 0:07:45 left." `tr
 The triggers run once a [check](#how-quickly-ringing-shows) sees the change, so they have limits similar to those of the timer events:
 
 - **Timer finished** usually runs a few seconds after the timer's time. For precise timing, use a time trigger, as in [When a timer finishes](#when-a-timer-finishes).
-- **A timer that you cancel by voice or on the device runs no trigger.** Neither does a ring that starts and ends between two checks. The integration can't tell these apart: the timer is just gone, so it leaves the list.
+- **A timer that you cancel with "Hey Google" or on the device runs no trigger.** The integration only sees that the timer is gone, so it leaves the list. Cancelling it with Assist does run **Timer cancelled**.
+- **A ring that starts and ends between two checks doesn't run Timer finished.** The timer just leaves the list. If it was snoozed, **Timer created** can run, or **Timer time changed** if the speaker lists it as the same timer.
+- A timer that is paused and resumed between two checks runs **Timer time changed** with the length of the pause, not **Timer paused** and **Timer resumed**.
 - [Delete timer](actions.md#delete-timer) and [Delete all timers](actions.md#delete-all-timers) run no trigger either. To run **Timer cancelled**, use `timer_list.cancel_timer`.
 - Changes while Home Assistant restarts or the speaker is [unavailable](entities.md#when-entities-are-unavailable) run no trigger, even if a timer starts ringing then.
 - If a speaker doesn't report how much time a paused timer has left, **Timer paused** doesn't run for it.
@@ -176,7 +178,7 @@ For a 10-minute timer named Pasta, the message is "Pasta set for 0:10:00 is ring
 
 ## When a timer starts
 
-The simplest way is the **Timer created** trigger; see [React to changes in a Timer list](#react-to-changes-in-a-timer-list). It also runs when you snooze a ringing timer.
+The simplest way is the **Timer created** trigger; see [React to changes in a Timer list](#react-to-changes-in-a-timer-list). It also runs when you snooze a timer that Home Assistant saw ringing.
 
 To use the timers sensor instead, send a notification to your phone when a timer is set on the kitchen speaker with this automation, using your phone's notify action as in [When a timer finishes](#when-a-timer-finishes):
 
