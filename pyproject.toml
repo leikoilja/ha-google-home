@@ -29,7 +29,7 @@ dev = [
     # requiring that exact version: bump both together.
     "pytest-homeassistant==2026.12.0",
     "ruff>=0.17.5",
-    "types-grpcio>=1.83,<1.86",
+    "types-grpcio>=1.83,<1.87",
     "types-requests>=2.33.0.20261006",
 ]
 docs = [
