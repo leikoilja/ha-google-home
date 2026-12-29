@@ -38,24 +38,42 @@ def mock_session(status: int = 200, body: object = None) -> Mock:
 KITCHEN = GoogleHomeDevice("kitchen", "Kitchen", "token", ip_address="10.0.0.1")
 
 
-def test_start_scan_request() -> None:
-    """Start a 30-second scan that clears the previous results."""
+@pytest.mark.parametrize(
+    ("options", "duration", "timeout"),
+    # The defaults, and what short scans for Bermuda ask for
+    [({}, 30, 4), ({"duration": 2, "timeout": 2}, 2, 2)],
+)
+def test_start_scan_request(
+    options: dict[str, int], duration: int, timeout: int
+) -> None:
+    """Start a scan, by default of 30 seconds, that clears the previous results."""
     session = mock_session()
 
-    asyncio.run(async_start_bluetooth_scan(session, KITCHEN))
+    asyncio.run(async_start_bluetooth_scan(session, KITCHEN, **options))
 
     method, url = session.request.call_args.args
     assert (method, url) == ("POST", "https://10.0.0.1:8443/setup/bluetooth/scan")
     assert session.request.call_args.kwargs["json"] == {
         "enable": True,
         "clear_results": True,
-        "timeout": 30,
+        "timeout": duration,
     }
     assert (
         session.request.call_args.kwargs["headers"]["cast-local-authorization-token"]
         == "token"
     )
-    assert session.request.call_args.kwargs["timeout"].total == 4
+    assert session.request.call_args.kwargs["timeout"].total == timeout
+
+
+@pytest.mark.parametrize(("options", "timeout"), [({}, 4), ({"timeout": 2}, 2)])
+def test_read_scan_timeout(options: dict[str, int], timeout: int) -> None:
+    """Wait 4 seconds for a scan's results, or as long as a short scan allows."""
+    session = mock_session(body=[])
+
+    asyncio.run(async_get_bluetooth_scan_results(session, KITCHEN, **options))
+
+    assert session.request.call_args.args[0] == "GET"
+    assert session.request.call_args.kwargs["timeout"].total == timeout
 
 
 def test_scan_results_skip_malformed_entries() -> None:

@@ -310,11 +310,13 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Bluetooth-követés",
-              "bluetooth_excluded_speakers": "Bluetooth-követéshez nem használt hangszórók"
+              "bluetooth_excluded_speakers": "Bluetooth-követéshez nem használt hangszórók",
+              "bluetooth_bermuda": "Nyomkövető címkék megosztása a Bermuda-integrációval (kísérleti)"
             },
             "data_description": {
               "bluetooth_tracking": "A hangszórók segítségével megtudhatja, hogy a telefonja vagy más Bluetooth-eszközök otthon vannak-e. Bekapcsolás után minden követendő eszközhöz válassza az integráció oldalán a „Bluetooth-eszköz követése” lehetőséget. Amíg ki van kapcsolva, az integráció nem küld Bluetooth-kéréseket a hangszóróknak.",
-              "bluetooth_excluded_speakers": "Hangszórók, amelyek nem keresnek Bluetooth-eszközöket. Adjon hozzá egy áramtalanított vagy üzemen kívüli hangszórót."
+              "bluetooth_excluded_speakers": "Hangszórók, amelyek nem keresnek Bluetooth-eszközöket. Adjon hozzá egy áramtalanított vagy üzemen kívüli hangszórót.",
+              "bluetooth_bermuda": "Haladó felhasználóknak: lehetővé teszi, hogy a Bermuda-integráció megbecsülje, melyik helyiségben van egy nyomkövető címke. A Bermuda 0.9.0-pre1 vagy újabb verzióját igényli. Minden MAC-cím alapján követett eszközt megoszt, nem csak a címkéket. Ezt csak szimulációkban tesztelték. A hangszórók körülbelül 14-szer annyi Bluetooth-kérést kapnak, és az összes követő, beleértve a telefonok követőit is, a szokásosnál később mutathatja a „Távol” állapotot, vagy gyakrabban mutathatja tévesen."
             }
           }
         }

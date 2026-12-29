@@ -274,9 +274,10 @@ The diagnostics file shows:
 - Bluetooth tracking (`bluetooth`), which is `null` when Bluetooth tracking is off or no devices are tracked. Each tracker shows its latest `state`, including `unavailable`. For each speaker, it shows:
     - Whether it's `excluded` (including disabled speakers) or `unsupported`.
     - Whether it has ever returned scan results since the integration last loaded (`answered`).
-    - Whether it has scanned without a break for the last 90 seconds (`covers_presence_window`), and the end of its covered scan interval (`covered_until`, not the time results were read).
+    - Whether it has scanned without a break for the last 90 seconds, or listened for at least 75 of them while it shares tags with Bermuda (`covers_presence_window`), and the end of its covered scan interval (`covered_until`, not the time results were read).
     - Whether it's [active](bluetooth.md#how-the-tracker-works) (`participating`). An active speaker whose `covers_presence_window` is `false` keeps trackers from making a new `not_home` decision, as described in [Tracker is unavailable](bluetooth.md#tracker-is-unavailable).
     - How many seconds ago it last returned usable scan results (`last_success_age`), and how many seconds it stays active if it returns no more (`remaining_lease`). Both include results from before a restart or reload, so a speaker can be `participating` while `answered` is `false`. Both are `null` when no recent results are recorded for it.
+    - While you [share tags with Bermuda](bluetooth.md#show-a-tags-room-with-bermuda-experimental) (`bermuda`): whether it's `sharing`, and otherwise [why not](bluetooth.md#bermuda-doesnt-show-a-room), whether it runs `short_scans`, and for how many of the last 90 seconds it listened in them (`listened_in_presence_window`).
 - How many other Cast devices on your network have announced themselves since the integration loaded but aren't in Google's device list, such as TVs with Chromecast built in, or speakers in another Google account. Only the number, not their names or addresses. Devices in homes that you [deselected](configuration.md#choose-homes) don't count.
 - When you downloaded it.
 

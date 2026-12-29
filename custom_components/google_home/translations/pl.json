@@ -310,11 +310,13 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Śledzenie Bluetooth",
-              "bluetooth_excluded_speakers": "Głośniki nieużywane do śledzenia Bluetooth"
+              "bluetooth_excluded_speakers": "Głośniki nieużywane do śledzenia Bluetooth",
+              "bluetooth_bermuda": "Przekazuj dane lokalizatorów do integracji Bermuda (eksperymentalne)"
             },
             "data_description": {
               "bluetooth_tracking": "Używaj głośników, aby sprawdzać, czy telefon lub inne urządzenia Bluetooth są w domu. Po włączeniu wybierz „Śledź urządzenie Bluetooth” na stronie integracji dla każdego urządzenia, które chcesz śledzić. Gdy śledzenie jest wyłączone, integracja nie wysyła do głośników żadnych żądań Bluetooth.",
-              "bluetooth_excluded_speakers": "Głośniki, które nie wyszukują urządzeń Bluetooth. Dodaj głośnik odłączony od zasilania lub niedziałający."
+              "bluetooth_excluded_speakers": "Głośniki, które nie wyszukują urządzeń Bluetooth. Dodaj głośnik odłączony od zasilania lub niedziałający.",
+              "bluetooth_bermuda": "Dla zaawansowanych użytkowników: pozwala integracji Bermuda odgadywać, w którym pomieszczeniu znajduje się lokalizator. Wymaga integracji Bermuda 0.9.0-pre1 lub nowszej. Przekazywane są dane wszystkich urządzeń śledzonych za pomocą adresu MAC, nie tylko lokalizatorów. Tę funkcję przetestowano tylko w symulacjach. Głośniki otrzymują około 14 razy więcej żądań Bluetooth, a wszystkie trackery, w tym trackery telefonów, mogą później niż zwykle pokazywać stan „poza domem” lub częściej pokazywać go błędnie."
             }
           }
         }

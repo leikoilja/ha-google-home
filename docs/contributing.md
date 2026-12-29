@@ -108,7 +108,7 @@ flowchart TB
 - **Google's device list:** [glocaltokens](https://github.com/leikoilja/glocaltokens) signs in with the saved master token and gets the home graph over gRPC: the device list, with each device's local token and home. Devices in [homes you deselect](configuration.md#choose-homes) are left out. The account coordinator updates at the [update interval](configuration.md#change-the-update-interval) in the options, but Google's list is fetched only every 20 minutes, and sooner when mDNS finds a Cast device that the list lacks or a device rejects its token. While the list is unknown, the wait before the next fetch grows with each failure.
 - **Addresses:** Google's list has none. mDNS gives them, and known hosts fill in the devices that mDNS doesn't find: each known host is asked for its info, which has its device's ID.
 - **Devices:** each device's coordinator asks the device's local API with its token, at the update interval and more often around an alarm's or timer's fire time. It asks for the firmware and Wi-Fi every 20 minutes, without the token.
-- **Bluetooth:** while Bluetooth tracking is on and has devices to track, a coordinator asks the speakers to scan every 30 seconds, and reads each scan's results at the next update.
+- **Bluetooth:** while Bluetooth tracking is on and has devices to track, a coordinator asks the speakers to scan every 30 seconds, and reads each scan's results at the next update. While a speaker [shares tags with Bermuda](bluetooth.md#show-a-tags-room-with-bermuda-experimental), a background loop runs scans of 2 seconds with it instead, and `bermuda.py` shows each result to Home Assistant's Bluetooth integration as a scanner's.
 
 ### Try your changes
 
@@ -133,7 +133,7 @@ Run the tests:
 uv run pytest
 ```
 
-Some tests run the integration inside Home Assistant, with fixtures from Home Assistant's [pytest-homeassistant](https://github.com/home-assistant/core/tree/dev/packages/pytest-homeassistant). Each Home Assistant release publishes it with the same version, and it requires that exact `homeassistant`; see [Update Home Assistant](#update-home-assistant). The tests' shared fixtures are in [`tests/conftest.py`](https://github.com/leikoilja/ha-google-home/blob/master/tests/conftest.py), such as `google`, which fakes Google's device list, and `replies`, which answers the requests to each speaker.
+Some tests run the integration inside Home Assistant, with fixtures from Home Assistant's [pytest-homeassistant](https://github.com/home-assistant/core/tree/dev/packages/pytest-homeassistant). Each Home Assistant release publishes it with the same version, and it requires that exact `homeassistant`; see [Update Home Assistant](#update-home-assistant). The tests' shared fixtures are in [`tests/conftest.py`](https://github.com/leikoilja/ha-google-home/blob/master/tests/conftest.py), such as `google`, which fakes Google's device list, and `replies`, which answers the requests to each speaker. Tests marked `virtual_time` run many minutes of Home Assistant's own scheduling in a few seconds, on the event loop in `tests/virtual_time.py`.
 
 If you change an entity's name, state, attributes or registry entry, or the diagnostics file, on purpose, update the snapshots with `uv run pytest --snapshot-update`, and review the changes under `tests/snapshots/` before you commit. Entity icons are in `icons.json`, which the snapshots don't cover: if you change one, update the expected icons in `tests/test_setup.py`.
 
@@ -258,11 +258,12 @@ The pull request also shows the **Coverage** status, with the tests' total cover
 The tests and the quality scale check use the Home Assistant version that `pyproject.toml` pins. Dependabot leaves it alone, so update it by hand:
 
 1. Set `homeassistant` and `pytest-homeassistant` in `pyproject.toml` to the same version, and run `uv lock`. It fails if the versions differ.
-2. Update the ruff rules in `pyproject.toml` to match Home Assistant's `pyproject.toml` at that version. Keep the rules listed under `# Beyond Home Assistant core`.
-3. Change the version in the link to [Home Assistant's language list](#translate-the-integration).
-4. Run the tests and checks. The [quality scale check](#keep-the-quality-scale-up-to-date) reports rules the new version added, and the snapshots may need updating.
-5. Set the minimum version in `hacs.json` and under [Before you start](installation.md#before-you-start) to match. For a beta, use its stable version, such as 2026.12.0 for 2026.12.0b4. The Marketplace reads `hacs.json` at the version it installs, including `master`, and each release sets it to the pinned version; see [Publish a release](#publish-a-release).
-6. Set `MIN_HA_VERSION` in `const.py` to the pinned version's year and month, such as `(2026, 12)`, and update the versions in `tests/test_unsupported_ha.py`. On an older Home Assistant, the integration then refuses to set up and says why in **Repairs**, also when it was installed by hand. It accepts every beta of that release, so check that its first beta has the changes the integration needs. The tests fail until `hacs.json`, [Before you start](installation.md#before-you-start) and `MIN_HA_VERSION` match the pinned version's year and month.
+2. Set `habluetooth` in `pyproject.toml` to the version in the `manifest.json` of that Home Assistant's [Bluetooth integration](https://github.com/home-assistant/core/blob/dev/homeassistant/components/bluetooth/manifest.json), and run `uv lock` again.
+3. Update the ruff rules in `pyproject.toml` to match Home Assistant's `pyproject.toml` at that version. Keep the rules listed under `# Beyond Home Assistant core`.
+4. Change the version in the link to [Home Assistant's language list](#translate-the-integration).
+5. Run the tests and checks. The [quality scale check](#keep-the-quality-scale-up-to-date) reports rules the new version added, and the snapshots may need updating.
+6. Set the minimum version in `hacs.json` and under [Before you start](installation.md#before-you-start) to match. For a beta, use its stable version, such as 2026.12.0 for 2026.12.0b4. The Marketplace reads `hacs.json` at the version it installs, including `master`, and each release sets it to the pinned version; see [Publish a release](#publish-a-release).
+7. Set `MIN_HA_VERSION` in `const.py` to the pinned version's year and month, such as `(2026, 12)`, and update the versions in `tests/test_unsupported_ha.py`. On an older Home Assistant, the integration then refuses to set up and says why in **Repairs**, also when it was installed by hand. It accepts every beta of that release, so check that its first beta has the changes the integration needs. The tests fail until `hacs.json`, [Before you start](installation.md#before-you-start) and `MIN_HA_VERSION` match the pinned version's year and month.
 
 ### Publish a release
 

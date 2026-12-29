@@ -18,6 +18,9 @@ dependencies = [
 dev = [
     "codespell>=2.4.3",
     "dprint-py>=0.61.1.0",
+    # What Bermuda reads speakers through. Home Assistant's Bluetooth integration pins
+    # it: bump them together.
+    "habluetooth==7.2.1",
     "mypy>=2.4.0",
     "PyGithub>=2.10.0",
     "pylint>=4.1.3",
@@ -301,6 +304,7 @@ ignore-words-list = "hass"
 asyncio_mode = "auto"
 # Let Home Assistant install its httpx alias before respx is imported
 addopts = ["-p", "no:respx"]
+markers = ["virtual_time: run in simulated time, on the loop in tests/virtual_time.py"]
 
 [tool.coverage.run]
 branch = true

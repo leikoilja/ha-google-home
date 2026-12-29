@@ -370,8 +370,7 @@ async def test_unload_cancels_held_read_through_real_requests(
     await hass.async_block_till_done()
     state = hass.states.get(TRACKER)
     assert state is not None and state.state == "home"
-    speakers = cast(dict[str, dict[str, object]], coordinator.scanner.diagnostics())
-    assert speakers[SPEAKER_ID]["unsupported"] is True
+    assert coordinator.scanner.diagnostics()[SPEAKER_ID]["unsupported"] is True
 
     body_asked = asyncio.Event()
 

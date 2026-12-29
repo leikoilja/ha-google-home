@@ -310,11 +310,13 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Rastreamento por Bluetooth",
-              "bluetooth_excluded_speakers": "Alto-falantes não usados para rastreamento por Bluetooth"
+              "bluetooth_excluded_speakers": "Alto-falantes não usados para rastreamento por Bluetooth",
+              "bluetooth_bermuda": "Compartilhar tags com o Bermuda (experimental)"
             },
             "data_description": {
               "bluetooth_tracking": "Use seus alto-falantes para saber se o seu celular ou outros dispositivos Bluetooth estão em casa. Depois de ativá-lo, selecione “Rastrear um dispositivo Bluetooth” na página da integração para cada dispositivo a rastrear. Enquanto estiver desativado, a integração não envia nenhuma solicitação Bluetooth aos seus alto-falantes.",
-              "bluetooth_excluded_speakers": "Alto-falantes que não procuram dispositivos Bluetooth. Adicione um alto-falante desconectado da tomada ou fora de serviço."
+              "bluetooth_excluded_speakers": "Alto-falantes que não procuram dispositivos Bluetooth. Adicione um alto-falante desconectado da tomada ou fora de serviço.",
+              "bluetooth_bermuda": "Para usuários avançados: permite que a integração Bermuda estime em qual cômodo uma tag está. Precisa do Bermuda 0.9.0-pre1 ou posterior. Todos os dispositivos que você rastreia pelo endereço MAC são compartilhados, não apenas as tags. Isso só foi testado em simulações. Seus alto-falantes recebem cerca de 14 vezes mais solicitações Bluetooth, e todos os rastreadores, inclusive os de celulares, podem mostrar “Ausente” mais tarde que o normal ou mostrá-lo por engano com mais frequência."
             }
           }
         }

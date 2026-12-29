@@ -14,6 +14,8 @@ updates:
       - dependency-name: "homeassistant"
       # Comes from the same Home Assistant release, so it's bumped by hand with it.
       - dependency-name: "pytest-homeassistant"
+      # Pinned by Home Assistant's Bluetooth integration, so it's bumped by hand with it.
+      - dependency-name: "habluetooth"
       # Pinned by pytest-homeassistant, so it moves with it.
       - dependency-name: "pytest"
   - package-ecosystem: pre-commit
