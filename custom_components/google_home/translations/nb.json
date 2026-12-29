@@ -316,7 +316,7 @@
             "data_description": {
               "bluetooth_tracking": "Bruk høyttalerne til å se om telefonen din eller andre Bluetooth-enheter er hjemme. Når sporingen er slått på, velger du «Spor en Bluetooth-enhet» på siden til integrasjonen for hver enhet som skal spores. Når den er slått av, sender ikke integrasjonen noen Bluetooth-forespørsler til høyttalerne.",
               "bluetooth_excluded_speakers": "Høyttalere som ikke søker etter Bluetooth-enheter. Legg til en høyttaler som er koblet fra strømmen eller ute av drift.",
-              "bluetooth_bermuda": "For avanserte brukere: lar Bermuda-integrasjonen gjette hvilket rom en sporingsbrikke er i. Krever Bermuda 0.9.0-pre1 eller nyere. Alle enheter du sporer med MAC-adresse, blir delt, ikke bare sporingsbrikker. Dette er bare testet i simuleringer. Høyttalerne får omtrent 14 ganger så mange Bluetooth-forespørsler, og alle sporere, også de som sporer telefoner, kan vise «Borte» senere enn vanlig eller oftere vise det ved en feil."
+              "bluetooth_bermuda": "For avanserte brukere: lar Bermuda-integrasjonen gjette hvilket rom en sporingsbrikke er i. Krever Bermuda 0.9.0-pre1 eller nyere. Alle enheter du sporer med MAC-adresse, blir delt, ikke bare sporingsbrikker. Høyttalerne får omtrent 14 ganger så mange Bluetooth-forespørsler, og alle sporere, også de som sporer telefoner, kan vise «Borte» senere enn vanlig eller oftere vise det ved en feil."
             }
           }
         }

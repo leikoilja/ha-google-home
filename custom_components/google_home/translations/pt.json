@@ -316,7 +316,7 @@
             "data_description": {
               "bluetooth_tracking": "Utilize os seus altifalantes para saber se o seu telemóvel ou outros dispositivos Bluetooth estão em casa. Depois de a ativar, selecione «Localizar um dispositivo Bluetooth» na página da integração para cada dispositivo a localizar. Enquanto estiver desativada, a integração não envia pedidos Bluetooth aos seus altifalantes.",
               "bluetooth_excluded_speakers": "Altifalantes que não procuram dispositivos Bluetooth. Adicione um altifalante desligado da corrente ou fora de serviço.",
-              "bluetooth_bermuda": "Para utilizadores avançados: permite que a integração Bermuda estime em que divisão está uma etiqueta. Requer o Bermuda 0.9.0-pre1 ou posterior. São partilhados todos os dispositivos que localiza pelo endereço MAC, não apenas as etiquetas. Isto só foi testado em simulações. Os seus altifalantes recebem cerca de 14 vezes mais pedidos Bluetooth, e todos os localizadores, incluindo os de telemóveis, podem mostrar «Ausente» mais tarde do que o habitual ou mostrá-lo por engano com mais frequência."
+              "bluetooth_bermuda": "Para utilizadores avançados: permite que a integração Bermuda estime em que divisão está uma etiqueta. Requer o Bermuda 0.9.0-pre1 ou posterior. São partilhados todos os dispositivos que localiza pelo endereço MAC, não apenas as etiquetas. Os seus altifalantes recebem cerca de 14 vezes mais pedidos Bluetooth, e todos os localizadores, incluindo os de telemóveis, podem mostrar «Ausente» mais tarde do que o habitual ou mostrá-lo por engano com mais frequência."
             }
           }
         }

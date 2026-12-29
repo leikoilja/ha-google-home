@@ -316,7 +316,7 @@
             "data_description": {
               "bluetooth_tracking": "Utilisez vos enceintes pour savoir si votre téléphone ou d'autres appareils Bluetooth sont à la maison. Après l'avoir activé, sélectionnez « Suivre un appareil Bluetooth » sur la page de l'intégration pour chaque appareil à suivre. Tant qu'il est désactivé, l'intégration n'envoie aucune requête Bluetooth à vos enceintes.",
               "bluetooth_excluded_speakers": "Enceintes qui ne recherchent pas d'appareils Bluetooth. Ajoutez une enceinte débranchée ou hors service.",
-              "bluetooth_bermuda": "Pour les utilisateurs avancés : permet à l'intégration Bermuda d'estimer dans quelle pièce se trouve une balise. Nécessite Bermuda 0.9.0-pre1 ou une version ultérieure. Tous les appareils que vous suivez par leur adresse MAC sont partagés, pas seulement les balises. Cette option n'a été testée que dans des simulations. Vos enceintes reçoivent environ 14 fois plus de requêtes Bluetooth, et tous les traceurs, y compris ceux des téléphones, peuvent afficher « Absent » plus tard que d'habitude ou l'afficher plus souvent par erreur."
+              "bluetooth_bermuda": "Pour les utilisateurs avancés : permet à l'intégration Bermuda d'estimer dans quelle pièce se trouve une balise. Nécessite Bermuda 0.9.0-pre1 ou une version ultérieure. Tous les appareils que vous suivez par leur adresse MAC sont partagés, pas seulement les balises. Vos enceintes reçoivent environ 14 fois plus de requêtes Bluetooth, et tous les traceurs, y compris ceux des téléphones, peuvent afficher « Absent » plus tard que d'habitude ou l'afficher plus souvent par erreur."
             }
           }
         }

@@ -316,7 +316,7 @@
             "data_description": {
               "bluetooth_tracking": "Använd dina högtalare för att se om din telefon eller andra Bluetooth-enheter är hemma. När du har aktiverat spårningen väljer du ”Spåra en Bluetooth-enhet” på integrationens sida för varje enhet som ska spåras. Så länge den är avaktiverad skickar integrationen inga Bluetooth-förfrågningar till dina högtalare.",
               "bluetooth_excluded_speakers": "Högtalare som inte söker efter Bluetooth-enheter. Lägg till en högtalare som är urkopplad eller ur drift.",
-              "bluetooth_bermuda": "För avancerade användare: låter Bermuda-integrationen gissa vilket rum en tagg är i. Kräver Bermuda 0.9.0-pre1 eller senare. Alla enheter som du spårar med MAC-adress delas, inte bara taggar. Detta har bara testats i simuleringar. Dina högtalare får ungefär 14 gånger så många Bluetooth-förfrågningar, och alla spårare, även de som spårar telefoner, kan visa ”Borta” senare än vanligt eller oftare visa det av misstag."
+              "bluetooth_bermuda": "För avancerade användare: låter Bermuda-integrationen gissa vilket rum en tagg är i. Kräver Bermuda 0.9.0-pre1 eller senare. Alla enheter som du spårar med MAC-adress delas, inte bara taggar. Dina högtalare får ungefär 14 gånger så många Bluetooth-förfrågningar, och alla spårare, även de som spårar telefoner, kan visa ”Borta” senare än vanligt eller oftare visa det av misstag."
             }
           }
         }

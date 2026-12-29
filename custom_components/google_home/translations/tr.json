@@ -316,7 +316,7 @@
             "data_description": {
               "bluetooth_tracking": "Telefonunuzun veya diğer Bluetooth cihazlarının evde olup olmadığını anlamak için hoparlörlerinizi kullanın. Açtıktan sonra izlenecek her cihaz için entegrasyon sayfasında Bir Bluetooth cihazını izle seçeneğini seçin. Kapalıyken entegrasyon hoparlörlerinize Bluetooth isteği göndermez.",
               "bluetooth_excluded_speakers": "Bluetooth cihazları için tarama yapmayan hoparlörler. Fişi çekili veya hizmet dışı bir hoparlörü buraya ekleyin.",
-              "bluetooth_bermuda": "İleri düzey kullanıcılar için: Bermuda entegrasyonunun bir etiketin hangi odada olduğunu tahmin etmesini sağlar. Bermuda 0.9.0-pre1 veya üzerini gerektirir. Yalnızca etiketler değil, MAC adresiyle izlediğiniz tüm cihazlar paylaşılır. Bu özellik yalnızca simülasyonlarda test edilmiştir. Hoparlörlerinize gönderilen Bluetooth isteklerinin sayısı yaklaşık 14 katına çıkar ve telefonları izleyenler de dahil tüm izleyiciler Dışarıda durumunu normalden daha geç gösterebilir veya yanlışlıkla daha sık gösterebilir."
+              "bluetooth_bermuda": "İleri düzey kullanıcılar için: Bermuda entegrasyonunun bir etiketin hangi odada olduğunu tahmin etmesini sağlar. Bermuda 0.9.0-pre1 veya üzerini gerektirir. Yalnızca etiketler değil, MAC adresiyle izlediğiniz tüm cihazlar paylaşılır. Hoparlörlerinize gönderilen Bluetooth isteklerinin sayısı yaklaşık 14 katına çıkar ve telefonları izleyenler de dahil tüm izleyiciler Dışarıda durumunu normalden daha geç gösterebilir veya yanlışlıkla daha sık gösterebilir."
             }
           }
         }
