@@ -1128,7 +1128,7 @@ dev = [
     { name = "pytest-github-actions-annotate-failures", specifier = ">=0.4.2" },
     { name = "pytest-homeassistant", specifier = "==2026.12.0" },
     { name = "ruff", specifier = ">=0.17.5" },
-    { name = "types-grpcio", specifier = ">=1.83,<1.86" },
+    { name = "types-grpcio", specifier = ">=1.83,<1.87" },
     { name = "types-requests", specifier = ">=2.33.0.20261006" },
 ]
 docs = [{ name = "zensical", specifier = ">=0.0.70" }]
@@ -2967,11 +2967,11 @@ wheels = [
 
 [[package]]
 name = "types-grpcio"
-version = "1.85.0.20261122"
+version = "1.86.1.20261217"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/e6/0f/61dc0d3fa50011cfae5a3247ff92558e53925ab1bef9792d061c1d91a481/types_grpcio-1.85.0.20261122.tar.gz", hash = "sha256:2541b5f1093b15649ba6621fa8ebfe18de1c0b6d75c5ebd3529c7d0d359efccf", size = 16156, upload-time = "2026-11-22T08:58:14.928Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e3/99/e09078691f70e52731194ecd4356da0265a59f39cea54ca0688d44d5108a/types_grpcio-1.86.1.20261217.tar.gz", hash = "sha256:7b3a2e1bbaacb8793574d180e0667739c882066101347c181d13ea9524d3f982", size = 16272, upload-time = "2026-12-17T07:52:12.377Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/00/ad/2fe9e5f0ece134e650838f2c3673e6af64c666ab4f8310326566779c0140/types_grpcio-1.85.0.20261122-py3-none-any.whl", hash = "sha256:8e204a0760dbfa41b0b9066abad584027a032cc5930e13a6a772801771c4b942", size = 16101, upload-time = "2026-11-22T08:58:14.116Z" },
+    { url = "https://files.pythonhosted.org/packages/3d/76/43a975ff2115768303591bfde188a457a50b116cb9ec862f517c8b4b0aad/types_grpcio-1.86.1.20261217-py3-none-any.whl", hash = "sha256:b46fe080023aa8af2eff1b92fe652bc29b7e462bc7df98b2433c31d7fa9ae660", size = 16130, upload-time = "2026-12-17T07:52:11.41Z" },
 ]
 
 [[package]]
