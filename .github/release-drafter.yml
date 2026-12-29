@@ -43,7 +43,9 @@ categories:
   - title: "🧰 Maintenance"
     when:
       label: "testing"
-change-template: "- $TITLE @$AUTHOR (#$NUMBER)"
+change-template: "- $CHANGE_TITLE $CHANGE_AUTHORS ($CHANGE_REFERENCE)"
+# Bots that only update or merge a PR branch, such as Kodiak, are not listed as authors
+change-authors-exclude-bots: true
 change-title-escapes: '\<*_&' # You can add # and @ to disable mentions, and add ` to disable code blocks.
 version-resolver:
   default: patch
