@@ -244,13 +244,12 @@ To run the Pre-commit check's steps yourself, in its order:
 
 ```shell
 uvx prek run --all-files
-uvx prek run --hook-stage manual python-typing-update --all-files
 uv run python script/check_quality_scale.py
 uv run pytest --cov
 script/check_coverage
 ```
 
-The second command runs the `python-typing-update` hook, which updates old typing syntax. It's set to run only when asked, so the first command skips it. The commands for the translation check and the docs build are in [Run the checks](#run-the-checks) and [Edit the docs](#edit-the-docs). HACS and Hassfest run on GitHub.
+The commands for the translation check and the docs build are in [Run the checks](#run-the-checks) and [Edit the docs](#edit-the-docs). HACS and Hassfest run on GitHub.
 
 The pull request also shows the **Coverage** status, with the tests' total coverage, and **Translation coverage**, with how many translations are complete.
 
