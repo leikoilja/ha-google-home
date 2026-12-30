@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Bluetooth-Gerät",
       "initiate_flow": {
+        "reconfigure": "Neu konfigurieren",
         "user": "Bluetooth-Gerät verfolgen"
       },
       "step": {

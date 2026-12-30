@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Bluetooth gailua",
       "initiate_flow": {
+        "reconfigure": "Berkonfiguratu",
         "user": "Egin Bluetooth gailu baten jarraipena"
       },
       "step": {

@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Bluetooth-eining",
       "initiate_flow": {
+        "reconfigure": "Rekonfigurer",
         "user": "Spor ei Bluetooth-eining"
       },
       "step": {

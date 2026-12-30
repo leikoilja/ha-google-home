@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Пристрій Bluetooth",
       "initiate_flow": {
+        "reconfigure": "Переналаштувати",
         "user": "Відстежувати пристрій Bluetooth"
       },
       "step": {

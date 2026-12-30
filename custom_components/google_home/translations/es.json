@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Dispositivo Bluetooth",
       "initiate_flow": {
+        "reconfigure": "Reconfigurar",
         "user": "Rastrear un dispositivo Bluetooth"
       },
       "step": {

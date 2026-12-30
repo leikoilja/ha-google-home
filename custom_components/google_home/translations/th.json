@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "อุปกรณ์ Bluetooth",
       "initiate_flow": {
+        "reconfigure": "กำหนดค่าใหม่",
         "user": "ติดตามอุปกรณ์ Bluetooth"
       },
       "step": {

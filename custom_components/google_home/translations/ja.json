@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Bluetooth デバイス",
       "initiate_flow": {
+        "reconfigure": "再設定",
         "user": "Bluetooth デバイスを追跡"
       },
       "step": {

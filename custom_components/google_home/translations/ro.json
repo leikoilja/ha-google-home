@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Dispozitiv Bluetooth",
       "initiate_flow": {
+        "reconfigure": "Reconfigurare",
         "user": "Urmărește un dispozitiv Bluetooth"
       },
       "step": {

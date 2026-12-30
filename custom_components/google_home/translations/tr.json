@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Bluetooth cihazı",
       "initiate_flow": {
+        "reconfigure": "Yeniden Yapılandır",
         "user": "Bir Bluetooth cihazını izle"
       },
       "step": {

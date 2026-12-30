@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Bluetooth-enhed",
       "initiate_flow": {
+        "reconfigure": "Genkonfigurér",
         "user": "Spor en Bluetooth-enhed"
       },
       "step": {

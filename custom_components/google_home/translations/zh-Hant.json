@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "藍牙裝置",
       "initiate_flow": {
+        "reconfigure": "重新設定",
         "user": "追蹤藍牙裝置"
       },
       "step": {

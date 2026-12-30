@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Bluetooth-laite",
       "initiate_flow": {
+        "reconfigure": "Uudelleenmääritä",
         "user": "Seuraa Bluetooth-laitetta"
       },
       "step": {

@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Zariadenie Bluetooth",
       "initiate_flow": {
+        "reconfigure": "Rekonfigurácia",
         "user": "Sledovať zariadenie Bluetooth"
       },
       "step": {

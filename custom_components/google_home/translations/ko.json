@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "블루투스 기기",
       "initiate_flow": {
+        "reconfigure": "재구성",
         "user": "블루투스 기기 추적"
       },
       "step": {

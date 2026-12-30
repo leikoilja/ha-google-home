@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Bluetooth-enhet",
       "initiate_flow": {
+        "reconfigure": "Rekonfigurer",
         "user": "Spor en Bluetooth-enhet"
       },
       "step": {

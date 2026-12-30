@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Perangkat Bluetooth",
       "initiate_flow": {
+        "reconfigure": "Konfigurasi ulang",
         "user": "Lacak perangkat Bluetooth"
       },
       "step": {

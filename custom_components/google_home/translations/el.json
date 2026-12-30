@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Συσκευή Bluetooth",
       "initiate_flow": {
+        "reconfigure": "Επαναδιαμόρφωση",
         "user": "Παρακολούθηση συσκευής Bluetooth"
       },
       "step": {
