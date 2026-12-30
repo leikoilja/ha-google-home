@@ -259,11 +259,13 @@
           "description": "Zadajte IRK telefónu alebo MAC adresu zariadenia, ktorého adresa sa nikdy nemení, napríklad niektorých hodiniek a lokalizačných štítkov. Telefóny z času na čas menia adresu, preto ich sledujte podľa IRK. Ako nájsť IRK, sa dozviete na {docs_url}.",
           "data": {
             "name": "Názov",
+            "private_ble_device": "Telefón z integrácie Private BLE Device",
             "irk_or_mac": "IRK alebo MAC adresa",
             "additional_departure_delay": "Dodatočné oneskorenie odchodu"
           },
           "data_description": {
             "name": "Názov sledovača, napríklad Alexov telefón.",
+            "private_ble_device": "Voliteľné. Namiesto zadania IRK vyberte telefón, ktorý už máte v Home Assistant v integrácii Private BLE Device. IRK sa skopíruje iba raz: Google Home potom telefón sleduje samostatne, aj keď ho neskôr v integrácii Private BLE Device zakážete alebo odstránite. Najprv požiadajte majiteľa telefónu o súhlas.",
             "irk_or_mac": "Identity Resolving Key telefónu ako {irk_hex_length} šestnástkových číslic alebo v base64, alebo MAC adresa, napríklad AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "Dodatočný čas po bežnom {presence_window}-sekundovom intervale prítomnosti pred zmenou stavu z „Doma“ na „Neprítomnosť“. Bežné načasovanie nepridáva žiadne oneskorenie. Dlhšie oneskorenie oddiali aj rozpoznanie skutočného odchodu. Ak skenovanie nedokáže potvrdiť neprítomnosť, sledovač môže byť nedostupný."
           }
@@ -284,6 +286,8 @@
       "error": {
         "name-empty": "Zadajte názov.",
         "irk-or-mac": "Zadajte IRK alebo MAC adresu.",
+        "phone-or-irk-or-mac": "Vyberte telefón z integrácie Private BLE Device alebo zadajte IRK či MAC adresu, ale nie oboje.",
+        "phone-not-copied": "Tento telefón sa v integrácii Private BLE Device možno zmenil, preto jeho IRK nemožno skopírovať. Znova vyberte telefón, ak je nejaký v zozname, alebo zadajte IRK.",
         "irk-invalid": "Toto nie je IRK. Zadajte {irk_bytes} bajtov ako {irk_hex_length} šestnástkových číslic alebo v base64.",
         "mac-invalid": "Toto nie je MAC adresa. Zadajte šesť dvojíc šestnástkových číslic oddelených dvojbodkami alebo spojovníkmi, napríklad AA:BB:CC:DD:EE:FF.",
         "already-tracked": "Toto zariadenie sa už sleduje.",

@@ -259,11 +259,13 @@
           "description": "Adja meg egy telefon IRK-ját, vagy egy olyan eszköz MAC-címét, amelynek címe soha nem változik, például egyes órákét és nyomkövető címkékét. A telefonok időről időre megváltoztatják a címüket, ezért IRK alapján kövesse őket. Az IRK megkeresésének módját lásd itt: {docs_url}.",
           "data": {
             "name": "Név",
+            "private_ble_device": "Telefon a Private BLE Device integrációból",
             "irk_or_mac": "IRK vagy MAC-cím",
             "additional_departure_delay": "További távozási késleltetés"
           },
           "data_description": {
             "name": "A követő neve, például Alex telefonja.",
+            "private_ble_device": "Nem kötelező. Az IRK megadása helyett válasszon egy telefont, amely már szerepel a Home Assistant Private BLE Device integrációjában. A rendszer csak egyszer másolja át az IRK-t: ezután a Google Home önállóan követi a telefont, akkor is, ha Ön később letiltja vagy törli azt a Private BLE Device integrációban. Először kérje a telefon tulajdonosának engedélyét.",
             "irk_or_mac": "Egy telefon Identity Resolving Key-e (identitásfeloldó kulcsa) {irk_hex_length} hexadecimális számjegyként vagy base64 formátumban, vagy egy MAC-cím, például AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "További idő a szokásos {presence_window} másodperces jelenléti időszak után, mielőtt az állapot „Otthon” értékről „Távol” értékre vált. A szokásos időzítés nem ad hozzá késleltetést. A hosszabb késleltetés a tényleges távozás észlelését is késlelteti. Ha a keresések nem tudják megerősíteni a távollétet, a követő elérhetetlenné válhat."
           }
@@ -284,6 +286,8 @@
       "error": {
         "name-empty": "Adjon meg egy nevet.",
         "irk-or-mac": "Adjon meg egy IRK-t vagy egy MAC-címet.",
+        "phone-or-irk-or-mac": "Válasszon egy telefont a Private BLE Device integrációból, vagy adjon meg egy IRK-t vagy egy MAC-címet, de ne mindkettőt.",
+        "phone-not-copied": "Ez a telefon megváltozhatott a Private BLE Device integrációban, ezért az IRK-ja nem másolható át. Válasszon újra egy telefont, ha van a listában, vagy adja meg az IRK-t.",
         "irk-invalid": "Ez nem IRK. Adjon meg {irk_bytes} bájtot {irk_hex_length} hexadecimális számjegyként vagy base64 formátumban.",
         "mac-invalid": "Ez nem MAC-cím. Adjon meg hat hexadecimális számjegypárt kettősponttal vagy kötőjellel elválasztva, például AA:BB:CC:DD:EE:FF.",
         "already-tracked": "Ezt az eszközt már követi az integráció.",

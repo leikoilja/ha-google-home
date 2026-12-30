@@ -259,11 +259,13 @@
           "description": "Introdu IRK-ul unui telefon sau adresa MAC a unui dispozitiv a cărui adresă nu se schimbă niciodată, cum ar fi unele ceasuri și etichete de localizare. Telefoanele își schimbă adresa din când în când, așa că urmărește-le după IRK. Pentru a afla cum găsești IRK-ul, consultă {docs_url}.",
           "data": {
             "name": "Nume",
+            "private_ble_device": "Telefon din Private BLE Device",
             "irk_or_mac": "IRK sau adresă MAC",
             "additional_departure_delay": "Întârziere suplimentară la plecare"
           },
           "data_description": {
             "name": "Numele dispozitivului de urmărire, de exemplu Telefonul lui Alex.",
+            "private_ble_device": "Opțional. Alege un telefon care se află deja în integrarea Private BLE Device din Home Assistant, în loc să îi introduci cheia IRK. Cheia IRK se copiază o singură dată: apoi, Google Home urmărește telefonul în mod independent, chiar dacă ulterior îl dezactivezi sau îl ștergi în Private BLE Device. Cere mai întâi permisiunea proprietarului telefonului.",
             "irk_or_mac": "Identity Resolving Key al unui telefon, ca {irk_hex_length} de cifre hexazecimale sau în base64, ori o adresă MAC, de exemplu AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "Timp suplimentar după intervalul normal de prezență de {presence_window} de secunde înainte de trecerea de la „Acasă” la „Plecat”. Timpii normali nu adaugă nicio întârziere. O întârziere mai mare întârzie și detectarea unei plecări reale. Dacă scanările nu pot confirma absența, dispozitivul de urmărire poate deveni indisponibil."
           }
@@ -284,6 +286,8 @@
       "error": {
         "name-empty": "Introdu un nume.",
         "irk-or-mac": "Introdu un IRK sau o adresă MAC.",
+        "phone-or-irk-or-mac": "Alege un telefon din Private BLE Device sau introdu un IRK ori o adresă MAC, dar nu face ambele lucruri.",
+        "phone-not-copied": "Este posibil ca acest telefon să se fi modificat în Private BLE Device, așa că nu i se poate copia cheia IRK. Alege din nou un telefon, dacă apare vreunul în listă, sau introdu cheia IRK.",
         "irk-invalid": "Acesta nu este un IRK. Introdu {irk_bytes} octeți ca {irk_hex_length} de cifre hexazecimale sau în base64.",
         "mac-invalid": "Aceasta nu este o adresă MAC. Introdu șase perechi de cifre hexazecimale separate prin două puncte sau cratime, de exemplu AA:BB:CC:DD:EE:FF.",
         "already-tracked": "Acest dispozitiv este deja urmărit.",

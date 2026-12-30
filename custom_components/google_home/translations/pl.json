@@ -259,11 +259,13 @@
           "description": "Wpisz IRK telefonu albo adres MAC urządzenia, którego adres nigdy się nie zmienia, np. niektórych zegarków i lokalizatorów. Telefony od czasu do czasu zmieniają adres, więc śledź je za pomocą IRK. Jak znaleźć IRK, opisano w {docs_url}.",
           "data": {
             "name": "Nazwa",
+            "private_ble_device": "Telefon z integracji Private BLE Device",
             "irk_or_mac": "IRK lub adres MAC",
             "additional_departure_delay": "Dodatkowe opóźnienie wyjścia"
           },
           "data_description": {
             "name": "Nazwa trackera, np. Telefon Alexa.",
+            "private_ble_device": "Opcjonalnie. Wybierz telefon, który jest już w integracji Private BLE Device w Home Assistant, zamiast wpisywać jego klucz IRK. Klucz IRK jest kopiowany tylko raz: potem Google Home śledzi telefon samodzielnie, nawet jeśli później wyłączysz go lub usuniesz w integracji Private BLE Device. Najpierw poproś właściciela telefonu o zgodę.",
             "irk_or_mac": "Identity Resolving Key telefonu jako {irk_hex_length} cyfry szesnastkowe lub w base64 albo adres MAC, np. AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "Dodatkowy czas po standardowym {presence_window}-sekundowym okresie obecności, zanim stan zmieni się z „w domu” na „poza domem”. Standardowe czasy nie dodają opóźnienia. Dłuższe opóźnienie opóźnia również wykrycie rzeczywistego wyjścia. Jeśli skanowanie nie może potwierdzić nieobecności, tracker może stać się niedostępny."
           }
@@ -284,6 +286,8 @@
       "error": {
         "name-empty": "Wpisz nazwę.",
         "irk-or-mac": "Wpisz IRK lub adres MAC.",
+        "phone-or-irk-or-mac": "Wybierz telefon z integracji Private BLE Device albo wpisz IRK lub adres MAC, ale nie jedno i drugie.",
+        "phone-not-copied": "Ten telefon mógł zostać zmieniony w integracji Private BLE Device, więc nie można skopiować jego klucza IRK. Wybierz telefon ponownie, jeśli jakiś jest na liście, albo wpisz IRK.",
         "irk-invalid": "To nie jest IRK. Wpisz {irk_bytes} bajtów jako {irk_hex_length} cyfry szesnastkowe lub w base64.",
         "mac-invalid": "To nie jest adres MAC. Wpisz sześć par cyfr szesnastkowych rozdzielonych dwukropkami lub łącznikami, np. AA:BB:CC:DD:EE:FF.",
         "already-tracked": "To urządzenie jest już śledzone.",

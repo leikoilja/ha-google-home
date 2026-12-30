@@ -259,11 +259,13 @@
           "description": "Saisissez l'IRK d'un téléphone, ou l'adresse MAC d'un appareil dont l'adresse ne change jamais, comme certaines montres et balises. Les téléphones changent d'adresse de temps en temps : suivez-les donc par leur IRK. Pour savoir comment trouver l'IRK, consultez {docs_url}.",
           "data": {
             "name": "Nom",
+            "private_ble_device": "Téléphone de Private BLE Device",
             "irk_or_mac": "IRK ou adresse MAC",
             "additional_departure_delay": "Délai de départ supplémentaire"
           },
           "data_description": {
             "name": "Nom du traceur, par exemple Téléphone d'Alex.",
+            "private_ble_device": "Facultatif. Choisissez un téléphone déjà présent dans l'intégration Private BLE Device de Home Assistant au lieu de saisir son IRK. L'IRK n'est copié qu'une seule fois : Google Home suit ensuite le téléphone de façon autonome, même si vous le désactivez ou le supprimez plus tard dans Private BLE Device. Demandez d'abord l'autorisation du propriétaire du téléphone.",
             "irk_or_mac": "L'Identity Resolving Key d'un téléphone, sous forme de {irk_hex_length} chiffres hexadécimaux ou en base64, ou une adresse MAC comme AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "Temps supplémentaire après la période normale de présence de {presence_window} secondes avant de passer de « Maison » à « Absent ». Les délais habituels n’ajoutent aucun délai. Un délai plus long retarde aussi la détection d’un départ réel. Si les analyses ne peuvent pas confirmer l’absence, le traceur peut devenir indisponible."
           }
@@ -284,6 +286,8 @@
       "error": {
         "name-empty": "Saisissez un nom.",
         "irk-or-mac": "Saisissez un IRK ou une adresse MAC.",
+        "phone-or-irk-or-mac": "Choisissez un téléphone de Private BLE Device, ou saisissez un IRK ou une adresse MAC, mais pas les deux.",
+        "phone-not-copied": "Ce téléphone a peut-être été modifié dans Private BLE Device, son IRK ne peut donc pas être copié. Choisissez à nouveau un téléphone si la liste en propose un, ou saisissez l'IRK.",
         "irk-invalid": "Ce n’est pas un IRK. Saisissez {irk_bytes} octets sous forme de {irk_hex_length} chiffres hexadécimaux ou en base64.",
         "mac-invalid": "Ce n'est pas une adresse MAC. Saisissez six paires de chiffres hexadécimaux séparées par des deux-points ou des tirets, par exemple AA:BB:CC:DD:EE:FF.",
         "already-tracked": "Cet appareil est déjà suivi.",

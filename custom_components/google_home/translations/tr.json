@@ -259,11 +259,13 @@
           "description": "Bir telefonun IRK anahtarını veya bazı saat ve etiketler gibi adresi hiç değişmeyen bir cihazın MAC adresini girin. Telefonlar zaman zaman adres değiştirdiği için onları IRK ile izleyin. IRK'yi nasıl bulacağınız için bkz. {docs_url}.",
           "data": {
             "name": "Ad",
+            "private_ble_device": "Private BLE Device entegrasyonundaki telefon",
             "irk_or_mac": "IRK veya MAC adresi",
             "additional_departure_delay": "Ek ayrılış gecikmesi"
           },
           "data_description": {
             "name": "İzleyicinin adı (ör. Ahmet'in telefonu).",
+            "private_ble_device": "İsteğe bağlı. IRK değerini girmek yerine Home Assistant'ın Private BLE Device entegrasyonunda zaten bulunan bir telefonu seçin. IRK değeri yalnızca bir kez kopyalanır: Telefonu daha sonra Private BLE Device entegrasyonunda devre dışı bıraksanız veya silseniz bile Google Home telefonu kendi başına izlemeye devam eder. Önce telefonun sahibinden izin isteyin.",
             "irk_or_mac": "Bir telefonun Kimlik Çözümleme Anahtarı (IRK), {irk_hex_length} onaltılık basamak veya base64 olarak; ya da AA:BB:CC:DD:EE:FF gibi bir MAC adresi.",
             "additional_departure_delay": "Evde durumundan Dışarıda durumuna geçmeden önce normal {presence_window} saniyelik varlık penceresine eklenecek ek süre. Normal zamanlama gecikme eklemez. Daha uzun bir gecikme gerçek bir ayrılışı da geciktirir. Taramalar yokluğu doğrulayamazsa izleyici kullanılamaz hâle gelebilir."
           }
@@ -284,6 +286,8 @@
       "error": {
         "name-empty": "Bir ad girin.",
         "irk-or-mac": "Bir IRK veya MAC adresi girin.",
+        "phone-or-irk-or-mac": "Private BLE Device entegrasyonundan bir telefon seçin veya bir IRK ya da MAC adresi girin, ancak ikisini birden yapmayın.",
+        "phone-not-copied": "Bu telefon Private BLE Device entegrasyonunda değişmiş olabilir, bu nedenle IRK değeri kopyalanamıyor. Listede telefon varsa yeniden seçim yapın. IRK değerini doğrudan da girebilirsiniz.",
         "irk-invalid": "Bu geçerli bir IRK değil. {irk_bytes} baytı {irk_hex_length} onaltılık basamak veya base64 olarak girin.",
         "mac-invalid": "Bu geçerli bir MAC adresi değil. İki nokta veya tireyle ayrılmış altı çift onaltılık basamak girin (ör. AA:BB:CC:DD:EE:FF).",
         "already-tracked": "Bu cihaz zaten izleniyor.",

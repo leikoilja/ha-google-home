@@ -259,11 +259,13 @@
           "description": "Skriv inn IRK-en til en telefon, eller MAC-adressen til en enhet med en adresse som aldri endres, for eksempel enkelte klokker og sporingsbrikker. Telefoner bytter adresse fra tid til annen, så spor dem med IRK. Se {docs_url} for hvordan du finner IRK-en.",
           "data": {
             "name": "Navn",
+            "private_ble_device": "Telefon fra Private BLE Device",
             "irk_or_mac": "IRK eller MAC-adresse",
             "additional_departure_delay": "Ekstra forsinkelse ved avreise"
           },
           "data_description": {
             "name": "Navnet på sporeren, for eksempel Alex sin telefon.",
+            "private_ble_device": "Valgfritt. Velg en telefon som allerede finnes i Home Assistant-integrasjonen Private BLE Device, i stedet for å skrive inn IRK-en. IRK-en kopieres bare én gang: Deretter sporer Google Home telefonen på egen hånd, selv om du senere deaktiverer eller sletter den i Private BLE Device. Spør først eieren av telefonen om lov.",
             "irk_or_mac": "Identity Resolving Key til en telefon, som {irk_hex_length} heksadesimale sifre eller i base64, eller en MAC-adresse, for eksempel AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "Ekstra tid etter det vanlige tilstedeværelsesvinduet på {presence_window} sekunder før tilstanden endres fra «Hjemme» til «Borte». Vanlig tidsinnstilling legger ikke til noen forsinkelse. En lengre forsinkelse forsinker også registreringen av en faktisk avreise. Hvis skanningene ikke kan bekrefte fravær, kan sporeren bli utilgjengelig."
           }
@@ -284,6 +286,8 @@
       "error": {
         "name-empty": "Skriv inn et navn.",
         "irk-or-mac": "Skriv inn en IRK eller en MAC-adresse.",
+        "phone-or-irk-or-mac": "Velg en telefon fra Private BLE Device, eller skriv inn en IRK eller en MAC-adresse, men ikke begge deler.",
+        "phone-not-copied": "Denne telefonen kan ha blitt endret i Private BLE Device, så IRK-en kan ikke kopieres. Velg en telefon på nytt hvis det står en på listen, eller skriv inn IRK-en.",
         "irk-invalid": "Dette er ikke en IRK. Skriv inn {irk_bytes} byte som {irk_hex_length} heksadesimale sifre eller i base64.",
         "mac-invalid": "Dette er ikke en MAC-adresse. Skriv inn seks par heksadesimale sifre atskilt med kolon eller bindestrek, for eksempel AA:BB:CC:DD:EE:FF.",
         "already-tracked": "Denne enheten spores allerede.",

@@ -259,11 +259,13 @@
           "description": "輸入手機的 IRK，或位址永不變更之裝置（例如部分手錶和防丟標籤）的 MAC 位址。手機會不時變更位址，因此請以 IRK 追蹤手機。如何找到 IRK，請參閱 {docs_url}",
           "data": {
             "name": "名稱",
+            "private_ble_device": "Private BLE Device 中的手機",
             "irk_or_mac": "IRK 或 MAC 位址",
             "additional_departure_delay": "額外離家判定延遲"
           },
           "data_description": {
             "name": "追蹤器名稱，例如「Alex 的手機」。",
+            "private_ble_device": "選填。你可以選擇已在 Home Assistant 的 Private BLE Device 整合中的手機，而不必輸入它的 IRK。IRK 只會複製一次：之後 Google Home 會自行追蹤這支手機，即使你日後在 Private BLE Device 中停用或刪除它也不受影響。請先徵得手機持有人的同意。",
             "irk_or_mac": "手機的 Identity Resolving Key（{irk_hex_length} 個十六進位數字或 base64），或 MAC 位址，例如 AA:BB:CC:DD:EE:FF。",
             "additional_departure_delay": "一般的 {presence_window} 秒在家判定時間結束後，從「在家」改為「離家」前額外等待的時間。一般判定時間不會增加延遲。延遲越長，實際離家時的判定也會越晚。若掃描無法確認裝置已離開，追蹤器可能會顯示為「不可用」。"
           }
@@ -284,6 +286,8 @@
       "error": {
         "name-empty": "請輸入名稱。",
         "irk-or-mac": "請輸入 IRK 或 MAC 位址。",
+        "phone-or-irk-or-mac": "請選擇 Private BLE Device 中的手機，或輸入 IRK 或 MAC 位址，但不能兩者並用。",
+        "phone-not-copied": "這支手機在 Private BLE Device 中可能已變更，因此無法複製它的 IRK。如果清單中有手機，請重新選擇。你也可以直接輸入 IRK。",
         "irk-invalid": "這不是 IRK。請將 {irk_bytes} 位元組輸入為 {irk_hex_length} 個十六進位數字或 base64。",
         "mac-invalid": "這不是 MAC 位址。請輸入以冒號或連字號分隔的 6 組兩位十六進位數字，例如 AA:BB:CC:DD:EE:FF。",
         "already-tracked": "此裝置已在追蹤中。",

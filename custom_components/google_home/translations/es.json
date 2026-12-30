@@ -259,11 +259,13 @@
           "description": "Introduce la IRK de un teléfono o la dirección MAC de un dispositivo cuya dirección nunca cambia, como algunos relojes y etiquetas localizadoras. Los teléfonos cambian de dirección de vez en cuando, así que rastréalos por su IRK. Para saber cómo encontrar la IRK, consulta {docs_url}.",
           "data": {
             "name": "Nombre",
+            "private_ble_device": "Teléfono de Private BLE Device",
             "irk_or_mac": "IRK o dirección MAC",
             "additional_departure_delay": "Retardo adicional de salida"
           },
           "data_description": {
             "name": "Nombre del rastreador, por ejemplo Teléfono de Alex.",
+            "private_ble_device": "Opcional. Elige un teléfono que ya esté en la integración Private BLE Device de Home Assistant en lugar de introducir su IRK. La IRK se copia una sola vez: después, Google Home rastrea el teléfono por su cuenta, aunque más adelante lo deshabilites o lo elimines en Private BLE Device. Pide primero permiso al propietario del teléfono.",
             "irk_or_mac": "La Identity Resolving Key (clave de resolución de identidad) de un teléfono, como {irk_hex_length} dígitos hexadecimales o en base64, o una dirección MAC como AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "Tiempo adicional después del período normal de presencia de {presence_window} segundos antes de pasar de «En casa» a «Fuera». Los tiempos normales no añaden ningún retardo. Un retardo mayor también retrasa la detección de una salida real. Si los escaneos no pueden confirmar la ausencia, el rastreador puede pasar a no disponible."
           }
@@ -284,6 +286,8 @@
       "error": {
         "name-empty": "Introduce un nombre.",
         "irk-or-mac": "Introduce una IRK o una dirección MAC.",
+        "phone-or-irk-or-mac": "Elige un teléfono de Private BLE Device o introduce una IRK o una dirección MAC, pero no ambas cosas.",
+        "phone-not-copied": "Es posible que este teléfono haya cambiado en Private BLE Device, por lo que no se puede copiar su IRK. Vuelve a elegir un teléfono si aparece alguno en la lista, o introduce la IRK.",
         "irk-invalid": "Esto no es una IRK. Introduce {irk_bytes} bytes como {irk_hex_length} dígitos hexadecimales o en base64.",
         "mac-invalid": "Esto no es una dirección MAC. Introduce seis pares de dígitos hexadecimales separados por dos puntos o guiones, por ejemplo AA:BB:CC:DD:EE:FF.",
         "already-tracked": "Este dispositivo ya se está rastreando.",

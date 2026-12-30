@@ -259,11 +259,13 @@
           "description": "Gib den IRK eines Smartphones ein oder die MAC-Adresse eines Geräts, dessen Adresse sich nie ändert, etwa mancher Uhren und Bluetooth-Tags. Smartphones ändern ihre Adresse von Zeit zu Zeit, verfolge sie daher per IRK. Wie du den IRK findest, steht unter {docs_url}.",
           "data": {
             "name": "Name",
+            "private_ble_device": "Smartphone aus Private BLE Device",
             "irk_or_mac": "IRK oder MAC-Adresse",
             "additional_departure_delay": "Zusätzliche Abwesenheitsverzögerung"
           },
           "data_description": {
             "name": "Name des Trackers, etwa Smartphone von Alex.",
+            "private_ble_device": "Optional. Wähle ein Smartphone aus, das bereits in der Integration Private BLE Device von Home Assistant vorhanden ist, statt seinen IRK einzugeben. Der IRK wird nur einmal kopiert: Danach verfolgt Google Home das Smartphone eigenständig, auch wenn du es später in Private BLE Device deaktivierst oder löschst. Bitte zuerst den Besitzer des Smartphones um Erlaubnis.",
             "irk_or_mac": "Der Identity Resolving Key eines Smartphones als {irk_hex_length} Hexadezimalziffern oder in Base64, oder eine MAC-Adresse wie AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "Zusätzliche Zeit nach dem normalen Anwesenheitszeitraum von {presence_window} Sekunden, bevor der Status von „Zuhause“ zu „Abwesend“ wechselt. Die normale Zeitsteuerung fügt keine Verzögerung hinzu. Eine längere Verzögerung verzögert auch die Erkennung eines tatsächlichen Verlassens des Hauses. Wenn die Scans die Abwesenheit nicht bestätigen können, kann der Tracker als „Nicht verfügbar“ angezeigt werden."
           }
@@ -284,6 +286,8 @@
       "error": {
         "name-empty": "Gib einen Namen ein.",
         "irk-or-mac": "Gib einen IRK oder eine MAC-Adresse ein.",
+        "phone-or-irk-or-mac": "Wähle ein Smartphone aus Private BLE Device aus oder gib einen IRK oder eine MAC-Adresse ein, aber nicht beides.",
+        "phone-not-copied": "Dieses Smartphone wurde möglicherweise in Private BLE Device geändert, daher kann sein IRK nicht kopiert werden. Wähle erneut ein Smartphone aus, falls eines aufgeführt ist, oder gib den IRK ein.",
         "irk-invalid": "Das ist kein IRK. Gib {irk_bytes} Bytes als {irk_hex_length} Hexadezimalziffern oder in Base64 ein.",
         "mac-invalid": "Das ist keine MAC-Adresse. Gib sechs Paare von Hexadezimalziffern ein, getrennt durch Doppelpunkte oder Bindestriche, etwa AA:BB:CC:DD:EE:FF.",
         "already-tracked": "Dieses Gerät wird bereits verfolgt.",
