@@ -269,12 +269,14 @@
         },
         "reconfigure": {
           "title": "Bluetooth cihazı ayarları",
-          "description": "Bu izleyici için ek ayrılış gecikmesini değiştirin.",
+          "description": "Bu cihazın nasıl izlendiğini değiştirin. Cihazın IRK değerini veya MAC adresini yeniden girmeniz gerekmez.",
           "data": {
-            "additional_departure_delay": "Ek ayrılış gecikmesi"
+            "additional_departure_delay": "Ek ayrılış gecikmesi",
+            "share_with_bermuda": "Bermuda ile paylaş (deneysel)"
           },
           "data_description": {
-            "additional_departure_delay": "Evde durumundan Dışarıda durumuna geçmeden önce normal {presence_window} saniyelik varlık penceresine eklenecek ek süre. Normal zamanlama gecikme eklemez. Daha uzun bir gecikme gerçek bir ayrılışı da geciktirir. Taramalar yokluğu doğrulayamazsa izleyici kullanılamaz hâle gelebilir."
+            "additional_departure_delay": "Evde durumundan Dışarıda durumuna geçmeden önce normal {presence_window} saniyelik varlık penceresine eklenecek ek süre. Normal zamanlama gecikme eklemez. Daha uzun bir gecikme gerçek bir ayrılışı da geciktirir. Taramalar yokluğu doğrulayamazsa izleyici kullanılamaz hâle gelebilir.",
+            "share_with_bermuda": "İleri düzey kullanıcılar için: Bermuda entegrasyonunun hoparlörlerinizi kullanarak bu telefonun hangi odada olduğunu tahmin etmesini sağlar. Önce telefonun sahibinden izin isteyin. Ayrıca Google Home seçeneklerinde “Bluetooth etiketlerini Bermuda ile paylaş” seçeneğini açmanız ve telefonu aynı IRK ile Private BLE Device entegrasyonuna eklemeniz gerekir. Telefon oraya eklendiğinde yalnızca yöneticiler değil, Home Assistant’ta oturum açmış tüm kullanıcılar telefonun IRK değerini okuyabilir. Bu seçenek açıkken tüm izleyiciler Dışarıda durumunu normalden daha geç gösterebilir veya yanlışlıkla daha sık gösterebilir. Bu seçeneği kapatmak, Bermuda’nın telefonu Bluetooth adaptörleri veya Bluetooth proxy’leri üzerinden izlemeye devam etmesini engellemez. Açmadan önce {docs_url} adresine bakın."
           }
         }
       },
@@ -316,7 +318,7 @@
             "data_description": {
               "bluetooth_tracking": "Telefonunuzun veya diğer Bluetooth cihazlarının evde olup olmadığını anlamak için hoparlörlerinizi kullanın. Açtıktan sonra izlenecek her cihaz için entegrasyon sayfasında Bir Bluetooth cihazını izle seçeneğini seçin. Kapalıyken entegrasyon hoparlörlerinize Bluetooth isteği göndermez.",
               "bluetooth_excluded_speakers": "Bluetooth cihazları için tarama yapmayan hoparlörler. Fişi çekili veya hizmet dışı bir hoparlörü buraya ekleyin.",
-              "bluetooth_bermuda": "İleri düzey kullanıcılar için: Bermuda entegrasyonunun bir etiketin hangi odada olduğunu tahmin etmesini sağlar. Bermuda 0.9.0-pre1 veya üzerini gerektirir. Yalnızca etiketler değil, MAC adresiyle izlediğiniz tüm cihazlar paylaşılır. Hoparlörlerinize gönderilen Bluetooth isteklerinin sayısı yaklaşık 14 katına çıkar ve telefonları izleyenler de dahil tüm izleyiciler Dışarıda durumunu normalden daha geç gösterebilir veya yanlışlıkla daha sık gösterebilir."
+              "bluetooth_bermuda": "İleri düzey kullanıcılar için: Bermuda entegrasyonunun bir etiketin hangi odada olduğunu tahmin etmesini sağlar. Bermuda 0.9.0-pre1 veya üzerini gerektirir. Yalnızca etiketler değil, MAC adresiyle izlediğiniz tüm cihazlar paylaşılır. IRK ile izlediğiniz bir telefon yalnızca “Yeniden Yapılandır” bölümünde o telefon için “Bermuda ile paylaş” seçeneğini de açarsanız paylaşılır. Hoparlörlerinize gönderilen Bluetooth isteklerinin sayısı yaklaşık 14 katına çıkar ve telefonları izleyenler de dahil tüm izleyiciler Dışarıda durumunu normalden daha geç gösterebilir veya yanlışlıkla daha sık gösterebilir."
             }
           }
         }

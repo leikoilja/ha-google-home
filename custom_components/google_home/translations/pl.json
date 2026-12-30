@@ -269,12 +269,14 @@
         },
         "reconfigure": {
           "title": "Ustawienia urządzenia Bluetooth",
-          "description": "Zmień dodatkowe opóźnienie wyjścia dla tego trackera.",
+          "description": "Zmień sposób śledzenia tego urządzenia. Nie musisz ponownie wpisywać jego klucza IRK ani adresu MAC.",
           "data": {
-            "additional_departure_delay": "Dodatkowe opóźnienie wyjścia"
+            "additional_departure_delay": "Dodatkowe opóźnienie wyjścia",
+            "share_with_bermuda": "Przekazuj dane do integracji Bermuda (eksperymentalne)"
           },
           "data_description": {
-            "additional_departure_delay": "Dodatkowy czas po standardowym {presence_window}-sekundowym okresie obecności, zanim stan zmieni się z „w domu” na „poza domem”. Standardowe czasy nie dodają opóźnienia. Dłuższe opóźnienie opóźnia również wykrycie rzeczywistego wyjścia. Jeśli skanowanie nie może potwierdzić nieobecności, tracker może stać się niedostępny."
+            "additional_departure_delay": "Dodatkowy czas po standardowym {presence_window}-sekundowym okresie obecności, zanim stan zmieni się z „w domu” na „poza domem”. Standardowe czasy nie dodają opóźnienia. Dłuższe opóźnienie opóźnia również wykrycie rzeczywistego wyjścia. Jeśli skanowanie nie może potwierdzić nieobecności, tracker może stać się niedostępny.",
+            "share_with_bermuda": "Dla zaawansowanych użytkowników: pozwala integracji Bermuda korzystać z Twoich głośników, aby oszacować, w którym pomieszczeniu znajduje się ten telefon. Najpierw poproś właściciela telefonu o zgodę. Musisz też włączyć opcję „Przekazuj dane lokalizatorów do integracji Bermuda” w ustawieniach Google Home i dodać telefon do integracji Private BLE Device z tym samym kluczem IRK. Po dodaniu tam telefonu każdy użytkownik zalogowany w Home Assistant może odczytać jego klucz IRK, nie tylko administratorzy. Gdy ta opcja jest włączona, wszystkie trackery mogą później niż zwykle pokazywać stan „poza domem” lub częściej pokazywać go błędnie. Wyłączenie tej opcji nie powstrzyma integracji Bermuda przed dalszym śledzeniem telefonu przez adaptery lub serwery proxy Bluetooth. Przed włączeniem tej opcji zapoznaj się z {docs_url}."
           }
         }
       },
@@ -316,7 +318,7 @@
             "data_description": {
               "bluetooth_tracking": "Używaj głośników, aby sprawdzać, czy telefon lub inne urządzenia Bluetooth są w domu. Po włączeniu wybierz „Śledź urządzenie Bluetooth” na stronie integracji dla każdego urządzenia, które chcesz śledzić. Gdy śledzenie jest wyłączone, integracja nie wysyła do głośników żadnych żądań Bluetooth.",
               "bluetooth_excluded_speakers": "Głośniki, które nie wyszukują urządzeń Bluetooth. Dodaj głośnik odłączony od zasilania lub niedziałający.",
-              "bluetooth_bermuda": "Dla zaawansowanych użytkowników: pozwala integracji Bermuda odgadywać, w którym pomieszczeniu znajduje się lokalizator. Wymaga integracji Bermuda 0.9.0-pre1 lub nowszej. Przekazywane są dane wszystkich urządzeń śledzonych za pomocą adresu MAC, nie tylko lokalizatorów. Głośniki otrzymują około 14 razy więcej żądań Bluetooth, a wszystkie trackery, w tym trackery telefonów, mogą później niż zwykle pokazywać stan „poza domem” lub częściej pokazywać go błędnie."
+              "bluetooth_bermuda": "Dla zaawansowanych użytkowników: pozwala integracji Bermuda odgadywać, w którym pomieszczeniu znajduje się lokalizator. Wymaga integracji Bermuda 0.9.0-pre1 lub nowszej. Przekazywane są dane wszystkich urządzeń śledzonych za pomocą adresu MAC, nie tylko lokalizatorów. Dane telefonu śledzonego za pomocą klucza IRK są przekazywane tylko wtedy, gdy w sekcji „Rekonfiguracja” włączysz dla niego również opcję „Przekazuj dane do integracji Bermuda”. Głośniki otrzymują około 14 razy więcej żądań Bluetooth, a wszystkie trackery, w tym trackery telefonów, mogą później niż zwykle pokazywać stan „poza domem” lub częściej pokazywać go błędnie."
             }
           }
         }

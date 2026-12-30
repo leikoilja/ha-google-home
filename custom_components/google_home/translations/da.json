@@ -269,12 +269,14 @@
         },
         "reconfigure": {
           "title": "Indstillinger for Bluetooth-enhed",
-          "description": "Skift den ekstra forsinkelse ved afgang for denne tracker.",
+          "description": "Skift, hvordan denne enhed spores. Du behøver ikke at indtaste dens IRK eller MAC-adresse igen.",
           "data": {
-            "additional_departure_delay": "Ekstra forsinkelse ved afgang"
+            "additional_departure_delay": "Ekstra forsinkelse ved afgang",
+            "share_with_bermuda": "Del med Bermuda (eksperimentelt)"
           },
           "data_description": {
-            "additional_departure_delay": "Ekstra tid efter det normale tilstedeværelsesvindue på {presence_window} sekunder, før tilstanden skifter fra »Hjemme« til »Ude«. Normal timing tilføjer ingen forsinkelse. En længere forsinkelse forsinker også registreringen af en reel afgang. Hvis scanningerne ikke kan bekræfte fravær, kan trackeren blive utilgængelig."
+            "additional_departure_delay": "Ekstra tid efter det normale tilstedeværelsesvindue på {presence_window} sekunder, før tilstanden skifter fra »Hjemme« til »Ude«. Normal timing tilføjer ingen forsinkelse. En længere forsinkelse forsinker også registreringen af en reel afgang. Hvis scanningerne ikke kan bekræfte fravær, kan trackeren blive utilgængelig.",
+            "share_with_bermuda": "For avancerede brugere: Lader Bermuda-integrationen bruge dine højttalere til at gætte, hvilket rum denne telefon befinder sig i. Spørg først telefonens ejer om lov. Du skal også slå »Del Bluetooth-tags med Bermuda« til i indstillingerne for Google Home og føje telefonen til integrationen Private BLE Device med samme IRK. Når telefonen er tilføjet der, kan alle brugere, der er logget ind på Home Assistant, læse dens IRK, ikke kun administratorer. Mens denne indstilling er slået til, kan alle trackere vise »Ude« senere end normalt eller oftere vise det ved en fejl. Hvis du slår den fra, kan Bermuda stadig spore telefonen via Bluetooth-adaptere eller Bluetooth-proxyer. Se {docs_url}, før du slår den til."
           }
         }
       },
@@ -316,7 +318,7 @@
             "data_description": {
               "bluetooth_tracking": "Brug dine højttalere til at se, om din telefon eller andre Bluetooth-enheder er hjemme. Når sporingen er slået til, skal du vælge »Spor en Bluetooth-enhed« på integrationens side for hver enhed, der skal spores. Mens den er slået fra, sender integrationen ingen Bluetooth-forespørgsler til dine højttalere.",
               "bluetooth_excluded_speakers": "Højttalere, der ikke søger efter Bluetooth-enheder. Tilføj en højttaler, der er taget ud af stikket eller ude af drift.",
-              "bluetooth_bermuda": "For avancerede brugere: Lader Bermuda-integrationen gætte, hvilket rum et Bluetooth-tag befinder sig i. Kræver Bermuda 0.9.0-pre1 eller nyere. Alle enheder, du sporer via MAC-adresse, deles, ikke kun tags. Dine højttalere får cirka 14 gange så mange Bluetooth-forespørgsler, og alle trackere, også dem, der sporer telefoner, kan vise »Ude« senere end normalt eller oftere vise det ved en fejl."
+              "bluetooth_bermuda": "For avancerede brugere: Lader Bermuda-integrationen gætte, hvilket rum et Bluetooth-tag befinder sig i. Kræver Bermuda 0.9.0-pre1 eller nyere. Alle enheder, du sporer via MAC-adresse, deles, ikke kun tags. En telefon, du sporer via IRK, deles kun, hvis du også slår »Del med Bermuda« til for den under »Genkonfigurér«. Dine højttalere får cirka 14 gange så mange Bluetooth-forespørgsler, og alle trackere, også dem, der sporer telefoner, kan vise »Ude« senere end normalt eller oftere vise det ved en fejl."
             }
           }
         }

@@ -269,12 +269,14 @@
         },
         "reconfigure": {
           "title": "Bluetooth-eszköz beállításai",
-          "description": "Módosítsa a követő további távozási késleltetését.",
+          "description": "Módosítsa az eszköz követésének módját. Nem kell újra megadnia az eszköz IRK-értékét vagy MAC-címét.",
           "data": {
-            "additional_departure_delay": "További távozási késleltetés"
+            "additional_departure_delay": "További távozási késleltetés",
+            "share_with_bermuda": "Megosztás a Bermuda-integrációval (kísérleti)"
           },
           "data_description": {
-            "additional_departure_delay": "További idő a szokásos {presence_window} másodperces jelenléti időszak után, mielőtt az állapot „Otthon” értékről „Távol” értékre vált. A szokásos időzítés nem ad hozzá késleltetést. A hosszabb késleltetés a tényleges távozás észlelését is késlelteti. Ha a keresések nem tudják megerősíteni a távollétet, a követő elérhetetlenné válhat."
+            "additional_departure_delay": "További idő a szokásos {presence_window} másodperces jelenléti időszak után, mielőtt az állapot „Otthon” értékről „Távol” értékre vált. A szokásos időzítés nem ad hozzá késleltetést. A hosszabb késleltetés a tényleges távozás észlelését is késlelteti. Ha a keresések nem tudják megerősíteni a távollétet, a követő elérhetetlenné válhat.",
+            "share_with_bermuda": "Haladó felhasználóknak: lehetővé teszi, hogy a Bermuda-integráció a hangszórók segítségével megbecsülje, melyik helyiségben van ez a telefon. Először kérje a telefon tulajdonosának engedélyét. A Google Home beállításaiban a „Nyomkövető címkék megosztása a Bermuda-integrációval” lehetőséget is be kell kapcsolnia, és a telefont ugyanazzal az IRK-értékkel hozzá kell adnia a Private BLE Device integrációhoz. Miután a telefont hozzáadta, a Home Assistantba bejelentkezett összes felhasználó elolvashatja a telefon IRK-értékét, nem csak a rendszergazdák. Amíg ez a beállítás be van kapcsolva, az összes követő a szokásosnál később mutathatja a „Távol” állapotot, vagy gyakrabban mutathatja tévesen. A beállítás kikapcsolása nem akadályozza meg, hogy a Bermuda Bluetooth-adaptereken vagy Bluetooth-proxykon keresztül továbbra is kövesse a telefont. Bekapcsolás előtt olvassa el a következőt: {docs_url}."
           }
         }
       },
@@ -316,7 +318,7 @@
             "data_description": {
               "bluetooth_tracking": "A hangszórók segítségével megtudhatja, hogy a telefonja vagy más Bluetooth-eszközök otthon vannak-e. Bekapcsolás után minden követendő eszközhöz válassza az integráció oldalán a „Bluetooth-eszköz követése” lehetőséget. Amíg ki van kapcsolva, az integráció nem küld Bluetooth-kéréseket a hangszóróknak.",
               "bluetooth_excluded_speakers": "Hangszórók, amelyek nem keresnek Bluetooth-eszközöket. Adjon hozzá egy áramtalanított vagy üzemen kívüli hangszórót.",
-              "bluetooth_bermuda": "Haladó felhasználóknak: lehetővé teszi, hogy a Bermuda-integráció megbecsülje, melyik helyiségben van egy nyomkövető címke. A Bermuda 0.9.0-pre1 vagy újabb verzióját igényli. Minden MAC-cím alapján követett eszközt megoszt, nem csak a címkéket. A hangszórók körülbelül 14-szer annyi Bluetooth-kérést kapnak, és az összes követő, beleértve a telefonok követőit is, a szokásosnál később mutathatja a „Távol” állapotot, vagy gyakrabban mutathatja tévesen."
+              "bluetooth_bermuda": "Haladó felhasználóknak: lehetővé teszi, hogy a Bermuda-integráció megbecsülje, melyik helyiségben van egy nyomkövető címke. A Bermuda 0.9.0-pre1 vagy újabb verzióját igényli. Minden MAC-cím alapján követett eszközt megoszt, nem csak a címkéket. Az IRK alapján követett telefon csak akkor lesz megosztva, ha az „Újrakonfigurálás” menüben ennél a telefonnál a „Megosztás a Bermuda-integrációval” lehetőséget is bekapcsolja. A hangszórók körülbelül 14-szer annyi Bluetooth-kérést kapnak, és az összes követő, beleértve a telefonok követőit is, a szokásosnál később mutathatja a „Távol” állapotot, vagy gyakrabban mutathatja tévesen."
             }
           }
         }

@@ -269,12 +269,14 @@
         },
         "reconfigure": {
           "title": "Bluetooth-laitteen asetukset",
-          "description": "Muuta tämän seurannan poistumisen lisäviivettä.",
+          "description": "Muuta tämän laitteen seurantatapaa. Sinun ei tarvitse syöttää sen IRK-avainta tai MAC-osoitetta uudelleen.",
           "data": {
-            "additional_departure_delay": "Poistumisen lisäviive"
+            "additional_departure_delay": "Poistumisen lisäviive",
+            "share_with_bermuda": "Jaa Bermuda-integraatiolle (kokeellinen)"
           },
           "data_description": {
-            "additional_departure_delay": "Lisäaika tavallisen {presence_window} sekunnin läsnäolojakson jälkeen ennen tilan vaihtumista Kotona-tilasta Poissa-tilaan. Tavallinen ajoitus ei lisää viivettä. Pidempi viive viivästyttää myös todellisen poistumisen havaitsemista. Jos skannaukset eivät pysty vahvistamaan poissaoloa, seuranta voi muuttua tilaan Ei saatavissa."
+            "additional_departure_delay": "Lisäaika tavallisen {presence_window} sekunnin läsnäolojakson jälkeen ennen tilan vaihtumista Kotona-tilasta Poissa-tilaan. Tavallinen ajoitus ei lisää viivettä. Pidempi viive viivästyttää myös todellisen poistumisen havaitsemista. Jos skannaukset eivät pysty vahvistamaan poissaoloa, seuranta voi muuttua tilaan Ei saatavissa.",
+            "share_with_bermuda": "Kokeneille käyttäjille: Bermuda-integraatio voi kaiuttimiesi avulla arvioida, missä huoneessa tämä puhelin on. Pyydä ensin lupa puhelimen omistajalta. Ota myös Google Homen asetuksissa käyttöön ”Jaa paikannustagit Bermuda-integraatiolle” ja lisää puhelin Private BLE Device -integraatioon samalla IRK-avaimella. Kun puhelin on lisätty sinne, kaikki Home Assistantiin kirjautuneet käyttäjät voivat lukea sen IRK-avaimen, eivät vain järjestelmänvalvojat. Kun tämä asetus on käytössä, kaikki seurannat voivat näyttää Poissa-tilan tavallista myöhemmin tai näyttää sen virheellisesti tavallista useammin. Asetuksen poistaminen käytöstä ei estä Bermuda-integraatiota seuraamasta puhelinta Bluetooth-sovittimien tai Bluetooth-välityspalvelimien kautta. Katso {docs_url} ennen kuin otat asetuksen käyttöön."
           }
         }
       },
@@ -316,7 +318,7 @@
             "data_description": {
               "bluetooth_tracking": "Kaiuttimiesi avulla näet, ovatko puhelimesi tai muut Bluetooth-laitteet kotona. Kun olet ottanut seurannan käyttöön, valitse integraation sivulla ”Seuraa Bluetooth-laitetta” jokaiselle laitteelle, jota haluat seurata. Kun seuranta ei ole käytössä, integraatio ei lähetä kaiuttimille Bluetooth-pyyntöjä.",
               "bluetooth_excluded_speakers": "Kaiuttimet, jotka eivät etsi Bluetooth-laitteita. Lisää tähän kaiutin, joka on irrotettu verkkovirrasta tai poissa käytöstä.",
-              "bluetooth_bermuda": "Kokeneille käyttäjille: Bermuda-integraatio voi tämän avulla arvioida, missä huoneessa paikannustagi on. Vaatii Bermudan version 0.9.0-pre1 tai uudemman. Kaikki MAC-osoitteen avulla seuraamasi laitteet jaetaan, ei vain tageja. Kaiuttimesi saavat noin 14-kertaisen määrän Bluetooth-pyyntöjä, ja kaikki seurannat, myös puhelinten seurannat, voivat näyttää Poissa-tilan tavallista myöhemmin tai näyttää sen virheellisesti tavallista useammin."
+              "bluetooth_bermuda": "Kokeneille käyttäjille: Bermuda-integraatio voi tämän avulla arvioida, missä huoneessa paikannustagi on. Vaatii Bermudan version 0.9.0-pre1 tai uudemman. Kaikki MAC-osoitteen avulla seuraamasi laitteet jaetaan, ei vain tageja. IRK-avaimella seuraamasi puhelin jaetaan vain, jos otat sille käyttöön myös asetuksen ”Jaa Bermuda-integraatiolle” kohdassa ”Uudelleenmääritä”. Kaiuttimesi saavat noin 14-kertaisen määrän Bluetooth-pyyntöjä, ja kaikki seurannat, myös puhelinten seurannat, voivat näyttää Poissa-tilan tavallista myöhemmin tai näyttää sen virheellisesti tavallista useammin."
             }
           }
         }

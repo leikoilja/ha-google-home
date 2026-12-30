@@ -269,12 +269,14 @@
         },
         "reconfigure": {
           "title": "Bluetooth gailuaren ezarpenak",
-          "description": "Aldatu jarraitzaile honen irteerako atzerapen gehigarria.",
+          "description": "Aldatu gailu honen jarraipena egiteko modua. Ez duzu haren IRKa edo MAC helbidea berriro sartu behar.",
           "data": {
-            "additional_departure_delay": "Irteerako atzerapen gehigarria"
+            "additional_departure_delay": "Irteerako atzerapen gehigarria",
+            "share_with_bermuda": "Partekatu Bermuda integrazioarekin (esperimentala)"
           },
           "data_description": {
-            "additional_departure_delay": "Etxean egoeratik Kanpoan egoerara aldatu aurretik, {presence_window} segundoko ohiko presentzia-tartearen ondoren gehitzen den denbora. Denbora arruntean ez dago atzerapen gehigarririk. Atzerapen luzeago batek benetako irteera hautematea ere atzeratzen du. Eskaneatzeek ezin badute baieztatu gailua kanpoan dagoela, baliteke jarraitzailea erabilgarri ez egotea."
+            "additional_departure_delay": "Etxean egoeratik Kanpoan egoerara aldatu aurretik, {presence_window} segundoko ohiko presentzia-tartearen ondoren gehitzen den denbora. Denbora arruntean ez dago atzerapen gehigarririk. Atzerapen luzeago batek benetako irteera hautematea ere atzeratzen du. Eskaneatzeek ezin badute baieztatu gailua kanpoan dagoela, baliteke jarraitzailea erabilgarri ez egotea.",
+            "share_with_bermuda": "Erabiltzaile aurreratuentzat: Bermuda integrazioari zure bozgorailuak erabiliz telefono hau zein gelatan dagoen igartzeko aukera ematen dio. Eskatu lehenik baimena telefonoaren jabeari. Google Home integrazioaren aukeretan «Partekatu Bluetooth etiketak Bermuda integrazioarekin» ere aktibatu behar duzu, eta telefonoa Private BLE Device integrazioan gehitu, IRK bera erabiliz. Telefonoa bertan gehitu ondoren, Home Assistant-en saioa hasi duten erabiltzaile guztiek irakur dezakete haren IRKa, ez administratzaileek bakarrik. Aukera hau aktibatuta dagoen bitartean, jarraitzaile guztiek Kanpoan egoera ohi baino beranduago erakuts dezakete, edo egoera hori oker erakutsi ohi baino maizago. Aukera desaktibatuta ere, Bermuda integrazioak telefonoaren jarraipena egiten jarrai dezake Bluetooth egokigailuen edo proxyen bidez. Aktibatu aurretik, ikusi {docs_url}."
           }
         }
       },
@@ -316,7 +318,7 @@
             "data_description": {
               "bluetooth_tracking": "Erabili zure bozgorailuak zure telefonoa edo beste Bluetooth gailu batzuk etxean dauden jakiteko. Aktibatu ondoren, hautatu «Egin Bluetooth gailu baten jarraipena» integrazioaren orrian, jarraitu nahi duzun gailu bakoitzeko. Desaktibatuta dagoen bitartean, integrazioak ez die Bluetooth eskaerarik bidaltzen zure bozgorailuei.",
               "bluetooth_excluded_speakers": "Bluetooth gailuak bilatzen ez dituzten bozgorailuak. Gehitu entxufatu gabe edo zerbitzuz kanpo dagoen bozgorailu bat.",
-              "bluetooth_bermuda": "Erabiltzaile aurreratuentzat: Bermuda integrazioari etiketa bat zein gelatan dagoen igartzeko aukera ematen dio. Bermuda 0.9.0-pre1 edo berriagoa behar du. MAC helbidearen bidez jarraipena egiten diezun gailu guztiak partekatzen dira, ez etiketak bakarrik. Zure bozgorailuek, gutxi gorabehera, 14 aldiz Bluetooth eskaera gehiago jasotzen dituzte, eta jarraitzaile guztiek, telefonoenak barne, Kanpoan egoera ohi baino beranduago erakuts dezakete, edo egoera hori oker erakutsi ohi baino maizago."
+              "bluetooth_bermuda": "Erabiltzaile aurreratuentzat: Bermuda integrazioari etiketa bat zein gelatan dagoen igartzeko aukera ematen dio. Bermuda 0.9.0-pre1 edo berriagoa behar du. MAC helbidearen bidez jarraipena egiten diezun gailu guztiak partekatzen dira, ez etiketak bakarrik. IRK bidez jarraipena egiten diozun telefono bat «Berkonfiguratu» atalean telefono horretarako «Partekatu Bermuda integrazioarekin» ere aktibatzen baduzu bakarrik partekatzen da. Zure bozgorailuek, gutxi gorabehera, 14 aldiz Bluetooth eskaera gehiago jasotzen dituzte, eta jarraitzaile guztiek, telefonoenak barne, Kanpoan egoera ohi baino beranduago erakuts dezakete, edo egoera hori oker erakutsi ohi baino maizago."
             }
           }
         }

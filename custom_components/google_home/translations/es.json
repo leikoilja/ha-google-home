@@ -269,12 +269,14 @@
         },
         "reconfigure": {
           "title": "Configuración del dispositivo Bluetooth",
-          "description": "Cambia el retardo adicional de salida de este rastreador.",
+          "description": "Cambia cómo se rastrea este dispositivo. No hace falta que vuelvas a introducir su IRK ni su dirección MAC.",
           "data": {
-            "additional_departure_delay": "Retardo adicional de salida"
+            "additional_departure_delay": "Retardo adicional de salida",
+            "share_with_bermuda": "Compartir con Bermuda (experimental)"
           },
           "data_description": {
-            "additional_departure_delay": "Tiempo adicional después del período normal de presencia de {presence_window} segundos antes de pasar de «En casa» a «Fuera». Los tiempos normales no añaden ningún retardo. Un retardo mayor también retrasa la detección de una salida real. Si los escaneos no pueden confirmar la ausencia, el rastreador puede pasar a no disponible."
+            "additional_departure_delay": "Tiempo adicional después del período normal de presencia de {presence_window} segundos antes de pasar de «En casa» a «Fuera». Los tiempos normales no añaden ningún retardo. Un retardo mayor también retrasa la detección de una salida real. Si los escaneos no pueden confirmar la ausencia, el rastreador puede pasar a no disponible.",
+            "share_with_bermuda": "Para usuarios avanzados: permite que la integración Bermuda use tus altavoces para estimar en qué habitación está este teléfono. Pide primero permiso al propietario del teléfono. También debes activar «Compartir etiquetas localizadoras con Bermuda» en las opciones de Google Home y añadir el teléfono a la integración Private BLE Device con la misma IRK. Una vez que el teléfono esté allí, cualquier usuario que haya iniciado sesión en Home Assistant podrá leer su IRK, no solo los administradores. Mientras esta opción esté activada, todos los rastreadores pueden mostrar «Fuera» más tarde de lo habitual o mostrarlo por error con más frecuencia. Desactivarla no impide que Bermuda siga rastreando el teléfono mediante adaptadores o proxies Bluetooth. Antes de activarla, consulta {docs_url}."
           }
         }
       },
@@ -316,7 +318,7 @@
             "data_description": {
               "bluetooth_tracking": "Usa tus altavoces para saber si tu teléfono u otros dispositivos Bluetooth están en casa. Después de activarlo, selecciona «Rastrear un dispositivo Bluetooth» en la página de la integración para cada dispositivo que quieras rastrear. Mientras esté desactivado, la integración no envía ninguna solicitud Bluetooth a tus altavoces.",
               "bluetooth_excluded_speakers": "Altavoces que no buscan dispositivos Bluetooth. Añade un altavoz que esté desenchufado o fuera de servicio.",
-              "bluetooth_bermuda": "Para usuarios avanzados: permite que la integración Bermuda estime en qué habitación está una etiqueta localizadora. Necesita Bermuda 0.9.0-pre1 o posterior. Se comparten todos los dispositivos que rastreas por su dirección MAC, no solo las etiquetas. Tus altavoces reciben unas 14 veces más solicitudes Bluetooth, y todos los rastreadores, incluidos los de los teléfonos, pueden mostrar «Fuera» más tarde de lo habitual o mostrarlo por error con más frecuencia."
+              "bluetooth_bermuda": "Para usuarios avanzados: permite que la integración Bermuda estime en qué habitación está una etiqueta localizadora. Necesita Bermuda 0.9.0-pre1 o posterior. Se comparten todos los dispositivos que rastreas por su dirección MAC, no solo las etiquetas. Un teléfono que rastreas por su IRK solo se comparte si también activas «Compartir con Bermuda» para ese teléfono en «Reconfigurar». Tus altavoces reciben unas 14 veces más solicitudes Bluetooth, y todos los rastreadores, incluidos los de los teléfonos, pueden mostrar «Fuera» más tarde de lo habitual o mostrarlo por error con más frecuencia."
             }
           }
         }

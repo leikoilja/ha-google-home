@@ -269,12 +269,14 @@
         },
         "reconfigure": {
           "title": "Definições do dispositivo Bluetooth",
-          "description": "Altere o atraso adicional de saída deste localizador.",
+          "description": "Altere a forma como este dispositivo é localizado. Não precisa de voltar a introduzir a sua IRK ou o seu endereço MAC.",
           "data": {
-            "additional_departure_delay": "Atraso adicional de saída"
+            "additional_departure_delay": "Atraso adicional de saída",
+            "share_with_bermuda": "Partilhar com o Bermuda (experimental)"
           },
           "data_description": {
-            "additional_departure_delay": "Tempo adicional após o período normal de presença de {presence_window} segundos antes de passar de «Casa» para «Ausente». Os tempos normais não adicionam atraso. Um atraso maior também atrasa a deteção de uma saída real. Se as pesquisas não conseguirem confirmar a ausência, o localizador poderá ficar indisponível."
+            "additional_departure_delay": "Tempo adicional após o período normal de presença de {presence_window} segundos antes de passar de «Casa» para «Ausente». Os tempos normais não adicionam atraso. Um atraso maior também atrasa a deteção de uma saída real. Se as pesquisas não conseguirem confirmar a ausência, o localizador poderá ficar indisponível.",
+            "share_with_bermuda": "Para utilizadores avançados: permite que a integração Bermuda utilize os seus altifalantes para estimar em que divisão está este telemóvel. Peça primeiro autorização ao proprietário do telemóvel. Também tem de ativar «Partilhar etiquetas Bluetooth com o Bermuda» nas opções do Google Home e adicionar o telemóvel à integração Private BLE Device com a mesma IRK. Depois de o telemóvel ser adicionado nessa integração, todos os utilizadores com sessão iniciada no Home Assistant podem ler a sua IRK, não apenas os administradores. Enquanto esta opção estiver ativa, todos os localizadores podem mostrar «Ausente» mais tarde do que o habitual ou mostrá-lo por engano com mais frequência. Desativar esta opção não impede que o Bermuda continue a localizar o telemóvel através de adaptadores ou proxies Bluetooth. Antes de a ativar, consulte {docs_url}."
           }
         }
       },
@@ -316,7 +318,7 @@
             "data_description": {
               "bluetooth_tracking": "Utilize os seus altifalantes para saber se o seu telemóvel ou outros dispositivos Bluetooth estão em casa. Depois de a ativar, selecione «Localizar um dispositivo Bluetooth» na página da integração para cada dispositivo a localizar. Enquanto estiver desativada, a integração não envia pedidos Bluetooth aos seus altifalantes.",
               "bluetooth_excluded_speakers": "Altifalantes que não procuram dispositivos Bluetooth. Adicione um altifalante desligado da corrente ou fora de serviço.",
-              "bluetooth_bermuda": "Para utilizadores avançados: permite que a integração Bermuda estime em que divisão está uma etiqueta. Requer o Bermuda 0.9.0-pre1 ou posterior. São partilhados todos os dispositivos que localiza pelo endereço MAC, não apenas as etiquetas. Os seus altifalantes recebem cerca de 14 vezes mais pedidos Bluetooth, e todos os localizadores, incluindo os de telemóveis, podem mostrar «Ausente» mais tarde do que o habitual ou mostrá-lo por engano com mais frequência."
+              "bluetooth_bermuda": "Para utilizadores avançados: permite que a integração Bermuda estime em que divisão está uma etiqueta. Requer o Bermuda 0.9.0-pre1 ou posterior. São partilhados todos os dispositivos que localiza pelo endereço MAC, não apenas as etiquetas. Um telemóvel que localiza pela IRK só é partilhado se também ativar «Partilhar com o Bermuda» para esse telemóvel em «Reconfigurar». Os seus altifalantes recebem cerca de 14 vezes mais pedidos Bluetooth, e todos os localizadores, incluindo os de telemóveis, podem mostrar «Ausente» mais tarde do que o habitual ou mostrá-lo por engano com mais frequência."
             }
           }
         }
