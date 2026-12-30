@@ -46,6 +46,9 @@ BEDROOM = "bedroom"
 # How long the speakers take to answer, unless a test says otherwise
 QUICK = 0.03
 WALL = 1_800_000_000.0
+# What a speaker does with a request: the seconds until it answers, an error it answers
+# with at once, or both
+type Reply = float | Exception | tuple[float, Exception]
 
 
 def tag(delay: int = 0) -> ConfigSubentry:
@@ -69,11 +72,10 @@ class Radio:
     """Speakers that hear tags while they scan, and answer after a delay."""
 
     requests: list[Request] = field(default_factory=list)
-    # Seconds until a speaker answers, by device ID, or by that and the scan's length
-    delays: dict[str | tuple[str, int | None], float] = field(default_factory=dict)
-    # What a speaker does with its next requests, before the above: the seconds until it
-    # answers, or an error it answers with
-    script: dict[str, list[float | Exception]] = field(default_factory=dict)
+    # What a speaker does by device ID, or by that and the scan's length
+    delays: dict[str | tuple[str, int | None], Reply] = field(default_factory=dict)
+    # What a speaker does with its next requests, before the above
+    script: dict[str, list[Reply]] = field(default_factory=dict)
     # Speakers that never answer
     offline: set[str] = field(default_factory=set)
     # When each speaker hears what: time, address and signal strength
@@ -111,10 +113,13 @@ class Radio:
             if isinstance(reply, Exception):
                 await asyncio.sleep(0)
                 raise reply
-            if speaker in self.offline or reply >= timeout:
+            wait, error = reply if isinstance(reply, tuple) else (reply, None)
+            if speaker in self.offline or wait >= timeout:
                 await asyncio.sleep(timeout)
                 raise BluetoothScanError("timeout")
-            await asyncio.sleep(reply)
+            await asyncio.sleep(wait)
+            if error is not None:
+                raise error
         finally:
             request.done = now()
             if self._open.get(speaker) is request:

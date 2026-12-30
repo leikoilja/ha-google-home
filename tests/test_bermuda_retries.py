@@ -1,0 +1,574 @@
+"""Tests for trying short scans again after a speaker answered one with 404.
+
+They run in simulated time; see bermuda_home.py. The updates run every 30 seconds at half
+past the second. Most tests use a speaker that refuses its first short scan at 30.53.
+Its first normal scan after that doesn't count, so it covers from the one that the update
+at 60.5 starts, and the retries follow once that has lasted 90 seconds and the pauses of
+30, 90, 180 and 300 seconds are over.
+"""
+
+from itertools import pairwise
+
+import pytest
+
+from custom_components.google_home.bermuda import scanner_id
+from custom_components.google_home.bluetooth import (
+    BluetoothScanError,
+    BluetoothScanUnsupported,
+)
+
+# ruff sorts homeassistant as first-party, pylint as third-party
+# pylint: disable=wrong-import-order
+from homeassistant.components import bluetooth
+
+# The home fixture is imported for pytest, which finds it here by its name
+# pylint: disable-next=unused-import
+from .bermuda_home import (
+    BEDROOM,
+    KITCHEN,
+    QUICK,
+    SHARING,
+    WALL,
+    Home,
+    Reply,
+    fixture_home,  # noqa: F401
+    tag,
+)
+from .conftest import SPEAKER_ID
+from .test_bermuda import Proxy
+from .test_bermuda_scans import confirmed, coordinator_of
+from .test_coordinators import runtime
+from .virtual_time import VirtualTimeLoop
+
+# pylint: enable=wrong-import-order
+
+pytestmark = pytest.mark.virtual_time
+
+REFUSED = (QUICK, BluetoothScanUnsupported("404"))
+SILENT = 10.0
+# When the first short scan and the retries start if the speaker refuses all of them
+FIRST, *RETRIES = REFUSED_STARTS = [30.53, 150.53, 270.53, 480.53, 810.53]
+
+
+def short_starts(home: Home, since: float = 0.0) -> list[float]:
+    """Return when the kitchen was asked to start short scans."""
+    return [at for at, what in home.radio.sent(KITCHEN, since) if what == 2]
+
+
+async def start(home: Home, *, sharing: bool = True, delay: int = 0) -> None:
+    """Start a home whose kitchen refuses every short scan, and run it until 61 seconds.
+
+    The tag may have an additional departure delay.
+    """
+    home.radio.delays[KITCHEN, 2] = REFUSED
+    home.hass.config_entries.async_add_subentry(home.entry, tag(delay))
+    await home.add_bermuda()
+    await home.start({**SHARING, "bluetooth_bermuda": sharing})
+    # A little quicker than later reads, so that the update at 150.5 surely comes 90
+    # seconds after the scan starts at 60.52
+    await reply(home, 60.5, 0.02)
+    await home.until(61)
+
+
+async def reply(
+    home: Home, update: float, *replies: Reply, speaker: str = KITCHEN
+) -> None:
+    """Set what a speaker does with its requests from an update on, the first a read."""
+    await home.until(update - 0.1)
+    home.radio.script[speaker] = [*replies]
+
+
+async def test_every_short_scan_refused(home: Home) -> None:
+    """Try four more times, then keep the normal scans, which work all the time."""
+    await start(home)
+    await home.until(2400)
+
+    assert short_starts(home) == REFUSED_STARTS
+    assert home.scanner.diagnostics()[KITCHEN]["unsupported"] is False
+    assert home.covers(KITCHEN) is True
+    assert home.status(KITCHEN)["not_sharing_because"] == "short_scans_not_supported"
+    assert home.shown(KITCHEN) is None
+
+
+async def test_short_and_normal_scan_refused(home: Home) -> None:
+    """Recover both kinds of scan when a speaker refuses the normal one as well."""
+    await home.add_bermuda()
+    await home.start()
+    await reply(home, 30.5, QUICK, REFUSED, REFUSED)
+    # The 404 to the normal scan came at 30.59, so its pause isn't over at 60.5
+    await home.until(60.55)
+    assert home.scanner.diagnostics()[KITCHEN]["unsupported"] is True
+    await home.until(125)
+    assert home.scanner.diagnostics()[KITCHEN]["unsupported"] is False
+    await home.until(185)
+    assert home.radio.sent(KITCHEN, 30.52)[:4] == [
+        (30.53, 2),
+        (30.56, 30),
+        (90.5, 30),
+        (120.5, None),
+    ]
+    assert home.status(KITCHEN)["sharing"] is True
+
+
+async def test_each_retry_counts_once(home: Home) -> None:
+    """Count a retry when it starts, and the pause from when normal scans go on.
+
+    Whatever ends the retry, a normal scan follows at once.
+    """
+    await start(home)
+    # The start isn't answered until its timeout of 4 seconds
+    await reply(home, 150.5, QUICK, SILENT)
+    # Coverage starts over here, in time for the update at 270.5
+    await reply(home, 180.5, 0.02)
+    # The read isn't answered within 2 seconds
+    await reply(home, 270.5, QUICK, QUICK, SILENT)
+    # The second short scan is refused
+    await reply(home, 480.5, QUICK, QUICK, QUICK, REFUSED)
+    # Too slow for short scans. It was the last retry.
+    await reply(home, 810.5, QUICK, 3.0)
+    await home.until(2400)
+
+    assert short_starts(home) == [30.53, 150.53, 270.53, 480.53, 482.59, 810.53]
+    sent = home.radio.sent(KITCHEN)
+    after = [
+        following
+        for (_, what), following in pairwise(sent)
+        if following[1] == 30 and what != 30 and following[0] % 30 > 0.6
+    ]
+    assert after == [(154.53, 30), (274.56, 30), (482.62, 30), (813.53, 30)]
+
+
+@pytest.mark.usefixtures("two_speakers")
+async def test_short_scans_that_fail_after_one_success(home: Home) -> None:
+    """Give up after four retries that each worked once, and leave the other speaker alone."""
+    home.hass.config_entries.async_add_subentry(home.entry, tag())
+    await home.add_bermuda()
+    await home.start()
+    for now in range(1, 1500):
+        await home.until(now)
+        # The first scan is over within 2.1 seconds, and then the next one is refused
+        short = home.status(KITCHEN)["short_scans"]
+        home.radio.delays[KITCHEN, 2] = REFUSED if short else QUICK
+        if now > 130:
+            assert home.covers(BEDROOM) is True
+            assert home.status(BEDROOM)["sharing"] is True
+
+    # Two in each of five attempts
+    assert len(short_starts(home)) == 10
+    assert home.status(KITCHEN)["not_sharing_because"] == "short_scans_not_supported"
+    bedroom = [at for at, what in home.radio.sent(BEDROOM, 31) if what == 2]
+    assert max(b - a for a, b in pairwise(bedroom)) < 2.1
+
+
+@pytest.mark.parametrize(
+    ("refused", "starts"),
+    [
+        # The retry at 150.53 covered the window, so four more follow this first refusal
+        (260, 5),
+        # 84 seconds are too short, so only the three that are left
+        (235, 4),
+    ],
+)
+async def test_count_starts_over_after_full_window(
+    home: Home, refused: float, starts: int
+) -> None:
+    """Forget earlier 404s once short scans covered the whole window."""
+    await start(home)
+    home.radio.delays[KITCHEN, 2] = QUICK
+    await home.until(refused)
+    home.radio.delays[KITCHEN, 2] = REFUSED
+    await home.until(2400)
+    assert len(short_starts(home, refused)) == starts
+
+
+async def test_short_scans_reset_count_of_normal_ones(home: Home) -> None:
+    """Forget earlier 404s to normal scans too once short scans covered the window."""
+    home.radio.delays[KITCHEN] = REFUSED
+    await home.add_bermuda()
+    await home.start()
+    # Refused at 0.5 and 60.5, it starts a scan at 180.5 and shares from 210.53 on
+    await home.until(61)
+    home.radio.delays.clear()
+    await home.until(400)
+    assert home.status(KITCHEN)["sharing"] is True
+    home.radio.delays[KITCHEN] = REFUSED
+    await home.until(700)
+    # The normal scan after the short ones is refused at about 402, so the first pause of 30
+    # seconds ends before the update at 450.5. The third one, of 180, would end at 582.
+    after_short, again, *_ = [
+        at for at, what in home.radio.sent(KITCHEN, 400) if what == 30
+    ]
+    assert 400 < after_short < 403
+    assert again == 450.5
+
+
+async def test_coverage_after_accepted_retry(home: Home) -> None:
+    """Never add the normal scans before a retry that worked to those after it."""
+    await start(home)
+    # The read of the second short scan is refused, so the normal scan that starts at 154.65
+    # counts
+    await reply(home, 150.5, QUICK, QUICK, QUICK, QUICK, REFUSED)
+    await home.until(156)
+    assert home.radio.sent(KITCHEN, 154) == [(154.62, None), (154.65, 30)]
+    assert home.covers(KITCHEN) is False
+    await home.until(241)
+    assert home.covers(KITCHEN) is False
+    await home.until(271)
+    assert home.covers(KITCHEN) is True
+
+
+async def test_scan_that_may_be_replaced_allows_no_retry(home: Home) -> None:
+    """Use what a normal scan heard after an unanswered short start, but not as coverage."""
+    await home.add_bermuda()
+    home.radio.hear(KITCHEN, [70])
+    await home.start()
+    # A short scan starts every 2.06 seconds. The one at 57.31 isn't answered for 2
+    # seconds, and the next is refused. The normal start is still under way at 60.5, so the
+    # update at 90.5 reads the scan, when the pause of 30 seconds is over.
+    await home.until(56)
+    home.radio.delays[KITCHEN, 2] = SILENT
+    home.radio.delays[KITCHEN, 30] = 1.5
+    await home.until(58)
+    home.radio.delays[KITCHEN, 2] = REFUSED
+    await home.until(61)
+    del home.radio.delays[KITCHEN, 30]
+    assert home.radio.sent(KITCHEN, 59) == [(59.31, 2), (59.34, 30)]
+    await reply(home, 90.5, 0.02)
+    await home.until(91)
+    assert home.state == "home"
+    await home.until(400)
+    # 90 seconds after the scan that started at 90.52, then 120 seconds later
+    assert short_starts(home, 60) == [180.53, 300.53]
+
+
+@pytest.mark.parametrize(("sharing", "away"), [(True, 150.53), (False, 150.56)])
+async def test_refused_retry_keeps_coverage(
+    home: Home, sharing: bool, away: float
+) -> None:
+    """Confirm away at the update that starts a retry, as without one.
+
+    That update doesn't wait for the retry, but it would for a normal scan to start.
+    """
+    # In the scan that starts at 60.52
+    home.radio.hear(KITCHEN, [70])
+    await start(home, sharing=sharing)
+    await home.until(400)
+    assert home.changes[-2:] == [(90.56, "home"), (away, "not_home")]
+
+
+async def test_departure_during_refused_retry(home: Home) -> None:
+    """Let a departure timer confirm away while a retry waits for its answer."""
+    home.radio.hear(KITCHEN, [130])
+    await start(home, delay=60)
+    # So that the scan that hears the tag starts at 120.9, and the departure is due 90 + 60
+    # seconds later, at 270.9
+    await reply(home, 120.5, 0.4)
+    await reply(home, 270.5, QUICK, (1.0, BluetoothScanUnsupported("404")))
+    await home.until(400)
+    assert short_starts(home) == REFUSED_STARTS[:3]
+    assert home.changes[-1] == (270.9, "not_home")
+
+
+@pytest.mark.parametrize(
+    ("sharing", "last_home", "away"), [(True, 270.53, 300.56), (False, None, 270.56)]
+)
+async def test_retry_confirms_home_with_earlier_sighting(
+    home: Home, sharing: bool, last_home: float | None, away: float
+) -> None:
+    """Confirm home once more when a sighting ends while a normal scan would start.
+
+    The scan that hears the tag starts at 180.55, so it counts until 270.55. A retry never
+    renews it.
+    """
+    home.radio.hear(KITCHEN, [190])
+    await start(home, sharing=sharing)
+    await reply(home, 180.5, 0.05)
+    await home.until(275)
+    assert home.scanner.tracked[0].last_sighted == pytest.approx(180.55)
+    if last_home is not None:
+        assert (home.state, confirmed(home)) == ("home", last_home)
+    await home.until(400)
+    assert home.changes[-1] == (away, "not_home")
+
+
+@pytest.mark.parametrize(
+    ("sharing", "retry", "scan", "away"),
+    [
+        (False, [], 150.53, 240.56),
+        # It ends before the update at 240.5 decides, but only just
+        (True, [(0.05, BluetoothScanUnsupported("404"))], 150.58, 270.53),
+        # A start, 2 seconds of scanning, and a read that times out after 2 more
+        (True, [QUICK, SILENT], 154.56, 270.53),
+        # Answered in time for a normal scan, but not for a short one
+        (True, [3.0], 153.53, 270.53),
+    ],
+    ids=["not sharing", "refused", "read fails", "too slow"],
+)
+async def test_sighting_after_retry_has_its_scans_start(
+    home: Home, sharing: bool, retry: list[Reply], scan: float, away: float
+) -> None:
+    """Date a sighting from the normal scan that heard it, which a retry can put off."""
+    home.radio.hear(KITCHEN, [160])
+    await start(home, sharing=sharing)
+    await reply(home, 150.5, QUICK, *retry)
+    await home.until(235)
+    assert home.scanner.tracked[0].last_sighted == pytest.approx(scan)
+    saved = coordinator_of(home).history.snapshot()["trackers"]
+    assert isinstance(saved, dict)
+    assert saved["tag"]["sighted"] == pytest.approx(WALL + scan)
+    await home.until(400)
+    assert home.changes[-1] == (away, "not_home")
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "away"),
+    [
+        # The normal scan after the first retry starts at 153.53 and hears the tag, so the
+        # departure is due 90 + 30 seconds later, while the second retry is over
+        ([3.0], [REFUSED], 273.53),
+        # Short scans began at 270.53. At 360.5 that's 89.97 seconds ago.
+        ([3.0], [QUICK] * 200, 390.5),
+        # Here the scan starts at 155.53. The start of the second retry gets no answer until
+        # 274.53, so the first scan that counts is that of the update at 300.5.
+        ([1.0, SILENT], [SILENT], 390.56),
+    ],
+    ids=["refused", "accepted", "not answered"],
+)
+async def test_retry_puts_off_departure(
+    home: Home, first: list[Reply], second: list[Reply], away: float
+) -> None:
+    """Pin how much later away comes when a retry starts coverage over: about 2 minutes."""
+    home.radio.hear(KITCHEN, [160])
+    await start(home, delay=30)
+    await reply(home, 150.5, QUICK, *first)
+    await reply(home, 270.5, QUICK, *second)
+    await home.until(420)
+    assert home.changes[-1] == (away, "not_home")
+
+
+async def bedroom_on_normal_scans(home: Home) -> None:
+    """Start with a bedroom that's too slow for short scans, but not for normal ones."""
+    home.radio.delays[BEDROOM, 2] = 3.0
+    await start(home)
+    await home.until(200)
+    assert home.status(BEDROOM)["not_sharing_because"] == "short_scans_not_answered"
+
+
+@pytest.mark.usefixtures("two_speakers")
+@pytest.mark.parametrize(
+    ("retry", "away"),
+    [
+        # When the bedroom has answered the read after 3 seconds, and then the start
+        (REFUSED, 273.53),
+        # The first short scan was read at 272.59, before this update decided. The next
+        # updates run every 30 seconds from 303.5 on.
+        (QUICK, 363.56),
+    ],
+    ids=["refused", "accepted"],
+)
+async def test_retry_ends_while_update_waits(
+    home: Home, retry: Reply, away: float
+) -> None:
+    """Decide with the coverage a retry leaves when another speaker answers slowly."""
+    # In the scan that starts at 180.53
+    home.radio.hear(KITCHEN, [190])
+    await bedroom_on_normal_scans(home)
+    await reply(home, 270.5, 3.0, speaker=BEDROOM)
+    home.radio.delays[KITCHEN, 2] = retry
+    await home.until(400)
+    assert home.changes[-1] == (away, "not_home")
+
+
+@pytest.mark.usefixtures("two_speakers")
+@pytest.mark.parametrize(
+    ("sharing", "kitchen", "away"),
+    [
+        # The bedroom alone decides
+        (True, "refuses", 210.5),
+        # The kitchen covers from the scan that the update at 180.5 started
+        (False, "is back", 270.56),
+        # The kitchen's short scans began at 210.53, so the update at 300.5 is just too early
+        (True, "is back", 330.5),
+        # It counts for 5 minutes from its only answer
+        (True, "goes silent", 510.53),
+    ],
+)
+async def test_speaker_back_with_empty_scan(
+    home: Home, sharing: bool, kitchen: str, away: float
+) -> None:
+    """Pin how much later away comes when a speaker that refused normal scans is back.
+
+    The kitchen refuses at 0.5 and 60.5. It's asked again at 180.5, and read at 210.5, when
+    away is due as the bedroom heard the tag until 125 seconds.
+    """
+    home.radio.hear(BEDROOM, range(5, 126, 5))
+    home.radio.delays[KITCHEN] = REFUSED
+    await home.add_bermuda()
+    await home.start({**SHARING, "bluetooth_bermuda": sharing})
+    await home.until(180)
+    if kitchen != "refuses":
+        del home.radio.delays[KITCHEN]
+    await home.until(210.6)
+    if kitchen == "goes silent":
+        home.radio.offline.add(KITCHEN)
+    await home.until(600)
+    assert [at for at, _ in home.radio.sent(KITCHEN)][:3] == [0.5, 60.5, 180.5]
+    assert home.changes[-1] == (away, "not_home")
+
+
+async def test_normal_start_after_retry_fails(home: Home) -> None:
+    """Start coverage over at the next update, without counting another retry."""
+    await start(home)
+    await reply(home, 150.5, QUICK, REFUSED, BluetoothScanError("refused"))
+    await home.until(181)
+    assert home.radio.sent(KITCHEN, 150.55) == [(150.56, 30), (180.5, 30)]
+    assert home.covers(KITCHEN) is False
+    await home.until(1500)
+    assert short_starts(home) == REFUSED_STARTS
+
+
+@pytest.mark.parametrize(
+    ("late", "retry"),
+    [
+        # A retry can take 6 seconds, and a scan may start up to 15 seconds after the last
+        # one's end at 150.53
+        (8.5, 158.93),
+        # No time is left for one, so it comes at the next update
+        (9.5, 189.53),
+        (14.0, 194.53),
+    ],
+)
+async def test_retry_only_with_room_in_coverage(
+    home: Home, late: float, retry: float
+) -> None:
+    """Leave a retry for later when a late update has to start a normal scan at once."""
+    await start(home)
+    await home.until(150.4)
+    loop = home.hass.loop
+    assert isinstance(loop, VirtualTimeLoop)
+    loop.stall(late)
+    await home.until(170)
+    assert home.covers(KITCHEN) is True
+    await home.until(2400)
+    assert short_starts(home)[1] == retry
+    # None was used up meanwhile
+    assert len(short_starts(home)) == 5
+
+
+@pytest.mark.usefixtures("two_speakers")
+@pytest.mark.parametrize(("answer", "covers"), [(2.9, True), (3.5, False)])
+async def test_refresh_during_retry(home: Home, answer: float, covers: bool) -> None:
+    """Send nothing in between, and use the scan after a retry only while it's recent.
+
+    A refresh during the retry and one during the normal start after it skip the kitchen.
+    The bedroom makes the second one slow, which puts off the next update.
+    """
+    await bedroom_on_normal_scans(home)
+    # The start takes a second, and the read times out at 275.53
+    await reply(home, 270.5, QUICK, 1.0, SILENT, 3.95)
+    await home.until(272)
+    await coordinator_of(home).async_refresh()
+    await home.until(279.43)
+    home.radio.delays[BEDROOM] = 3.95
+    refresh = home.hass.async_create_task(coordinator_of(home).async_refresh())
+    await home.until(287.4)
+    assert refresh.done()
+    del home.radio.delays[BEDROOM]
+    # The scan is read 41.97 seconds after its start, plus the time for the answer
+    await reply(home, 317.5, answer)
+    await home.until(322)
+    assert home.radio.sent(KITCHEN, 271)[:3] == [
+        (273.53, None),
+        (275.53, 30),
+        (317.5, None),
+    ]
+    assert home.covers(KITCHEN) is covers
+
+
+@pytest.mark.parametrize("field", ["ip_address", "auth_token"])
+async def test_late_404_to_retry_after_new_address_or_token(
+    home: Home, field: str
+) -> None:
+    """Drop a 404 from the old address or token, but keep the retry counted.
+
+    It sets no pause either. The second retry's, of 180 seconds, would put off the third to
+    480.53.
+    """
+    await start(home)
+    await reply(home, 270.5, QUICK, (1.5, BluetoothScanUnsupported("404")))
+    await home.until(271)
+    speaker = runtime(home.entry).account.data[SPEAKER_ID]
+    setattr(speaker, field, "10.0.0.99" if field == "ip_address" else "new token")
+    await reply(home, 330.5, 0.02)
+    await home.until(335)
+    # The request to the old address may still replace the scan that starts at 300.5
+    assert home.radio.sent(KITCHEN, 271) == [
+        (300.5, 30),
+        (330.5, None),
+        (330.52, 30),
+    ]
+    await home.until(2400)
+    assert short_starts(home) == [30.53, 150.53, 270.53, 420.53, 750.53]
+
+
+async def test_unload_during_retry(home: Home) -> None:
+    """Send nothing more once the entry unloads while a retry waits for its answer."""
+    await start(home)
+    await reply(home, 150.5, QUICK, (1.5, BluetoothScanUnsupported("404")))
+    await home.until(151)
+    assert await home.hass.config_entries.async_unload(home.entry.entry_id)
+    await home.until(400)
+    assert home.radio.sent(KITCHEN, 150.52) == [(150.53, 2)]
+
+
+async def test_id_in_use_at_a_retry(home: Home) -> None:
+    """Show why a retry can't begin, not the 404 before it, and don't count it."""
+    await start(home)
+    other = Proxy(scanner_id(KITCHEN), "other", None, False)
+    unregister = bluetooth.async_register_scanner(home.hass, other)
+    await home.until(200)
+    assert short_starts(home) == [FIRST]
+    assert home.status(KITCHEN)["not_sharing_because"] == "id_in_use"
+    unregister()
+    await home.until(2400)
+    assert len(short_starts(home)) == 5
+    assert home.status(KITCHEN)["not_sharing_because"] == "short_scans_not_supported"
+
+
+@pytest.mark.usefixtures("two_speakers")
+async def test_all_return_despite_retries(home: Home) -> None:
+    """Return all speakers when one can't cover, though another one only refuses.
+
+    With 0.3 seconds for each answer, the bedroom listens for 69 of 90 seconds.
+    """
+    home.radio.delays[BEDROOM] = 0.3
+    await start(home)
+    await home.until(390)
+    assert home.status(BEDROOM)["short_scans"] is True
+    await home.until(396)
+    for speaker in (KITCHEN, BEDROOM):
+        assert home.status(speaker)["not_sharing_because"] == "away_not_confirmed"
+    await home.until(1500)
+    assert home.state == "not_home"
+    # The last two retries never come
+    assert short_starts(home) == REFUSED_STARTS[:3]
+
+
+async def test_no_retries_by_themselves_with_polling_off(home: Home) -> None:
+    """Ask a speaker that refused at setup again only when the user refreshes."""
+    home.hass.config_entries.async_update_entry(home.entry, pref_disable_polling=True)
+    home.radio.delays[KITCHEN] = REFUSED
+    await home.add_bermuda()
+    await home.start()
+    home.radio.delays.clear()
+    # The pause of 30 seconds isn't over yet
+    await home.until(20)
+    await coordinator_of(home).async_refresh()
+    await home.until(3600)
+    assert home.radio.sent(KITCHEN) == [(0.5, 30)]
+    for now in range(3600, 3750, 30):
+        await home.until(now)
+        await coordinator_of(home).async_refresh()
+    assert home.radio.sent(KITCHEN, 1)[:2] == [(3600, 30), (3630, None)]
+    assert short_starts(home) == []
+    assert home.status(KITCHEN)["not_sharing_because"] == "polling_off"

@@ -142,7 +142,7 @@ Speakers return to normal scans on their own when sharing doesn't work well:
 
 - A speaker that always takes longer than 2 seconds to answer, or answers every short scan with an error, returns to normal scans within about 2 minutes, until you reload the integration. It still counts for `home` and `not_home`, but Bermuda doesn't see it.
 - If a speaker's short scans worked at first, but then none does for 90 seconds, it returns to normal scans. It shares again once it answers a normal scan.
-- If a speaker answers a short scan with HTTP 404 (not found), it returns to normal scans until you reload the integration. In testing on a real installation, a speaker did this while it was starting up. After any other error, it keeps trying short scans, unless none works for 90 seconds.
+- If a speaker answers a short scan with HTTP 404 (not found), it returns to normal scans at once, and [tries a short scan again](#after-http-404-to-a-short-scan) up to four times. In testing on a real installation, a speaker did this while it was starting up. After any other error, it keeps trying short scans, unless none works for 90 seconds.
 - If your speakers can't confirm `not_home` for 6 minutes, they all return to normal scans until you reload the integration, and the log says so. Once a speaker hasn't answered at all for 90 seconds, that time isn't counted, so one outage of a speaker or your network normally doesn't make them return. But while any speaker is still [active](#how-the-tracker-works), they always do after about 10 minutes in a row, for example when several speakers stop answering short scans one after another. In simulations, five speakers that lost 5% of the requests always returned.
 
 While your speakers can't newly confirm `not_home`, a tracker keeps showing what was last confirmed, `home` or `not_home`, for up to 5 minutes from that confirmation, and then shows `unavailable`. One that was never confirmed stays `unknown`. If a speaker hears the device, its tracker still shows `home`.
@@ -152,6 +152,17 @@ How soon `not_home` is confirmed after the return depends on the normal scans. I
 One speaker can be enough to make them all return: if it regularly takes between about 0.2 and 2 seconds to answer, it can't listen for 75 of 90 seconds. About a minute earlier, the log can warn that this speaker "has not provided continuous Bluetooth coverage", even though it works. Improve its Wi-Fi connection, [stop using it for Bluetooth tracking](#tracker-is-unavailable) if your other speakers cover its room, or turn this option off. Reloading alone doesn't help: your speakers then can't confirm `not_home` for several minutes again.
 
 If a tracker matters to you, for example because it turns off the heating, watch it for a few days before you rely on it with this option on.
+
+#### After HTTP 404 to a short scan
+
+A speaker tries a short scan again when its normal scans have run without a break for 90 seconds and a pause is over: 30 seconds after the first 404, then 90, 180 and 300 seconds after each try that didn't last. If its normal scans work, the first try comes about 2 minutes after the 404. If the short scan works, the speaker shares again. A speaker that refuses every time tries for the last time after about 13 minutes, and then keeps its normal scans until you reload the integration. Once it has shared well enough to confirm `not_home`, its next 404 counts as the first one again.
+
+A try alone never counts as hearing a device, but `not_home` can come later if you leave around the same time. These are examples from simulations in which the speakers answered everything else quickly, not limits:
+
+- **The speaker refuses again, answers too slowly, or doesn't return the results:** about 30 seconds later. In that time, a tracker can confirm `home` once more without hearing the device again, because a speaker heard it less than 90 seconds before. That confirmation then holds for up to 5 minutes if the speakers can't tell any more.
+- **The speaker doesn't answer the request to start the scan, or answers it with another error, or the short scans work:** about 2 minutes later, because the speaker must then listen for 90 seconds again.
+
+With a poor connection, it can take longer.
 
 ### Bermuda doesn't show a room
 
@@ -166,7 +177,7 @@ If a tracker matters to you, for example because it turns off the heating, watch
 | `bermuda_version`           | Install Bermuda 0.9.0-pre1 or later, not a copy of its source code. The log says which version it found.                                                                                                                                           |
 | `no_normal_scan_yet`        | Wait for the speaker to answer a normal scan. A speaker that's excluded, disabled or doesn't support Bluetooth scans never shares. Otherwise, if this stays, see [Tracker is unavailable](#tracker-is-unavailable).                                |
 | `short_scans_not_answered`  | None of the speaker's short scans worked in the first 90 seconds: it answers too slowly, or only with errors. Improve its Wi-Fi connection, then reload the integration.                                                                           |
-| `short_scans_not_supported` | The speaker answered a short scan with HTTP 404 (not found). It can do that while it starts up. Once it has started, reload the integration to try again.                                                                                          |
+| `short_scans_not_supported` | The speaker answered a short scan with HTTP 404 (not found). It can do that while it starts up. Wait about 15 minutes, as it [tries again](#after-http-404-to-a-short-scan) up to four times. If this stays, reload the integration.               |
 | `away_not_confirmed`        | All speakers returned to normal scans. If the log warned about a speaker, improve its connection or exclude it, as described [above](#what-changes-for-your-trackers), then reload the integration. If it warned about none, turn this option off. |
 | `id_in_use`                 | Another device or scanner uses the ID that Bermuda would know this speaker by. Restart Home Assistant. If this stays, this speaker can't be shared.                                                                                                |
 | `foreign_history`           | The same, for a scanner that Home Assistant remembers. This speaker can't be shared.                                                                                                                                                               |
@@ -201,6 +212,10 @@ A silent speaker also stops blocking `not_home` once Google no longer lists it, 
 
 Devices that don't support Bluetooth scans, such as a Chromecast Audio or an Android TV, are left out automatically. A device that has never returned usable results cannot confirm absence.
 
+The integration recognizes such a device by its answer to a normal scan, HTTP 404 (not found), and then stops counting it at once. Because a speaker that is starting up might answer the same, it's asked again up to four times, at the first check after 30, 90, 180 and 300 seconds, each counted from its last 404. After that, it's left out until you reload the integration. If it scans without a break for 90 seconds in between, its next 404 counts as the first one again.
+
+A speaker that recovers this way becomes active with its first usable results, so `not_home` waits until it has scanned for 90 seconds too. In simulations with quick answers, that took about 60 seconds longer, or up to about 2 minutes if the speaker started sharing tags with Bermuda. If it stops answering right after its first results, it can hold `not_home` back for the five minutes above.
+
 ## Tracker doesn't show `home` or stays `unknown`
 
 Without a usable saved confirmation, as described in [How the tracker works](#how-the-tracker-works), a tracker shows `unknown` until the speakers first confirm `home` or `not_home`. Only a tracker with a confirmation can later become `unavailable` while tracking is on. An active speaker that stopped answering can delay that first away decision until its 5-minute timeout or until you [exclude or disable it](#tracker-is-unavailable). Restarting is not a way to clear its original timeout.
@@ -226,7 +241,8 @@ To see what each speaker does:
 3. Wait a few minutes, then turn off debug logging. Your browser downloads the log file.
 4. Look for these lines:
     - `Kitchen heard 12 Bluetooth devices`: the speaker scans. The count includes every device it heard, at any signal strength, not only yours.
-    - `Kitchen doesn't support Bluetooth scans, not using it until reload`: the integration doesn't scan with it.
+    - `Kitchen answered a Bluetooth scan with 404, asking it again in 30 seconds`: the integration doesn't scan with it for now, [in case it's starting up](#tracker-is-unavailable).
+    - `Kitchen doesn't support Bluetooth scans, not using it until reload`: it still answered with 404 each time, so the integration doesn't scan with it.
     - `Failed to start Bluetooth scan` or `Failed to read Bluetooth scan`, followed by the speaker's name and the reason: the speaker didn't answer, or answered with an error. If this keeps happening, see [Tracker is unavailable](#tracker-is-unavailable).
     - `Discarded Bluetooth scan of Kitchen read 50 seconds after it started`: the results came too late to use, which counts as a missed scan.
 
