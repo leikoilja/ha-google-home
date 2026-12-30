@@ -13,6 +13,7 @@ from bluetooth_data_tools import get_cipher_for_irk, resolve_private_address
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.google_home.bluetooth import BluetoothScanUnsupported
 from custom_components.google_home.diagnostics import async_get_config_entry_diagnostics
 
 # ruff sorts homeassistant as first-party, pylint as third-party
@@ -27,6 +28,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 from .bermuda_home import (
     BEDROOM,
     KITCHEN,
+    QUICK,
     SHARING,
     TAG,
     Home,
@@ -174,6 +176,29 @@ async def test_one_phone_changes_the_scans_of_all_speakers(home: Home) -> None:
     # The next decision after 90 seconds in which nobody heard it
     await home.until(220)
     assert tracker() == "not_home"
+
+
+async def test_phone_after_a_speaker_refused_short_scans(home: Home) -> None:
+    """Share only the chosen phone again once a speaker stops answering with 404.
+
+    The times of the retries are tested in test_bermuda_retries.py.
+    """
+    hear(home, ADDRESS, OTHER_ADDRESS)
+    home.radio.delays[KITCHEN, 2] = (QUICK, BluetoothScanUnsupported("404"))
+    await share(home, phone=PHONE, other={"irk": OTHER_IRK.hex()})
+    assert await ever_shown(home, 100) == set()
+    assert home.status(KITCHEN)["not_sharing_because"] == "short_scans_not_supported"
+    assert refusal(home) is None
+    # The other speaker goes on, and normal scans still find the phone
+    assert home.status(BEDROOM)["sharing"] is True
+    assert lengths(home, KITCHEN, 31) == {30}
+
+    del home.radio.delays[KITCHEN, 2]
+    assert await ever_shown(home, 250) == {ADDRESS}
+    assert home.status(KITCHEN)["sharing"] is True
+    state = home.hass.states.get("device_tracker.phone")
+    assert state is not None
+    assert state.state == "home"
 
 
 @pytest.mark.parametrize(
