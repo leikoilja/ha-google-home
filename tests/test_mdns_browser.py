@@ -483,6 +483,7 @@ def test_setup_browses_before_first_fetch() -> None:
         data={"master_token": MASTER_TOKEN, "username": "", "password": ""},
         options={},
         pref_disable_polling=False,
+        get_subentries_of_type=Mock(return_value=[]),
         async_on_unload=Mock(
             side_effect=lambda func: events.append(f"on unload: {func.__name__}")
         ),

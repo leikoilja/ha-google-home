@@ -21,9 +21,13 @@ CONF_HOMES: Final = "homes"
 CONF_BLUETOOTH_TRACKING: Final = "bluetooth_tracking"
 # Device IDs of speakers that don't scan for Bluetooth trackers
 CONF_BLUETOOTH_EXCLUDED: Final = "bluetooth_excluded_speakers"
-# Experimental: let Bermuda read which speakers hear the tags tracked by MAC address
+# Experimental: let Bermuda read which speakers hear the tags tracked by MAC address,
+# and the phones tracked by IRK that are turned on below
 CONF_BLUETOOTH_BERMUDA: Final = "bluetooth_bermuda"
 CONF_IRK: Final = "irk"
+# Whether Bermuda gets a device. One tracked by IRK is shared only if it's true. One
+# tracked by MAC address is, unless it's false: that marks an address of such a phone.
+CONF_SHARE_WITH_BERMUDA: Final = "share_with_bermuda"
 CONF_ADDITIONAL_DEPARTURE_DELAY: Final = "additional_departure_delay"
 DEPARTURE_DELAY_VALUES: Final = (0, 30, 60, 90, 120)
 # The field that takes a tracked device's IRK or MAC address. It's saved as one of

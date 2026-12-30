@@ -487,12 +487,12 @@ async def test_shares_only_devices_with_a_fixed_address(home: Home) -> None:
 
 
 async def test_phones_alone_are_not_shared(home: Home) -> None:
-    """Keep normal scans if no device is tracked by a MAC address."""
+    """Keep normal scans if the user turned on sharing for no phone."""
     home.hass.config_entries.async_add_subentry(
         home.entry, subentry({"irk": IRK.hex()}, "tag", "Tag")
     )
     await share(home)
-    assert home.status(KITCHEN)["not_sharing_because"] == "no_mac_address"
+    assert home.status(KITCHEN)["not_sharing_because"] == "nothing_to_share"
     assert home.radio.sent(KITCHEN)[-1][1] == 30
 
 

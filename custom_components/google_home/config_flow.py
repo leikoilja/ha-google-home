@@ -51,6 +51,7 @@ from .const import (
     CONF_MASTER_TOKEN,
     CONF_OAUTH_TOKEN,
     CONF_PASSWORD,
+    CONF_SHARE_WITH_BERMUDA,
     CONF_UPDATE_INTERVAL,
     CONF_USERNAME,
     DEPARTURE_DELAY_VALUES,
@@ -83,6 +84,7 @@ DESCRIPTION_PLACEHOLDERS = {
     "embedded_setup_url": "https://accounts.google.com/EmbeddedSetup",
 }
 BLUETOOTH_DOCS_URL = "https://ha-google-home.pages.dev/bluetooth/"
+BERMUDA_DOCS_URL = f"{BLUETOOTH_DOCS_URL}#share-a-phone-with-bermuda"
 
 
 class GoogleHomeFlowHandler(ConfigFlow, domain=DOMAIN):
@@ -528,6 +530,13 @@ class BluetoothDeviceInput(TypedDict):
     additional_departure_delay: NotRequired[str]
 
 
+class BluetoothDeviceSettings(TypedDict):
+    """Submitted settings of a tracked device. Only a phone tracked by IRK has a switch."""
+
+    additional_departure_delay: str
+    share_with_bermuda: NotRequired[bool]
+
+
 class DepartureDelaySelector(SelectSelector):
     """Translate invalid selections from either Bluetooth device form."""
 
@@ -556,7 +565,7 @@ def _departure_delay_selector() -> DepartureDelaySelector:
 
 
 class BluetoothDeviceSubentryFlow(ConfigSubentryFlow):
-    """Add a tracked Bluetooth device or adjust its departure timing."""
+    """Add a tracked Bluetooth device or change its settings."""
 
     async def async_step_user(
         self, user_input: BluetoothDeviceInput | None = None
@@ -624,41 +633,44 @@ class BluetoothDeviceSubentryFlow(ConfigSubentryFlow):
         )
 
     async def async_step_reconfigure(
-        self, user_input: dict[str, str] | None = None
+        self, user_input: BluetoothDeviceSettings | None = None
     ) -> SubentryFlowResult:
-        """Change only timing, retaining the current identity and subentry."""
+        """Change timing, and whether Bermuda gets a phone, retaining its identity."""
         entry = self._get_entry()
         try:
             subentry = self._get_reconfigure_subentry()
         except UnknownSubEntry:
             return self.async_abort(reason="device-removed")
         if user_input is not None:
-            return self.async_update_and_abort(
-                entry,
-                subentry,
-                data_updates={
-                    CONF_ADDITIONAL_DEPARTURE_DELAY: int(
-                        user_input[CONF_ADDITIONAL_DEPARTURE_DELAY]
-                    )
-                },
-            )
+            settings: dict[str, int | bool] = {
+                CONF_ADDITIONAL_DEPARTURE_DELAY: int(
+                    user_input[CONF_ADDITIONAL_DEPARTURE_DELAY]
+                )
+            }
+            if CONF_SHARE_WITH_BERMUDA in user_input:
+                settings[CONF_SHARE_WITH_BERMUDA] = user_input[CONF_SHARE_WITH_BERMUDA]
+            return self.async_update_and_abort(entry, subentry, data_updates=settings)
+        schema: dict[probatio.Marker, object] = {
+            probatio.Required(
+                CONF_ADDITIONAL_DEPARTURE_DELAY,
+                default=str(subentry.data.get(CONF_ADDITIONAL_DEPARTURE_DELAY, 0)),
+            ): _departure_delay_selector(),
+        }
+        if subentry.data.get(CONF_IRK):
+            schema[
+                probatio.Required(
+                    CONF_SHARE_WITH_BERMUDA,
+                    default=subentry.data.get(CONF_SHARE_WITH_BERMUDA) is True,
+                )
+            ] = bool
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
-                probatio.Schema(
-                    {
-                        probatio.Required(
-                            CONF_ADDITIONAL_DEPARTURE_DELAY,
-                            default=str(
-                                subentry.data.get(CONF_ADDITIONAL_DEPARTURE_DELAY, 0)
-                            ),
-                        ): _departure_delay_selector(),
-                    }
-                ),
-                user_input,
+                probatio.Schema(schema), user_input
             ),
             description_placeholders={
-                "presence_window": str(BLUETOOTH_PRESENCE_WINDOW)
+                "docs_url": BERMUDA_DOCS_URL,
+                "presence_window": str(BLUETOOTH_PRESENCE_WINDOW),
             },
         )
 

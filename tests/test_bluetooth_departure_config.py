@@ -95,7 +95,10 @@ async def test_reconfigure_only_departure_delay(
             result["data_schema"], custom_serializer=cv.custom_serializer
         ),
     )
-    assert [field["name"] for field in fields] == ["additional_departure_delay"]
+    assert [field["name"] for field in fields] == [
+        "additional_departure_delay",
+        "share_with_bermuda",
+    ]
     assert fields[0]["selector"] == RADIO_SELECTOR
     assert fields[0]["default"] == str(stored_delay or 0)
     saved = await hass.config_entries.subentries.async_configure(
@@ -108,6 +111,7 @@ async def test_reconfigure_only_departure_delay(
         "irk": IRK.hex(),
         "other": "keep",
         "additional_departure_delay": 30,
+        "share_with_bermuda": False,
     }
     assert isinstance(tracked.data["additional_departure_delay"], int)
     assert dict(config_entry.options) == options
@@ -219,7 +223,10 @@ async def test_policy_values_feed_bluetooth_form(
                 result["data_schema"], custom_serializer=cv.custom_serializer
             ),
         )
-        assert fields[-1]["selector"] == {
+        delay = next(
+            field for field in fields if field["name"] == "additional_departure_delay"
+        )
+        assert delay["selector"] == {
             "select": {
                 **RADIO_SELECTOR["select"],
                 "options": [
@@ -281,6 +288,76 @@ async def test_duplicate_identity_ignores_departure_delay(
     )
     assert refused["errors"] == {"base": "already-tracked"}
     assert list(config_entry.subentries) == [PHONE]
+
+
+@pytest.mark.parametrize(
+    ("saved", "default"), [({}, False), ({"share_with_bermuda": True}, True)]
+)
+async def test_bermuda_switch_of_a_phone(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    saved: dict[str, bool],
+    default: bool,
+) -> None:
+    """Offer the switch as it's saved, off for a phone that never had it, and save it."""
+    tracked = subentry({"irk": IRK.hex(), **saved})
+    hass.config_entries.async_add_subentry(config_entry, tracked)
+    result = await hass.config_entries.subentries.async_init(
+        (config_entry.entry_id, "bluetooth_device"),
+        context={"source": "reconfigure", "subentry_id": PHONE},
+    )
+    schema = result["data_schema"]
+    assert schema is not None
+    assert schema({}) == {
+        "additional_departure_delay": "0",
+        "share_with_bermuda": default,
+    }
+    await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        {"additional_departure_delay": "60", "share_with_bermuda": not default},
+    )
+    assert dict(tracked.data) == {
+        "irk": IRK.hex(),
+        "additional_departure_delay": 60,
+        "share_with_bermuda": not default,
+    }
+
+
+async def test_no_bermuda_switch_for_a_mac_address(
+    hass: HomeAssistant, config_entry: MockConfigEntry
+) -> None:
+    """Keep what is saved for a MAC address, which is shared without a switch."""
+    saved = {"mac": "AA:BB:CC:DD:EE:FF", "share_with_bermuda": False}
+    tracked = subentry(saved)
+    hass.config_entries.async_add_subentry(config_entry, tracked)
+    result = await hass.config_entries.subentries.async_init(
+        (config_entry.entry_id, "bluetooth_device"),
+        context={"source": "reconfigure", "subentry_id": PHONE},
+    )
+    schema = result["data_schema"]
+    assert schema is not None
+    assert schema({}) == {"additional_departure_delay": "0"}
+    await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"additional_departure_delay": "30"}
+    )
+    assert dict(tracked.data) == {**saved, "additional_departure_delay": 30}
+
+
+async def test_new_phone_is_not_shared(
+    hass: HomeAssistant, config_entry: MockConfigEntry
+) -> None:
+    """Add a phone without a switch, so that it's off until the user reconfigures it."""
+    hass.config_entries.async_update_entry(
+        config_entry, options={"bluetooth_tracking": True}
+    )
+    result = await hass.config_entries.subentries.async_init(
+        (config_entry.entry_id, "bluetooth_device"), context={"source": "user"}
+    )
+    await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"name": "Phone", "irk_or_mac": IRK.hex()}
+    )
+    (added,) = config_entry.subentries.values()
+    assert dict(added.data) == {"irk": IRK.hex()}
 
 
 async def test_reconfigure_removed_tracker(

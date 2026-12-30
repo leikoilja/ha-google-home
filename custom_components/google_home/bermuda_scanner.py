@@ -7,7 +7,7 @@ Assistant's Bluetooth integration.
 # bleak's AdvertisementData has a field of Any
 # mypy: disable-error-code="explicit-any"
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import override
 
 from bleak.backends.device import BLEDevice
@@ -47,6 +47,12 @@ class SpeakerScanner(BaseHaRemoteScanner):
             for address, rssi in heard.items()
         }
         self._scan_start = start
+
+    def keep(self, allows: Callable[[str], bool]) -> None:
+        """Remove the rows of addresses that aren't allowed any more."""
+        self._rows = {
+            address: row for address, row in self._rows.items() if allows(address)
+        }
 
     def _fresh_rows(self) -> Rows:
         if bluetooth_now() - self._scan_start > BERMUDA_RECORD_AGE:

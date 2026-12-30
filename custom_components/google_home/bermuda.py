@@ -1,8 +1,12 @@
-"""Experimental sharing of tag sightings with Bermuda, which guesses a tag's room.
+"""Experimental sharing of sightings with Bermuda, which guesses a device's room.
 
 Each speaker appears to Bermuda as a Bluetooth scanner, linked to the speaker's
-device and so to its area. Only devices tracked by MAC address are shared, and only
-while the option is on and a Bermuda version that can handle such scanners is loaded.
+device and so to its area. Devices tracked by MAC address are shared, and those
+tracked by IRK that the user chose one by one. Nothing is shared unless the option is
+on and a Bermuda version that can handle such scanners is loaded.
+
+Bermuda gets a phone's current addresses, never its IRK: it matches them with the one
+that Home Assistant's Private BLE Device integration has.
 """
 
 from collections.abc import Iterable
@@ -13,9 +17,10 @@ from typing import TYPE_CHECKING
 from awesomeversion import AwesomeVersion
 from bluetooth_data_tools import get_cipher_for_irk, resolve_private_address
 
-from homeassistant.const import CONF_MAC
+from homeassistant.config_entries import ConfigSubentry
+from homeassistant.const import ATTR_RESTORED, CONF_MAC, Platform
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integration
 
 from .const import (
@@ -23,6 +28,7 @@ from .const import (
     CONF_BLUETOOTH_BERMUDA,
     CONF_BLUETOOTH_TRACKING,
     CONF_IRK,
+    CONF_SHARE_WITH_BERMUDA,
     DOMAIN,
     SUBENTRY_BLUETOOTH_DEVICE,
 )
@@ -35,6 +41,7 @@ _LOGGER: logging.Logger = logging.getLogger(__package__)
 
 BERMUDA_DOMAIN = "bermuda"
 BLUETOOTH_DOMAIN = "bluetooth"
+PRIVATE_BLE_DOMAIN = "private_ble_device"
 # Refusals that another try can't change, so they last until reload
 LASTING_REFUSALS = {"foreign_history", "failed"}
 
@@ -72,29 +79,105 @@ def release_of(version: AwesomeVersion) -> tuple[int, ...]:
     return tuple(version.section(index) for index in range(3))
 
 
-def shared_addresses(entry: GoogleHomeConfigEntry) -> set[str]:
-    """Return the MAC addresses that the user tracks now, except those of tracked IRKs.
+class TrackedForBermuda:
+    """The devices that the user tracks now, and why Bermuda can't get some of them.
 
-    Reads the entry, not the scanner, so that a removed device isn't shared until the
-    reload.
+    Reads the entry, not the scanner, so that a changed or removed device counts before
+    the reload.
     """
-    tracked = [
-        subentry.data
-        for subentry in entry.get_subentries_of_type(SUBENTRY_BLUETOOTH_DEVICE)
-    ]
-    ciphers = [
-        get_cipher_for_irk(bytes.fromhex(data[CONF_IRK]))
-        for data in tracked
-        if data.get(CONF_IRK)
-    ]
-    return {
-        data[CONF_MAC]
-        for data in tracked
-        if data.get(CONF_MAC)
-        and not any(
-            resolve_private_address(cipher, data[CONF_MAC]) for cipher in ciphers
+
+    def __init__(self, hass: HomeAssistant, entry: GoogleHomeConfigEntry) -> None:
+        """Check each tracked device."""
+        subentries = list(entry.get_subentries_of_type(SUBENTRY_BLUETOOTH_DEVICE))
+        phones = [subentry for subentry in subentries if subentry.data.get(CONF_IRK)]
+        # Why a device can't be shared, or None, by subentry ID
+        self.refusals = {
+            phone.subentry_id: _phone_refusal(hass, phone) for phone in phones
+        }
+        self._phones = [
+            (
+                get_cipher_for_irk(bytes.fromhex(phone.data[CONF_IRK])),
+                self.refusals[phone.subentry_id] is None,
+            )
+            for phone in phones
+        ]
+        self._macs: set[str] = set()
+        for subentry in subentries:
+            if not (mac := subentry.data.get(CONF_MAC)):
+                continue
+            if subentry.data.get(CONF_SHARE_WITH_BERMUDA) is False:
+                self.refusals[subentry.subentry_id] = "address_of_phone"
+            else:
+                self.refusals[subentry.subentry_id] = None
+                self._macs.add(mac)
+
+    def is_phone(self, address: str) -> bool:
+        """Return whether a tracked IRK resolves an address."""
+        return any(
+            resolve_private_address(cipher, address) for cipher, _ in self._phones
         )
-    }
+
+    def allows(self, address: str) -> bool:
+        """Return whether Bermuda may get an address.
+
+        An IRK that resolves it decides, not a MAC address that the user entered. If
+        several do, each must allow it.
+        """
+        phones = [
+            allowed
+            for cipher, allowed in self._phones
+            if resolve_private_address(cipher, address)
+        ]
+        return all(phones) if phones else address in self._macs
+
+
+def _phone_refusal(hass: HomeAssistant, subentry: ConfigSubentry) -> str | None:
+    """Return why Bermuda can't get a phone tracked by IRK, or None."""
+    if subentry.data.get(CONF_SHARE_WITH_BERMUDA) is not True:
+        return "switch_off"
+    irk: str = subentry.data[CONF_IRK]
+    private_ble = hass.config_entries.async_entry_for_domain_unique_id(
+        PRIVATE_BLE_DOMAIN, irk
+    )
+    if private_ble is None or private_ble.disabled_by is not None:
+        return "not_in_private_ble_device"
+    # Bermuda can miss a phone added there after it started. Its Area sensor shows that
+    # it found this one: else all trackers would pay for scans that it can't use.
+    # The registry says at once that the user disabled the sensor, the state may not.
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id(Platform.SENSOR, BERMUDA_DOMAIN, irk)
+    area = registry.async_get(entity_id) if entity_id is not None else None
+    state = hass.states.get(entity_id) if entity_id is not None else None
+    if (
+        area is None
+        or area.disabled_by is not None
+        or state is None
+        or state.attributes.get(ATTR_RESTORED)
+    ):
+        return "not_in_bermuda"
+    return None
+
+
+@callback
+def async_mark_addresses_of_phones(
+    hass: HomeAssistant, entry: GoogleHomeConfigEntry
+) -> None:
+    """Mark each tracked MAC address that a tracked IRK resolves as never shared.
+
+    The mark stays once the user stops tracking the phone by IRK, as that mustn't start
+    sharing its address. Marking calls the entry's update listener.
+    """
+    tracked = TrackedForBermuda(hass, entry)
+    for subentry in list(entry.get_subentries_of_type(SUBENTRY_BLUETOOTH_DEVICE)):
+        mac = subentry.data.get(CONF_MAC)
+        if (
+            mac
+            and subentry.data.get(CONF_SHARE_WITH_BERMUDA) is not False
+            and tracked.is_phone(mac)
+        ):
+            hass.config_entries.async_update_subentry(
+                entry, subentry, data={**subentry.data, CONF_SHARE_WITH_BERMUDA: False}
+            )
 
 
 @callback
@@ -140,13 +223,18 @@ class BermudaSharing:
             return "option_off"
         if self._entry.pref_disable_polling:
             return "polling_off"
-        if not shared_addresses(self._entry):
-            return "no_mac_address"
         if BLUETOOTH_DOMAIN not in self._hass.config.components:
             return "bluetooth_not_loaded"
         if not self._hass.config_entries.async_loaded_entries(BERMUDA_DOMAIN):
             return "bermuda_not_loaded"
-        return None if self._bermuda_supported() else "bermuda_version"
+        if not self._bermuda_supported():
+            return "bermuda_version"
+        return None if None in self.device_refusals().values() else "nothing_to_share"
+
+    @callback
+    def device_refusals(self) -> dict[str, str | None]:
+        """Return why each tracked device can't be shared, or None, by subentry ID."""
+        return TrackedForBermuda(self._hass, self._entry).refusals
 
     def _bermuda_supported(self) -> bool:
         """Return whether the Bermuda version that Home Assistant loaded is new enough."""
@@ -161,7 +249,7 @@ class BermudaSharing:
         if not self._warned:
             self._warned = True
             _LOGGER.warning(
-                "Not sharing tag sightings with Bermuda: they need Bermuda %s or "
+                "Not sharing sightings with Bermuda: they need Bermuda %s or "
                 "later, but its version is %s",
                 BERMUDA_MIN_VERSION,
                 version,
@@ -235,7 +323,7 @@ class BermudaSharing:
     def publish(
         self, device_id: str, start: float, heard: Iterable[tuple[str, int]]
     ) -> None:
-        """Replace what a speaker shows with the shared tags of a finished scan.
+        """Replace what a speaker shows with the shared devices of a finished scan.
 
         The conditions are checked again here, as an option or Bermuda may have
         changed since the last update.
@@ -244,12 +332,20 @@ class BermudaSharing:
             return
         rows: dict[str, int] = {}
         if self.blocked_by() is None:
-            addresses = shared_addresses(self._entry)
+            tracked = TrackedForBermuda(self._hass, self._entry)
             for address, rssi in heard:
                 # Bluetooth reports 127 for an unknown signal strength
-                if address in addresses and -127 < rssi < 0:
+                if -127 < rssi < 0 and tracked.allows(address):
                     rows[address] = max(rssi, rows.get(address, rssi))
         shared[0].show(rows, start)
+
+    @callback
+    def recheck(self) -> None:
+        """Hide now what may no longer be shown, after the entry changed."""
+        blocked = self.blocked_by() is not None
+        tracked = TrackedForBermuda(self._hass, self._entry)
+        for scanner, _ in self._scanners.values():
+            scanner.keep(lambda address: not blocked and tracked.allows(address))
 
     @callback
     def stop(self, device_id: str) -> None:
