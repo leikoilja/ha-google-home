@@ -80,9 +80,12 @@ CONF_SIGN_IN_METHOD = "sign_in_method"
 
 OAUTH_TOKEN_PREFIX = "oauth2_4/"
 
-# What may be a whole IRK in a phone's name: 32 hex digits, however they're separated,
-# or 16 bytes in base64
-IRK_IN_NAME = re.compile(r"(?:[0-9a-fA-F][\W_]*){32}|[0-9a-zA-Z+/]{22}==")
+# Finds whatever this form or the one of Private BLE Device takes as an IRK, in a phone's
+# name: 32 hex digits, or 22 base64 characters before an equals sign. Anything may
+# separate them, as Private BLE Device skips what isn't base64.
+IRK_IN_NAME = re.compile(
+    r"(?:[0-9a-fA-F][\W_]*){32}|(?:[0-9a-zA-Z+/][^0-9a-zA-Z+/]*){22}="
+)
 
 # Domains where Google ignores dots before the @, and which are the same accounts
 GMAIL_DOMAINS = {"gmail.com", "googlemail.com"}

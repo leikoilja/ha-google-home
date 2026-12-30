@@ -8,6 +8,7 @@ import base64
 from collections.abc import Mapping
 import json
 import logging
+import re
 from time import monotonic
 
 from habluetooth import BaseHaRemoteScanner
@@ -52,6 +53,8 @@ SIMILAR_IRK = IRK[:3] + bytes(13)
 # As macOS shows it, in reverse byte order, and in the other order
 REVERSED = base64.b64encode(IRK[::-1]).decode()
 BASE64 = base64.b64encode(IRK).decode()
+# Private BLE Device takes this too
+GROUPED = f"{REVERSED[:12]} {REVERSED[12:]}"
 NAME = "Private BLE Device 000102"
 OTHER_NAME = "Private BLE Device 101112"
 TRACKER = "device_tracker.alex_s_phone"
@@ -313,12 +316,14 @@ async def test_refuses_a_key_that_may_be_wrong(
     ],
 )
 async def test_phone_changes_while_the_form_is_open(home: Home, change: str) -> None:
-    """Refuse the phone, and go on with one that can still be chosen."""
+    """Refuse the phone until the user chooses it as it is now, or another one."""
     phone = await add_phone(home)
     other = await add_phone(home, OTHER_IRK)
     form = await open_form(home)
     entries = home.hass.config_entries
     expected = [(other.entry_id, OTHER_NAME)]
+    # What the user chooses in the form after the refusal: the phone itself, if listed
+    choice, key = other.entry_id, OTHER_IRK
     if change == "deleted":
         await entries.async_remove(phone.entry_id)
     if change == "disabled":
@@ -330,15 +335,18 @@ async def test_phone_changes_while_the_form_is_open(home: Home, change: str) -> 
         again = await add_phone(home)
         assert again.entry_id != phone.entry_id
         expected.insert(0, (again.entry_id, NAME))
+        choice, key = again.entry_id, IRK
     if change == "renamed":
         rename(home, phone, "Sam")
         expected.append((phone.entry_id, "Sam"))
+        choice, key = phone.entry_id, IRK
     if change == "key changed":
         # Both places at once, as if the entry were now for another phone
         entries.async_update_entry(
             phone, data={"irk": SIMILAR_IRK.hex()}, unique_id=SIMILAR_IRK.hex()
         )
         expected.insert(0, (phone.entry_id, NAME))
+        choice, key = phone.entry_id, SIMILAR_IRK
     if change == "tracked":
         entries.async_add_subentry(home.entry, subentry({"irk": IRK.hex()}))
     before = saved(home)
@@ -356,8 +364,8 @@ async def test_phone_changes_while_the_form_is_open(home: Home, change: str) -> 
     form = await submit(home, form)
     assert form["errors"] == {"base": "phone-or-irk-or-mac"}
     assert saved(home) == before
-    await submit(home, form, private_ble_device=other.entry_id)
-    assert saved(home) == [*before, ("Alex's phone", {"irk": OTHER_IRK.hex()}, None)]
+    await submit(home, form, private_ble_device=choice)
+    assert saved(home) == [*before, ("Alex's phone", {"irk": key.hex()}, None)]
 
 
 async def test_name_that_no_longer_tells_the_phone_apart(home: Home) -> None:
@@ -419,12 +427,17 @@ async def test_refuses_an_entry_of_another_integration(home: Home) -> None:
         ({IRK: f"Alex {OTHER_IRK.hex()}", OTHER_IRK: "Sam"}, ["Sam"]),
         ({IRK: f"Alex 0x{IRK.hex()}", OTHER_IRK: "Sam"}, ["Sam"]),
         ({IRK: f"{IRK.hex(':')} Alex", OTHER_IRK: "Sam"}, ["Sam"]),
-        ({IRK: f"Alex_{IRK.hex(' ', 4)}_", OTHER_IRK: "Sam"}, ["Sam"]),
+        ({IRK: IRK.hex("_", 4), OTHER_IRK: "Sam"}, ["Sam"]),
         ({IRK: f"Alex {BASE64}", OTHER_IRK: f"Sam({REVERSED})"}, []),
+        ({IRK: f"Alex {GROUPED}", OTHER_IRK: "Sam"}, ["Sam"]),
+        ({IRK: "-".join(re.findall("..?", REVERSED)), OTHER_IRK: "Sam"}, ["Sam"]),
         # These have no whole key
         ({IRK: "Alex AA:BB:CC:DD:EE:FF"}, ["Alex AA:BB:CC:DD:EE:FF"]),
         ({IRK: IRK.hex()[:31]}, [IRK.hex()[:31]]),
-        ({IRK: "Alexandrasoldtelephone =="}, ["Alexandrasoldtelephone =="]),
+        (
+            {IRK: "Alexandra's old telephone in the kitchen", OTHER_IRK: "Sam = Alex"},
+            ["Alexandra's old telephone in the kitchen", "Sam = Alex"],
+        ),
     ],
 )
 async def test_names(
@@ -538,7 +551,7 @@ async def test_no_key_for_the_browser_or_in_logs_and_diagnostics(
     caplog.set_level(logging.DEBUG)
     phone = await add_phone(home)
     # Its name has a key that the form could give away
-    named = await add_phone(home, OTHER_IRK, f"Sam {REVERSED} {OTHER_IRK.hex(':')}")
+    named = await add_phone(home, OTHER_IRK, f"Sam {GROUPED}")
     await home.start(TRACKING)
     assert await async_setup_component(home.hass, "config", {})
     client = await hass_client()
@@ -578,5 +591,5 @@ async def test_no_key_for_the_browser_or_in_logs_and_diagnostics(
     ]
     assert ours
     for text in (*replies, *ours, json.dumps(diagnostics)):
-        for key in (IRK.hex(), BASE64, REVERSED, OTHER_IRK.hex(), OTHER_IRK.hex(":")):
+        for key in (IRK.hex(), BASE64, REVERSED, GROUPED, OTHER_IRK.hex()):
             assert key.lower() not in text.lower()
