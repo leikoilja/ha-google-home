@@ -1,6 +1,6 @@
 [![GitHub Release][releases-shield]][releases]
-[![Home Assistant quality scale: Platinum][quality-scale-shield]][quality-scale]
-[![Marketplace][marketplace-shield]][marketplace]
+[![Home Assistant quality scale: Platinum][quality-scale-shield]][quality-scale]<!-- ha-marketplace:exclude-start -->
+[![Marketplace][marketplace-shield]][marketplace]<!-- ha-marketplace:exclude-end -->
 [![Installs][installs-shield]][installs]
 
 <p align="center">
@@ -43,7 +43,13 @@ It can't create, change or snooze alarms and timers, or turn alarms on or off; s
 
 You need a Google account that is a member of your home in the Google Home app. Home Assistant finds your speakers and displays on its local network; devices on another network need extra setup.
 
-Install the integration from the Marketplace, which replaced HACS in Home Assistant 2026.11: [open Google Home in the Marketplace][marketplace], or go to **Settings** > **Marketplace**, search for **Google Home** and open it. Then follow **[Getting Started](https://ha-google-home.pages.dev/installation/)** to add it and sign in. It also lists all the requirements and covers manual installation.
+<!-- ha-marketplace:exclude-start -->
+
+Install the integration from the Marketplace, which replaced HACS in Home Assistant 2026.11: [open Google Home in the Marketplace][marketplace], or go to **Settings** > **Marketplace**, search for **Google Home** and open it.
+
+<!-- ha-marketplace:exclude-end -->
+
+After installation, follow **[Getting Started](https://ha-google-home.pages.dev/installation/)** to add the integration and sign in. It also lists all the requirements and covers manual installation.
 
 ## Documentation
 
