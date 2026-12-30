@@ -168,18 +168,22 @@ What Home Assistant recorded before stays in its history. See [Privacy](#privacy
 
 Home Assistant records the phone's room from Bermuda's sensors, and from the `area` and `scanner` attributes of Bermuda's tracker. Private BLE Device's tracker also says which adapter or proxy hears the phone, in its `source` attribute.
 
-To keep all of them out of the history, add this to your `configuration.yaml` and restart Home Assistant, before you add the phone to Private BLE Device:
+To keep them out of the history, add this filter to your `configuration.yaml` and restart Home Assistant, before you add the phone to Private BLE Device:
 
 ```yaml
 recorder:
   exclude:
     entity_globs:
-      - "*.private_ble_device_*"
+      - "*private_ble_device_*"
 ```
 
-If you already have a `recorder:` section, add the filter there. It applies to every phone in Private BLE Device whose entities still have the IDs that Home Assistant gave them at first. If you changed an ID, exclude the new one too. See [Home Assistant's guide to these filters](https://www.home-assistant.io/integrations/recorder/#configure-filter).
+If you already have a `recorder:` section, add the filter there. It covers every entity whose ID contains the name that Private BLE Device gives a phone at first: `Private BLE Device` and six characters. In these cases it isn't enough, or does harm:
 
-What was recorded before stays.
+- **The phone has another name when Bermuda finds it**, for example because you named it right after you added it. Bermuda's entity IDs then contain that name. So name the phone only after Bermuda has added its sensors, and keep the entity IDs. If the phone already has another name, add a line for it, such as `- "*sample_phone*"` for a phone named Sample Phone. That line also stops the history of any other entity with this name in its ID, such as those from the phone's Home Assistant app.
+- **Your `recorder:` section has `include:` rules.** Those under `entities` and `entity_globs` win over this filter: remove or narrow the ones that match the phone's entities.
+- **It has a list of `entities` under `include:`, but no `domains` or `entity_globs` anywhere.** Don't add this filter. Home Assistant now records only the entities in that list, and with the filter it would record all others too.
+
+Once Bermuda has added its sensors, compare the entity IDs of the phone in Private BLE Device and in Bermuda with your filter, and exclude those that it misses. What was recorded before stays. See [Home Assistant's guide to these filters](https://www.home-assistant.io/integrations/recorder/#configure-filter).
 
 ### What changes for your trackers
 
