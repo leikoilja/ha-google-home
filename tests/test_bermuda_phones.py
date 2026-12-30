@@ -149,7 +149,7 @@ async def test_shares_each_current_address(home: Home) -> None:
     await home.until(110)
     assert await ever_shown(home, 195) == {NEXT_ADDRESS}
     assert refusal(home, "other") == "switch_off"
-    # The kitchen's signal strength, and the time when the scan began
+    # The kitchen's signal strength, and no name
     scanner = home.shown(KITCHEN)
     assert scanner is not None
     (row,) = scanner.discovered_devices_and_advertisement_data.values()

@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Bluetooth device",
       "initiate_flow": {
+        "reconfigure": "Reconfigure",
         "user": "Track a Bluetooth device"
       },
       "step": {

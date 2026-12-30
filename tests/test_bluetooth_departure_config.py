@@ -306,6 +306,11 @@ async def test_bermuda_switch_of_a_phone(
         (config_entry.entry_id, "bluetooth_device"),
         context={"source": "reconfigure", "subentry_id": PHONE},
     )
+    placeholders = result["description_placeholders"]
+    assert placeholders is not None
+    assert placeholders["docs_url"] == (
+        "https://ha-google-home.pages.dev/bluetooth/#share-a-phone-with-bermuda"
+    )
     schema = result["data_schema"]
     assert schema is not None
     assert schema({}) == {

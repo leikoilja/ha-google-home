@@ -36,18 +36,18 @@ To rename a tracked device, open its device page, select the pencil icon (**Edit
 If a device briefly shows away while it is still home, you can add a departure delay for that tracker:
 
 1. Open **Settings** > **Devices & services** > **Google Home**.
-2. Open the tracked Bluetooth device's **⋮** menu and select **Reconfigure**.
+2. Select the cog (**Reconfigure**) next to the tracked Bluetooth device.
 3. Under **Additional departure delay**, select one of the radio buttons: **0 seconds (normal timing)**, **30 seconds**, **60 seconds**, **90 seconds** or **120 seconds**, then select **Submit**. You can also set it when adding a device.
 
 The default, **0 seconds (normal timing)**, adds no delay. A longer delay can suppress brief away transitions, but also slows detection of a real departure. It applies only to this tracker and doesn't delay arrival. Your tracker and its links to people stay in place, and you do not need to enter its IRK or MAC address again.
 
-The delay extends the normal 90-second presence window, measured from the start of the last scan that heard the device. For example, 60 seconds makes the departure threshold 150 seconds from that scan start. While you share tags with Bermuda, [several short scans count as one](#what-changes-for-your-trackers) here. The tracker still shows away only once the speakers can confirm `not_home`, as described in [How the tracker works](#how-the-tracker-works). If they can't until after the threshold, it may show away as soon as they can, without waiting another full delay.
+The delay extends the normal 90-second presence window, measured from the start of the last scan that heard the device. For example, 60 seconds makes the departure threshold 150 seconds from that scan start. While you share tags or phones with Bermuda, [several short scans count as one](#what-changes-for-your-trackers) here. The tracker still shows away only once the speakers can confirm `not_home`, as described in [How the tracker works](#how-the-tracker-works). If they can't until after the threshold, it may show away as soon as they can, without waiting another full delay.
 
 Changes apply without reloading the integration or restarting the absence clock. Increasing the delay does not turn an already-away tracker home. Waiting does not refresh the last confirmed state: if scans cannot confirm absence, the tracker can still become unavailable. A delay does not fix missed Bluetooth advertisements or guarantee that every short away transition will disappear.
 
 ## How the tracker works
 
-About every 30 seconds, whatever the [update interval](configuration.md#change-the-update-interval), each speaker reports what it heard since the last check and starts a new scan. Bluetooth devices that are weaker than -80 dBm are ignored, so a phone heard faintly from outside doesn't count. While you [share tags with Bermuda](#show-a-tags-room-with-bermuda-experimental), speakers scan in another way, and may pause briefly: what this page says about scanning without a break then means [listening for long enough](#what-changes-for-your-trackers).
+About every 30 seconds, whatever the [update interval](configuration.md#change-the-update-interval), each speaker reports what it heard since the last check and starts a new scan. Bluetooth devices that are weaker than -80 dBm are ignored, so a phone heard faintly from outside doesn't count. While you [share tags or phones with Bermuda](#show-a-tags-room-with-bermuda-experimental), speakers scan in another way, and may pause briefly: what this page says about scanning without a break then means [listening for long enough](#what-changes-for-your-trackers).
 
 A speaker is _active_ if it has returned usable scan results in the last 5 minutes, counting results from before a restart or reload, and you haven't excluded or disabled it since. Only active speakers can confirm that a device is away. [Tracker is unavailable](#tracker-is-unavailable) explains this and the other ways a speaker stops being active.
 
@@ -130,7 +130,7 @@ Your speakers can also help Bermuda guess the room of a phone that you track by 
 
 !!! warning "Before you turn this on"
 
-    - **Ask the phone's owner.** Everyone who can see Bermuda's sensors can see which room the phone is in. Home Assistant also keeps a history of it. See [Privacy](#privacy) for what is kept, and how to avoid it.
+    - **Ask the phone's owner.** Everyone who can see Bermuda's sensors or its tracker can see which room the phone is in. Home Assistant also keeps a history of it, which can start as soon as Bermuda finds the phone, before you turn on anything here. If you don't want that, [keep the phone's rooms out of the history](#keep-a-phones-rooms-out-of-the-history) before you follow these steps.
     - **Every Home Assistant user can then read the phone's IRK.** You must add the phone to Home Assistant's Private BLE Device integration, which uses the full IRK to identify the phone's device and entities. Home Assistant gives these identifiers to every signed-in user who asks for the list of devices or entities, not only to administrators. Whoever has the IRK can recognize the phone by Bluetooth, even after it changes its address. This comes from Private BLE Device, with or without the switch here. Google Home doesn't use the IRK to identify anything in Home Assistant, and doesn't give it to Bermuda.
     - **Turning it off again doesn't stop Bermuda.** Bermuda also follows the phone on its own, through your Bluetooth adapters and proxies. See [Stop showing a phone's room](#stop-showing-a-phones-room).
     - **It needs a Bluetooth adapter or a Bluetooth proxy in Home Assistant**, which must hear the phone when you add it to Private BLE Device. Your speakers don't count for that.
@@ -142,7 +142,7 @@ Your speakers can also help Bermuda guess the room of a phone that you track by 
 2. Add the phone to Home Assistant's [Private BLE Device](https://www.home-assistant.io/integrations/private_ble_device/) integration, if you haven't yet.
 3. If you added it after Bermuda started, reload Bermuda, which usually doesn't notice the phone until then: go to **Settings** > **Devices & services** > **Bermuda** and select **⋮** > **Reload**. Bermuda then adds sensors for the phone, such as **Area**. You don't need to select the phone in Bermuda.
 4. [Track the phone](#add-a-device-to-track) in Google Home with the same IRK, if you don't yet.
-5. On the **Google Home** page, open the phone's **⋮** menu and select **Reconfigure**. Turn on **Share with Bermuda (experimental)** and select **Submit**.
+5. On the **Google Home** page, select the cog (**Reconfigure**) next to the phone. Turn on **Share with Bermuda (experimental)** and select **Submit**.
 
 The speakers start sharing the phone within about a minute. They also stop sharing it if you disable its **Area** sensor in Bermuda, or disable or delete it in Private BLE Device.
 
@@ -152,7 +152,7 @@ Bermuda also uses signals that are too weak for the trackers here, so a phone ju
 
 ### Stop showing a phone's room
 
-To stop your speakers from sharing a phone, turn off **Share with Bermuda (experimental)** for it, in the same place. Their readings of it are hidden at once. If nothing else hears the phone, Bermuda clears its room after about 30 seconds.
+To stop your speakers from sharing a phone, turn off **Share with Bermuda (experimental)** for it, in the same place. Their readings of it are hidden at once. If nothing else hears the phone, Bermuda clears its room after about 30 seconds. Some of its sensors still show older values then: the `current_mac` attribute has the phone's last address, and **Area Last Seen**, if you enabled it, has the last room. They don't mean that Bermuda still hears the phone.
 
 That doesn't stop Bermuda itself. While a Bluetooth adapter or proxy hears the phone, Bermuda goes on showing its room, even if you delete the phone from Google Home. To stop that too:
 
@@ -163,6 +163,23 @@ That doesn't stop Bermuda itself. While a Bluetooth adapter or proxy hears the p
 Home Assistant users can read the phone's IRK until you delete the phone in Private BLE Device and also delete its device in Bermuda. Disabling isn't enough for that.
 
 What Home Assistant recorded before stays in its history. See [Privacy](#privacy).
+
+### Keep a phone's rooms out of the history
+
+Home Assistant records the phone's room from Bermuda's sensors, and from the `area` and `scanner` attributes of Bermuda's tracker. Private BLE Device's tracker also says which adapter or proxy hears the phone, in its `source` attribute.
+
+To keep all of them out of the history, add this to your `configuration.yaml` and restart Home Assistant, before you add the phone to Private BLE Device:
+
+```yaml
+recorder:
+  exclude:
+    entity_globs:
+      - "*.private_ble_device_*"
+```
+
+If you already have a `recorder:` section, add the filter there. It applies to every phone in Private BLE Device whose entities still have the IDs that Home Assistant gave them at first. If you changed an ID, exclude the new one too. See [Home Assistant's guide to these filters](https://www.home-assistant.io/integrations/recorder/#configure-filter).
+
+What was recorded before stays.
 
 ### What changes for your trackers
 
@@ -242,7 +259,7 @@ If the speakers share but the device has no room, check that you selected the ta
 
 ## Tracker is unavailable
 
-A tracker makes a new `not_home` decision only while at least one speaker is [active](#how-the-tracker-works) and every active speaker has scanned without a break for the last 90 seconds, or [listened for long enough](#what-changes-for-your-trackers) while it shares tags with Bermuda. A speaker becomes active when it returns usable scan results. Failed requests provide no absence evidence; a single missed response does not by itself make a recently confirmed away tracker `unknown` or `unavailable`.
+A tracker makes a new `not_home` decision only while at least one speaker is [active](#how-the-tracker-works) and every active speaker has scanned without a break for the last 90 seconds, or [listened for long enough](#what-changes-for-your-trackers) while it shares tags or phones with Bermuda. A speaker becomes active when it returns usable scan results. Failed requests provide no absence evidence; a single missed response does not by itself make a recently confirmed away tracker `unknown` or `unavailable`.
 
 A speaker that stops returning usable results remains active for **five minutes from its last usable scan reply**, then stops blocking away. Reloading or restarting does not restart that timeout. If a saved scanner record can no longer be matched to its exact speaker, it expires sooner: **90 seconds from its original last reply**, or its earlier saved deadline. These timeouts are fixed, shared across trackers and separate from the normal 90-second departure window.
 
@@ -312,7 +329,7 @@ If no line names a speaker, the integration doesn't scan with it: it's excluded 
     - The integration never shares an IRK: it shares a phone's current addresses, their signal strength and which speaker heard them. Bermuda takes the IRK from Private BLE Device, and recognizes the addresses with it.
     - Private BLE Device and Bermuda use the full IRK of a phone that you add to Private BLE Device to identify its devices and entities. Every signed-in Home Assistant user can read it there, not only administrators, whether or not you share the phone here.
     - If you entered a phone's current address as a MAC address and also track the phone by IRK, only the phone's switch decides. The address isn't shared either once you delete the phone, unless you delete the MAC address too and add it again. The integration can only tell this if it was loaded while you tracked both.
-    - Bermuda's sensors show a phone's room, and its current address in the `current_mac` attribute, to everyone who can see them. Home Assistant keeps their history for 10 days by default, and long-term statistics of **Distance** for longer. If you don't want a record of someone's rooms, [exclude these sensors](https://www.home-assistant.io/integrations/recorder/#configure-filter) from the history before you share the phone, and disable those you don't need. If you turn sharing off, what was recorded stays.
+    - Bermuda's sensors and its tracker show a phone's room to everyone who can see them. The `current_mac` attribute of the sensors shows the last address that Bermuda saw. Home Assistant keeps the history of all of them for 10 days by default, and long-term statistics of **Distance** for longer. If you don't want a record of someone's rooms, [keep them out of the history](#keep-a-phones-rooms-out-of-the-history) before you add the phone to Private BLE Device. If you turn sharing off, what was recorded stays.
     - Bermuda's debug log and the reply of its `bermuda.dump_devices` action can contain a phone's IRK and address, whether you share it here or not. Check them before you post them.
     - Bermuda also adds room sensors for every device in Home Assistant's Private BLE Device integration, such as the phones of people in your home, without asking you to select them. It hears those devices through Home Assistant's own Bluetooth adapter or Bluetooth proxies, and gets no IRK from this integration. If you also entered a phone's current MAC address here, and don't track that phone here by IRK, your speakers' readings of it count too. Turning this option off doesn't remove the sensors. If you don't want them, open the **Private BLE Device** integration page before you add Bermuda, and select **⋮** > **Disable** for each phone there. This also turns off its tracker in that integration. Disabling only the phone's device or its tracker entity isn't enough. If Bermuda is already running, see [Stop showing a phone's room](#stop-showing-a-phones-room). Or let Bermuda add the sensors, and then disable them.
     - The diagnostics file of Home Assistant's Bluetooth integration can contain these addresses: check it before you share it.
@@ -324,6 +341,6 @@ If no line names a speaker, the integration doesn't scan with it: it's excluded 
 
 - Whether scanning affects audio that a speaker plays over Bluetooth hasn't been tested. If you notice dropouts, turn off Bluetooth tracking or exclude that speaker.
 - A speaker that sits near a wall can hear a phone outside, as long as the signal is stronger than -80 dBm. The phone then shows `home` while you're just outside.
-- A silent speaker may be the only one hearing a device that is still home. Once that speaker's timeout expires, scans from the others, which don't hear the device, can incorrectly show `not_home`. While no speaker is active, or an active speaker hasn't scanned without a break for the last 90 seconds (or [listened for long enough](#what-changes-for-your-trackers) while it shares tags with Bermuda), the integration never infers away: it keeps the last confirmed state only until 5 minutes after that confirmation, then shows `unavailable`; without any confirmation it stays `unknown`.
+- A silent speaker may be the only one hearing a device that is still home. Once that speaker's timeout expires, scans from the others, which don't hear the device, can incorrectly show `not_home`. While no speaker is active, or an active speaker hasn't scanned without a break for the last 90 seconds (or [listened for long enough](#what-changes-for-your-trackers) while it shares tags or phones with Bermuda), the integration never infers away: it keeps the last confirmed state only until 5 minutes after that confirmation, then shows `unavailable`; without any confirmation it stays `unknown`.
 - A tracker that starts with its saved state may hide an arrival or departure during the downtime until the speakers hear the device or confirm `not_home`, or until 5 minutes have passed since the saved confirmation. Because a home confirmation can use a sighting almost 90 seconds earlier, saved home can represent a sighting nearly six and a half minutes old. Saved state doesn't change the normal 90-second presence window. The optional additional departure delay can postpone `not_home` even when the speakers could confirm it, but neither saved state nor the delay guarantees that intermittent false-away transitions disappear.
 - Local writes are best effort. A failed write or interrupted process can lose recent confirmations, leave older still-unexpired state, or forget which speakers were recently active. A disable/re-enable completed before the integration could observe it cannot always be reconstructed after process loss. Wrong system time during downtime can also make saved ages unreliable; detected time discontinuities discard continuity and start fresh.
