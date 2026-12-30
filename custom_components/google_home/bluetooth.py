@@ -422,19 +422,18 @@ class SpeakerScan:
         )
 
     def covered(self, now: float) -> bool:
-        """Return whether the unbroken run has filled a whole window by now.
+        """Return whether the speaker covered a whole window since its coverage started over.
 
-        The window can end up to a second after the last scan was read, as Home Assistant
-        times its updates in whole seconds. So three scans of 30 seconds in a row fill it,
-        and two never do.
+        Normal scans tell that as soon as the last one is read, even if the window ends up
+        to a second later, as Home Assistant times its updates in whole seconds. So three
+        scans of 30 seconds in a row fill it, and two never do.
         """
         if self.short is not None and not self.short.trying:
             return self.short.covered(now)
         return (
             self.run_start is not None
             and self.covered_until is not None
-            and self.run_start + BLUETOOTH_PRESENCE_WINDOW
-            <= min(now, self.covered_until + 1)
+            and self.run_start + BLUETOOTH_PRESENCE_WINDOW <= self.covered_until + 1
         )
 
 
@@ -512,7 +511,6 @@ class BluetoothScanner:
         assert self._history is not None
         self._generation = self._history.generation
         for device_id, speaker in self._speakers.items():
-            self._forget_refusals(device_id, speaker)
             self._end_short_scans(device_id, speaker)
             speaker.run_start = speaker.covered_until = speaker.pending_start = None
         self._short_accepted = False
@@ -598,7 +596,6 @@ class BluetoothScanner:
                 del self._leases[key]
                 if row.source_id in self._speakers:
                     speaker = self._speakers[row.source_id]
-                    self._forget_refusals(row.source_id, speaker)
                     speaker.run_start = speaker.covered_until = None
                 expired = True
         if expired and self._history:
@@ -876,9 +873,6 @@ class BluetoothScanner:
         account = self._account
         if self._history:
             self._history.promote_bindings()
-        # At every decision too, and before a change below makes coverage start over
-        for source_id, source in self._speakers.items():
-            self._forget_refusals(source_id, source)
         devices = {
             device_id: device
             for device_id, device in (account.data or {}).items()
@@ -945,8 +939,9 @@ class BluetoothScanner:
     def _forget_refusals(self, device_id: str, speaker: SpeakerScan) -> None:
         """Count 404s from the start again if the speaker covered a whole window.
 
-        Before anything changes what it covered, as the window may have filled up since the
-        last reply. Only short scans tell that the speaker supports those.
+        Normal scans are checked when they're read. A window of short scans can also fill up
+        between two replies, so those are checked before they change or end. Only they tell
+        that the speaker supports short scans.
         """
         short = speaker.short
         if (short is not None and short.refused) or not speaker.covered(monotonic()):
@@ -1034,7 +1029,6 @@ class BluetoothScanner:
             if not owns_request():
                 return None
             _LOGGER.debug("Failed to read Bluetooth scan: %s", err)
-            self._forget_refusals(device_id, speaker)
             speaker.run_start = None
             return False
         if not owns_request():
@@ -1181,6 +1175,7 @@ class BluetoothScanner:
         """Stop a speaker's short scans and its sharing now, if it has them."""
         if (short := speaker.short) is None:
             return
+        self._forget_refusals(device_id, speaker)
         _LOGGER.debug("%s ended its short Bluetooth scans", speaker.name)
         speaker.short = None
         if self._sharing is not None:
@@ -1218,9 +1213,6 @@ class BluetoothScanner:
             self._normal_only[device_id] = "failed"
         finally:
             if speaker.short is short:
-                # Not if it was just left out, as its new 404 must stay counted
-                if self._speakers.get(device_id) is speaker:
-                    self._forget_refusals(device_id, speaker)
                 self._end_short_scans(device_id, speaker)
 
     async def _async_short_scan(
@@ -1325,7 +1317,8 @@ class BluetoothScanner:
         """Stop scanning with a speaker that answered 404, until its next retry if any."""
         if not self.current() or self._speakers.get(device_id) is not speaker:
             return
-        self._forget_refusals(device_id, speaker)
+        # First, so that what its short scans covered can't clear the new 404
+        self._end_short_scans(device_id, speaker)
         if (retries := self._refused.get(device_id)) is None:
             retries = self._refused[device_id] = Retries()
         else:

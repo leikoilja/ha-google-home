@@ -30,6 +30,7 @@ from homeassistant.helpers import entity_registry as er
 from .bermuda_home import (
     BEDROOM,
     KITCHEN,
+    NEW_ADDRESS,
     QUICK,
     SHARING,
     TRACKER,
@@ -560,7 +561,7 @@ async def test_late_reply_after_new_address_or_token(home: Home, field: str) -> 
     before = leases(home)
     await home.until(43)
     speaker = runtime(home.entry).account.data[SPEAKER_ID]
-    setattr(speaker, field, "10.0.0.99" if field == "ip_address" else "new token")
+    setattr(speaker, field, NEW_ADDRESS if field == "ip_address" else "new token")
     await home.until(60)
     assert leases(home) == before
     assert home.scanner.tracked[0].last_sighted is None

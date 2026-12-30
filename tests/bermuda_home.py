@@ -35,6 +35,7 @@ from homeassistant.setup import async_setup_component
 
 from .test_bluetooth import BLUETOOTH, heard, subentry
 from .test_coordinators import runtime
+from .test_unsupported_devices import SPEAKER
 
 # pylint: enable=wrong-import-order
 
@@ -43,6 +44,8 @@ TRACKER = "device_tracker.tag"
 SHARING = {"bluetooth_tracking": True, "bluetooth_bermuda": True}
 KITCHEN = "kitchen"
 BEDROOM = "bedroom"
+# Where a test may move the kitchen, which then answers there too
+NEW_ADDRESS = "10.0.0.99"
 # How long the speakers take to answer, unless a test says otherwise
 QUICK = 0.03
 WALL = 1_800_000_000.0
@@ -235,9 +238,10 @@ async def fixture_home(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
     google: object,  # pylint: disable=unused-argument
-    replies: object,  # pylint: disable=unused-argument
+    replies: dict[str, object],
 ) -> AsyncIterator[Home]:
     """Run a home with Home Assistant's Bluetooth, for tests marked virtual_time."""
+    replies[NEW_ADDRESS] = replies[SPEAKER]
     loop = hass.loop
     radio = Radio()
     home = Home(hass, config_entry, radio)

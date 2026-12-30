@@ -5,9 +5,11 @@ past the second. Most tests use a speaker that refuses its first short scan at 3
 Its first normal scan after that doesn't count, so it covers from the one that the update
 at 60.5 starts, and the retries follow once that has lasted 90 seconds and the pauses of
 30, 90, 180 and 300 seconds are over.
+
+The tests about normal scans that need Home Assistant's own timing are here too. The others
+are in test_bluetooth_retries.py.
 """
 
-import asyncio
 from datetime import timedelta
 from itertools import pairwise
 
@@ -28,6 +30,7 @@ from homeassistant.components import bluetooth
 from .bermuda_home import (
     BEDROOM,
     KITCHEN,
+    NEW_ADDRESS,
     QUICK,
     SHARING,
     WALL,
@@ -237,7 +240,7 @@ def start_coverage_over(home: Home, change: str) -> None:
         home.scanner.reset_clock()
     else:
         speaker = runtime(home.entry).account.data[SPEAKER_ID]
-        setattr(speaker, change, "10.0.0.99" if change == "ip_address" else "new token")
+        setattr(speaker, change, NEW_ADDRESS if change == "ip_address" else "new token")
 
 
 @pytest.mark.parametrize("change", CHANGES)
@@ -305,7 +308,7 @@ async def test_window_full_before_failed_scans(home: Home) -> None:
 
 
 async def test_window_full_at_last_read(home: Home) -> None:
-    """Forget earlier 404s at the read that fills the window, as no other may follow."""
+    """Forget earlier 404s if the last read fills the window, as no other may follow."""
     await start(home)
     await home.until(RETRIES[3] - 0.1)
     home.radio.delays[KITCHEN, 2] = QUICK
@@ -314,18 +317,17 @@ async def test_window_full_at_last_read(home: Home) -> None:
     home.radio.delays[KITCHEN, 2] = BluetoothScanError("refused")
     await home.until(840)
     home.radio.delays[KITCHEN, 2] = QUICK
-    await home.until(901)
+    await home.until(919)
     assert home.covers(KITCHEN) is False
-    while not home.covers(KITCHEN):
-        await asyncio.sleep(0.1)
-    # The next read is about 2 seconds away. The new address ends the short scans at once,
-    # without a normal scan by their loop.
-    now = home.hass.loop.time()
-    runtime(home.entry).account.data[SPEAKER_ID].ip_address = "10.0.0.99"
+    # The read at 919.08 fills a later one, and the next read is about 2 seconds away. The
+    # new address ends the short scans before that, without a normal scan by their loop.
+    await home.until(919.2)
+    assert home.covers(KITCHEN) is True
+    start_coverage_over(home, "ip_address")
     home.radio.delays[KITCHEN, 2] = REFUSED
     await home.until(2700)
     # The first refusal and four retries
-    assert len(short_starts(home, now)) == 5
+    assert len(short_starts(home, 919.2)) == 5
 
 
 @pytest.mark.parametrize(
@@ -730,8 +732,7 @@ async def test_late_404_to_retry_after_new_address_or_token(
     await start(home)
     await reply(home, 270.5, QUICK, (1.5, BluetoothScanUnsupported("404")))
     await home.until(271)
-    speaker = runtime(home.entry).account.data[SPEAKER_ID]
-    setattr(speaker, field, "10.0.0.99" if field == "ip_address" else "new token")
+    start_coverage_over(home, field)
     await reply(home, 330.5, 0.02)
     await home.until(335)
     # The request to the old address may still replace the scan that starts at 300.5
@@ -797,8 +798,10 @@ async def test_all_return_despite_retries(home: Home) -> None:
         # The start after the read at 180.5 is refused at 181.03, so the next updates come a
         # second later
         ([(180.5, [QUICK, (0.5, REFUSED[1])])], 181.1, 211.5),
+        # Refused at 180.56 already, within the last second of the window
+        ([(180.5, [QUICK, REFUSED])], 180.6, 240.5),
     ],
-    ids=["read", "read after an error", "start"],
+    ids=["read", "read after an error", "start", "start at once"],
 )
 async def test_normal_window_full_between_reads(
     home: Home, answers: list[tuple[float, list[Reply]]], after: float, again: float
