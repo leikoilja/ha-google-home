@@ -424,8 +424,9 @@ class SpeakerScan:
     def covered(self, now: float) -> bool:
         """Return whether the unbroken run has filled a whole window by now.
 
-        The window can end after the last scan was read, but at most by the gap that a run
-        may have.
+        The window can end up to a second after the last scan was read, as Home Assistant
+        times its updates in whole seconds. So three scans of 30 seconds in a row fill it,
+        and two never do.
         """
         if self.short is not None and not self.short.trying:
             return self.short.covered(now)
@@ -433,7 +434,7 @@ class SpeakerScan:
             self.run_start is not None
             and self.covered_until is not None
             and self.run_start + BLUETOOTH_PRESENCE_WINDOW
-            <= min(now, self.covered_until + BLUETOOTH_MAX_SCAN_GAP)
+            <= min(now, self.covered_until + 1)
         )
 
 
@@ -619,9 +620,6 @@ class BluetoothScanner:
         now = monotonic()
         self._expire_sources(now)
         self._update_speakers()
-        for source_id, source in self._speakers.items():
-            if source.covers(now):
-                self._forget_refusals(source_id, source, decided=True)
         required = [
             self._speakers.get(row.source_id or "") for row in self._leases.values()
         ]
@@ -878,7 +876,7 @@ class BluetoothScanner:
         account = self._account
         if self._history:
             self._history.promote_bindings()
-        # Before a change below makes coverage start over
+        # At every decision too, and before a change below makes coverage start over
         for source_id, source in self._speakers.items():
             self._forget_refusals(source_id, source)
         devices = {
@@ -944,19 +942,14 @@ class BluetoothScanner:
                     return
         await self._async_start_scan(device_id, speaker, device, owns_request)
 
-    def _forget_refusals(
-        self, device_id: str, speaker: SpeakerScan, *, decided: bool = False
-    ) -> None:
+    def _forget_refusals(self, device_id: str, speaker: SpeakerScan) -> None:
         """Count 404s from the start again if the speaker covered a whole window.
 
         Before anything changes what it covered, as the window may have filled up since the
-        last reply. A window that a decision took as full always counts. Only short scans
-        tell that the speaker supports those.
+        last reply. Only short scans tell that the speaker supports those.
         """
         short = speaker.short
-        if short is not None and short.refused:
-            return
-        if not decided and not speaker.covered(monotonic()):
+        if (short is not None and short.refused) or not speaker.covered(monotonic()):
             return
         self._refused.pop(device_id, None)
         if short is not None and not short.trying:
@@ -1213,8 +1206,6 @@ class BluetoothScanner:
                     device_id, speaker, device, short, owns_request
                 )
                 short.stopping |= short.trying
-            # Also if the scans have expired
-            self._forget_refusals(device_id, speaker)
             if owns_request():
                 if (retries := self._short_refused.get(device_id)) is not None:
                     retries.pause(monotonic())
@@ -1227,6 +1218,9 @@ class BluetoothScanner:
             self._normal_only[device_id] = "failed"
         finally:
             if speaker.short is short:
+                # Not if it was just left out, as its new 404 must stay counted
+                if self._speakers.get(device_id) is speaker:
+                    self._forget_refusals(device_id, speaker)
                 self._end_short_scans(device_id, speaker)
 
     async def _async_short_scan(
