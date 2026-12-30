@@ -223,7 +223,7 @@ To see what each speaker does:
 
 1. [Turn on debug logging](troubleshooting.md#collect-debug-logs).
 2. Reload the integration, so that the log starts with the first scans: **Settings** > **Devices & services** > **Google Home** > **⋮** > **Reload**.
-3. Wait a few minutes, then turn off debug logging. Your browser downloads the log file.
+3. Wait a few minutes, then turn off debug logging and download the log file.
 4. Look for these lines:
     - `Kitchen heard 12 Bluetooth devices`: the speaker scans. The count includes every device it heard, at any signal strength, not only yours.
     - `Kitchen doesn't support Bluetooth scans, not using it until reload`: the integration doesn't scan with it.
