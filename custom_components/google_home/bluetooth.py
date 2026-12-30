@@ -347,6 +347,8 @@ class ShortScans:
     # A retry that has no accepted scan yet. It gets only one, and the speaker's normal
     # scans still count as its coverage.
     trying: bool = False
+    # The speaker answered a request with 404
+    refused: bool = False
     # The loop ends after its open scan, and starts a normal scan for the next update
     stopping: bool = False
     task: asyncio.Task[None] | None = None
@@ -373,6 +375,15 @@ class ShortScans:
             self.began <= now - BLUETOOTH_PRESENCE_WINDOW
             and self.listened(now) >= BLUETOOTH_SHORT_LISTENING
         )
+
+    def covered(self, now: float) -> bool:
+        """Return whether the speaker covered the window since its last finished scan.
+
+        Also if it no longer does. The first full window can end between two scans, and
+        after that, only finished scans add to what it listened.
+        """
+        since = max(self.last_finished, self.began + BLUETOOTH_PRESENCE_WINDOW)
+        return since <= now and self.listened(since) >= BLUETOOTH_SHORT_LISTENING
 
 
 @dataclass
@@ -408,6 +419,21 @@ class SpeakerScan:
             and self.run_start <= now - BLUETOOTH_PRESENCE_WINDOW
             and self.covered_until
             >= now - BLUETOOTH_SCAN_INTERVAL - BLUETOOTH_MAX_SCAN_GAP
+        )
+
+    def covered(self, now: float) -> bool:
+        """Return whether the unbroken run has filled a whole window by now.
+
+        The window can end after the last scan was read, but at most by the gap that a run
+        may have.
+        """
+        if self.short is not None and not self.short.trying:
+            return self.short.covered(now)
+        return (
+            self.run_start is not None
+            and self.covered_until is not None
+            and self.run_start + BLUETOOTH_PRESENCE_WINDOW
+            <= min(now, self.covered_until + BLUETOOTH_MAX_SCAN_GAP)
         )
 
 
@@ -892,6 +918,7 @@ class BluetoothScanner:
         # Its loop still runs, or hands over by starting the scan for the next update
         if speaker.short is not None or not owns_request():
             return
+        self._forget_refusals(device_id, speaker)
         start, speaker.pending_start = speaker.pending_start, None
         if start is None:
             # Nothing to read: the first update, or starting the scan failed
@@ -905,11 +932,22 @@ class BluetoothScanner:
             if accepted:
                 if not speaker.pending_counts:
                     speaker.run_start = None
-                if speaker.covers(monotonic()):
-                    self._refused.pop(device_id, None)
+                self._forget_refusals(device_id, speaker)
                 if self._start_short_scans(device_id, speaker, device):
                     return
         await self._async_start_scan(device_id, speaker, device, owns_request)
+
+    def _forget_refusals(self, device_id: str, speaker: SpeakerScan) -> None:
+        """Count 404s from the start again if the speaker covered a whole window.
+
+        Before a reply changes what it covered, as the window may have filled up since the
+        last one. Only short scans tell that the speaker supports those.
+        """
+        if not speaker.covered(monotonic()):
+            return
+        self._refused.pop(device_id, None)
+        if speaker.short is not None and not speaker.short.trying:
+            self._short_refused.pop(device_id, None)
 
     def _request_owner(
         self, device_id: str, speaker: SpeakerScan, device: GoogleHomeDevice
@@ -1162,6 +1200,9 @@ class BluetoothScanner:
                 )
                 short.stopping |= short.trying
             if owns_request():
+                self._forget_refusals(device_id, speaker)
+                if short.refused:
+                    self._short_refused.setdefault(device_id, Retries())
                 if (retries := self._short_refused.get(device_id)) is not None:
                     retries.pause(monotonic())
                 await self._async_start_scan(device_id, speaker, device, owns_request)
@@ -1211,7 +1252,7 @@ class BluetoothScanner:
         except BluetoothScanUnsupported:
             if owns_request():
                 # The normal scan that follows tells whether it supports scans at all
-                self._short_refused.setdefault(device_id, Retries())
+                short.refused = True
                 if short.trying:
                     # It refused to start one, so nothing can replace the normal scan
                     speaker.short_unanswered = False
@@ -1240,6 +1281,7 @@ class BluetoothScanner:
         read = monotonic()
         if self._too_old(speaker, start, read):
             return
+        self._forget_refusals(device_id, speaker)
         if short.trying:
             short.trying, speaker.run_start = False, None
         if short.first_start is None:
@@ -1254,9 +1296,8 @@ class BluetoothScanner:
             short.scans.popleft()
         short.scans.append(listening)
         speaker.covered_until = listening + BLUETOOTH_SHORT_SCAN
-        if short.covers(read):
-            self._refused.pop(device_id, None)
-            self._short_refused.pop(device_id, None)
+        # Also now, as the loop may end without another reply
+        self._forget_refusals(device_id, speaker)
         assert self._sharing is not None
         self._sharing.publish(
             device_id,
@@ -1277,6 +1318,9 @@ class BluetoothScanner:
         """Stop scanning with a speaker that answered 404, until its next retry if any."""
         if not self.current() or self._speakers.get(device_id) is not speaker:
             return
+        # Not the count of short scans: the 404 to one may have led to this request
+        if speaker.covered(monotonic()):
+            self._refused.pop(device_id, None)
         if (retries := self._refused.get(device_id)) is None:
             retries = self._refused[device_id] = Retries()
         else:
@@ -1284,7 +1328,8 @@ class BluetoothScanner:
         retries.pause(monotonic())
         if retries.used < len(BLUETOOTH_RETRY_PAUSES):
             _LOGGER.debug(
-                "%s answered a Bluetooth scan with 404, asking it again in %d seconds",
+                "%s answered a Bluetooth scan with 404, asking it again at the first "
+                "check after %d seconds",
                 speaker.name,
                 BLUETOOTH_RETRY_PAUSES[retries.used],
             )

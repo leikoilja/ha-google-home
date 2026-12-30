@@ -352,12 +352,12 @@ async def test_unload_cancels_held_read_through_real_requests(
     replies: Replies,
     aioclient_mock: AiohttpClientMocker,
 ) -> None:
-    """A 404 stops a speaker's scans, and unloading cancels a held read without effect.
+    """A 404 pauses a speaker's scans, and unloading cancels a held read without effect.
 
     The requests go through the real wrappers and Home Assistant's session. The
-    kitchen answers its first scan with 404, so it isn't asked again. The bedroom's
-    results hear the phone at the next update. At the update after, the entry
-    unloads while the bedroom's 200 has come but its body hasn't. That update is
+    kitchen answers its first scan with 404, so it isn't asked again for 30 seconds.
+    The bedroom's results hear the phone at the next update. At the update after, the
+    entry unloads while the bedroom's 200 has come but its body hasn't. That update is
     cancelled and the answer released; history stays as it was and no scan starts.
     """
     replies[SPEAKER][SCAN] = HTTPStatus.NOT_FOUND

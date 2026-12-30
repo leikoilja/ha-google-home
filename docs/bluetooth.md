@@ -140,9 +140,10 @@ What a speaker hears between two decisions counts from the start of its first sc
 
 Speakers return to normal scans on their own when sharing doesn't work well:
 
-- A speaker that always takes longer than 2 seconds to answer, or answers every short scan with an error, returns to normal scans within about 2 minutes, until you reload the integration. It still counts for `home` and `not_home`, but Bermuda doesn't see it.
-- If a speaker's short scans worked at first, but then none does for 90 seconds, it returns to normal scans. It shares again once it answers a normal scan.
-- If a speaker answers a short scan with HTTP 404 (not found), it returns to normal scans at once, and [tries a short scan again](#after-http-404-to-a-short-scan) up to four times. In testing on a real installation, a speaker did this while it was starting up. After any other error, it keeps trying short scans, unless none works for 90 seconds.
+- A speaker that always takes longer than 2 seconds to answer, or answers every short scan with an error other than HTTP 404, returns to normal scans within about 2 minutes, until you reload the integration. It still counts for `home` and `not_home`, but Bermuda doesn't see it.
+- If a speaker's short scans worked at first, but then none does for 90 seconds, it returns to normal scans. It shares again once it answers a normal scan, or later if it's still [recovering from HTTP 404](#after-http-404-to-a-short-scan).
+- If a speaker answers a short scan with HTTP 404 (not found), it returns to normal scans at once, and [tries a short scan again](#after-http-404-to-a-short-scan) up to four times. In testing on a real installation, a speaker did this while it was starting up.
+- After any other error, a speaker keeps running short scans, unless none works for 90 seconds. When it tries again after HTTP 404, though, the first scan must work.
 - If your speakers can't confirm `not_home` for 6 minutes, they all return to normal scans until you reload the integration, and the log says so. Once a speaker hasn't answered at all for 90 seconds, that time isn't counted, so one outage of a speaker or your network normally doesn't make them return. But while any speaker is still [active](#how-the-tracker-works), they always do after about 10 minutes in a row, for example when several speakers stop answering short scans one after another. In simulations, five speakers that lost 5% of the requests always returned.
 
 While your speakers can't newly confirm `not_home`, a tracker keeps showing what was last confirmed, `home` or `not_home`, for up to 5 minutes from that confirmation, and then shows `unavailable`. One that was never confirmed stays `unknown`. If a speaker hears the device, its tracker still shows `home`.
@@ -155,7 +156,12 @@ If a tracker matters to you, for example because it turns off the heating, watch
 
 #### After HTTP 404 to a short scan
 
-A speaker tries a short scan again when its normal scans have run without a break for 90 seconds and a pause is over: 30 seconds after the first 404, then 90, 180 and 300 seconds after each try that didn't last. If its normal scans work, the first try comes about 2 minutes after the 404. If the short scan works, the speaker shares again. A speaker that refuses every time tries for the last time after about 13 minutes, and then keeps its normal scans until you reload the integration. Once it has shared well enough to confirm `not_home`, its next 404 counts as the first one again.
+A speaker tries a short scan again when its normal scans have run without a break for 90 seconds and a pause is over: 30 seconds after the first 404, then 90, 180 and 300 seconds after each try that didn't last. If its normal scans work, the first try comes about 2 minutes after the 404. A speaker that refuses every time tries for the last time after about 13 minutes, and then keeps its normal scans until you reload the integration.
+
+Each try starts with a single short scan:
+
+- **If it works**, the speaker shares again, and later errors other than HTTP 404 are handled as usual. Once it has shared for 90 seconds, and listened for at least 75 of them, it has recovered: its next 404 counts as the first one again. If it returns to normal scans before that, for any reason, this try is used up too.
+- **If it fails**, with HTTP 404, another error, no answer or an answer after more than 2 seconds, the speaker returns to normal scans, and the try is used up.
 
 A try alone never counts as hearing a device, but `not_home` can come later if you leave around the same time. These are examples from simulations in which the speakers answered everything else quickly, not limits:
 
@@ -241,7 +247,7 @@ To see what each speaker does:
 3. Wait a few minutes, then turn off debug logging. Your browser downloads the log file.
 4. Look for these lines:
     - `Kitchen heard 12 Bluetooth devices`: the speaker scans. The count includes every device it heard, at any signal strength, not only yours.
-    - `Kitchen answered a Bluetooth scan with 404, asking it again in 30 seconds`: the integration doesn't scan with it for now, [in case it's starting up](#tracker-is-unavailable).
+    - `Kitchen answered a Bluetooth scan with 404, asking it again at the first check after 30 seconds`: the integration doesn't scan with it for now, [in case it's starting up](#tracker-is-unavailable).
     - `Kitchen doesn't support Bluetooth scans, not using it until reload`: it still answered with 404 each time, so the integration doesn't scan with it.
     - `Failed to start Bluetooth scan` or `Failed to read Bluetooth scan`, followed by the speaker's name and the reason: the speaker didn't answer, or answered with an error. If this keeps happening, see [Tracker is unavailable](#tracker-is-unavailable).
     - `Discarded Bluetooth scan of Kitchen read 50 seconds after it started`: the results came too late to use, which counts as a missed scan.

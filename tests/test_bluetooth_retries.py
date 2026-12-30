@@ -74,8 +74,11 @@ def test_starts_refused() -> None:
     speakers.unsupported.add("kitchen")
     scanner = make_scanner(speakers)
 
-    assert requests(scanner, speakers, range(0, 3600, 30)) == [0, 30, 120, 300, 600]
-    assert states(scanner, speakers, range(3600, 3900, 30)) == [UNKNOWN] * 10
+    for now in range(0, 3600, 30):
+        speakers.asked.clear()
+        assert update(scanner, speakers, now) == UNKNOWN
+        assert bool(speakers.asked) is (now in {0, 30, 120, 300, 600})
+        assert len(speakers.asked) <= 1
 
 
 def test_reads_refused() -> None:
