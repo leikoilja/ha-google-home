@@ -347,7 +347,7 @@ class ShortScans:
     # A retry that has no accepted scan yet. It gets only one, and the speaker's normal
     # scans still count as its coverage.
     trying: bool = False
-    # The speaker answered a request with 404
+    # The speaker answered a request with 404. What it covered before doesn't clear that.
     refused: bool = False
     # The loop ends after its open scan, and starts a normal scan for the next update
     stopping: bool = False
@@ -511,6 +511,7 @@ class BluetoothScanner:
         assert self._history is not None
         self._generation = self._history.generation
         for device_id, speaker in self._speakers.items():
+            self._forget_refusals(device_id, speaker)
             self._end_short_scans(device_id, speaker)
             speaker.run_start = speaker.covered_until = speaker.pending_start = None
         self._short_accepted = False
@@ -596,6 +597,7 @@ class BluetoothScanner:
                 del self._leases[key]
                 if row.source_id in self._speakers:
                     speaker = self._speakers[row.source_id]
+                    self._forget_refusals(row.source_id, speaker)
                     speaker.run_start = speaker.covered_until = None
                 expired = True
         if expired and self._history:
@@ -617,6 +619,9 @@ class BluetoothScanner:
         now = monotonic()
         self._expire_sources(now)
         self._update_speakers()
+        for source_id, source in self._speakers.items():
+            if source.covers(now):
+                self._forget_refusals(source_id, source, decided=True)
         required = [
             self._speakers.get(row.source_id or "") for row in self._leases.values()
         ]
@@ -873,6 +878,9 @@ class BluetoothScanner:
         account = self._account
         if self._history:
             self._history.promote_bindings()
+        # Before a change below makes coverage start over
+        for source_id, source in self._speakers.items():
+            self._forget_refusals(source_id, source)
         devices = {
             device_id: device
             for device_id, device in (account.data or {}).items()
@@ -918,7 +926,6 @@ class BluetoothScanner:
         # Its loop still runs, or hands over by starting the scan for the next update
         if speaker.short is not None or not owns_request():
             return
-        self._forget_refusals(device_id, speaker)
         start, speaker.pending_start = speaker.pending_start, None
         if start is None:
             # Nothing to read: the first update, or starting the scan failed
@@ -937,16 +944,22 @@ class BluetoothScanner:
                     return
         await self._async_start_scan(device_id, speaker, device, owns_request)
 
-    def _forget_refusals(self, device_id: str, speaker: SpeakerScan) -> None:
+    def _forget_refusals(
+        self, device_id: str, speaker: SpeakerScan, *, decided: bool = False
+    ) -> None:
         """Count 404s from the start again if the speaker covered a whole window.
 
-        Before a reply changes what it covered, as the window may have filled up since the
-        last one. Only short scans tell that the speaker supports those.
+        Before anything changes what it covered, as the window may have filled up since the
+        last reply. A window that a decision took as full always counts. Only short scans
+        tell that the speaker supports those.
         """
-        if not speaker.covered(monotonic()):
+        short = speaker.short
+        if short is not None and short.refused:
+            return
+        if not decided and not speaker.covered(monotonic()):
             return
         self._refused.pop(device_id, None)
-        if speaker.short is not None and not speaker.short.trying:
+        if short is not None and not short.trying:
             self._short_refused.pop(device_id, None)
 
     def _request_owner(
@@ -1028,6 +1041,7 @@ class BluetoothScanner:
             if not owns_request():
                 return None
             _LOGGER.debug("Failed to read Bluetooth scan: %s", err)
+            self._forget_refusals(device_id, speaker)
             speaker.run_start = None
             return False
         if not owns_request():
@@ -1199,10 +1213,9 @@ class BluetoothScanner:
                     device_id, speaker, device, short, owns_request
                 )
                 short.stopping |= short.trying
+            # Also if the scans have expired
+            self._forget_refusals(device_id, speaker)
             if owns_request():
-                self._forget_refusals(device_id, speaker)
-                if short.refused:
-                    self._short_refused.setdefault(device_id, Retries())
                 if (retries := self._short_refused.get(device_id)) is not None:
                     retries.pause(monotonic())
                 await self._async_start_scan(device_id, speaker, device, owns_request)
@@ -1251,6 +1264,8 @@ class BluetoothScanner:
             )
         except BluetoothScanUnsupported:
             if owns_request():
+                self._forget_refusals(device_id, speaker)
+                self._short_refused.setdefault(device_id, Retries())
                 # The normal scan that follows tells whether it supports scans at all
                 short.refused = True
                 if short.trying:
@@ -1296,8 +1311,6 @@ class BluetoothScanner:
             short.scans.popleft()
         short.scans.append(listening)
         speaker.covered_until = listening + BLUETOOTH_SHORT_SCAN
-        # Also now, as the loop may end without another reply
-        self._forget_refusals(device_id, speaker)
         assert self._sharing is not None
         self._sharing.publish(
             device_id,
@@ -1318,9 +1331,7 @@ class BluetoothScanner:
         """Stop scanning with a speaker that answered 404, until its next retry if any."""
         if not self.current() or self._speakers.get(device_id) is not speaker:
             return
-        # Not the count of short scans: the 404 to one may have led to this request
-        if speaker.covered(monotonic()):
-            self._refused.pop(device_id, None)
+        self._forget_refusals(device_id, speaker)
         if (retries := self._refused.get(device_id)) is None:
             retries = self._refused[device_id] = Retries()
         else:
