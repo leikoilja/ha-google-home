@@ -828,7 +828,7 @@ async def test_old_404_cannot_remove_current_requirements(
         assert [
             (row.last_success, row.deadline) for row in history.sources.values()
         ] == observed
-        assert "a" not in scanner._unsupported
+        assert "a" not in scanner._refused
 
 
 @pytest.mark.parametrize("field", ["ip_address", "auth_token"])

@@ -235,12 +235,19 @@ BLUETOOTH_UNMATCHED_SOURCE_TIMEOUT: Final = 90
 # for the speakers that heard the device in at least this many scans
 BLUETOOTH_RSSI_WINDOW: Final = 300
 BLUETOOTH_RSSI_MIN_SCANS: Final = 2
+# A speaker that starts up can answer a scan request with HTTP 404, as one that doesn't
+# support scans always does. Ask it again after the first pause, after the next one if it
+# still does, and so on, then not until reload. Normal and short scans count separately.
+BLUETOOTH_RETRY_PAUSES: Final = (30, 90, 180, 300)
 
 # Short scans, which speakers run back to back while they share with Bermuda, as it
 # needs sightings a few seconds old. In seconds.
 BLUETOOTH_SHORT_SCAN: Final = 2
 # Also how long after a request that failed the next scan starts, at the earliest
 BLUETOOTH_SHORT_TIMEOUT: Final = 2
+# The longest that a retry of short scans puts off the next normal scan: a start and a
+# read that each take the timeout, and the scan. It must fit in BLUETOOTH_MAX_SCAN_GAP.
+BLUETOOTH_SHORT_RETRY: Final = BLUETOOTH_SHORT_SCAN + 2 * BLUETOOTH_SHORT_TIMEOUT
 # A speaker covers the presence window with this much finished listening in it. That
 # leaves no gap longer than BLUETOOTH_MAX_SCAN_GAP, as normal scans need too.
 BLUETOOTH_SHORT_LISTENING: Final = 75

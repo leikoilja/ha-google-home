@@ -93,6 +93,7 @@ class Speakers:
         self.failing_read: set[str] = set()
         self.failing_start: set[str] = set()
         self.unsupported: set[str] = set()
+        self.unsupported_read: set[str] = set()
         self.reads: list[str] = []
         self.starts: list[str] = []
         # Every request, including those that fail
@@ -105,6 +106,8 @@ class Speakers:
         self._raise_if_failing(device)
         if device.device_id in self.failing_read:
             raise BluetoothScanError("timeout")
+        if device.device_id in self.unsupported_read:
+            raise BluetoothScanUnsupported("404")
         self.reads.append(device.device_id)
         return self.results.get(device.device_id, [])
 
@@ -528,17 +531,6 @@ def test_no_speakers_never_shows_away() -> None:
 
     assert states(scanner, speakers, range(0, 300, 30)) == [UNKNOWN] * 10
     assert not speakers.starts
-
-
-def test_unsupported_speakers_never_show_away() -> None:
-    """Keep unknown when every speaker returns 404, and stop asking them."""
-    speakers = Speakers("Kitchen")
-    speakers.unsupported.add("kitchen")
-    scanner = make_scanner(speakers)
-
-    assert states(scanner, speakers, range(0, 300, 30)) == [UNKNOWN] * 10
-    # Only the first scan was asked for
-    assert speakers.asked == ["kitchen"]
 
 
 def test_unsupported_speaker_left_out() -> None:

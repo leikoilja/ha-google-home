@@ -30,11 +30,13 @@ from homeassistant.helpers import entity_registry as er
 from .bermuda_home import (
     BEDROOM,
     KITCHEN,
+    NEW_ADDRESS,
     QUICK,
     SHARING,
     TRACKER,
     WALL,
     Home,
+    Reply,
     fixture_home,  # noqa: F401
     tag,
 )
@@ -507,12 +509,14 @@ async def test_unload_of_bermuda_hands_over(home: Home) -> None:
     assert home.status(KITCHEN)["sharing"] is True
 
 
-async def test_missing_endpoint_in_short_scan(home: Home) -> None:
-    """Stop sharing at once after a 404, and let a normal scan tell if it's supported."""
+@pytest.mark.parametrize("before", [[], [QUICK]], ids=["start", "read"])
+async def test_missing_endpoint_in_short_scan(home: Home, before: list[Reply]) -> None:
+    """Stop sharing at once after a 404, and share again after normal scans that cover."""
     await home.add_bermuda()
     await home.start()
-    await home.until(40)
-    home.radio.script[KITCHEN] = [BluetoothScanUnsupported("404")]
+    # The short scan that starts at 38.77 is read at 40.8, and the next starts at 40.83
+    await home.until(40.81 if not before else 38.76)
+    home.radio.script[KITCHEN] = [*before, BluetoothScanUnsupported("404")]
     # The normal scan's request is still under way then
     home.radio.delays[KITCHEN, 30] = 3.5
     await home.until(43)
@@ -520,13 +524,13 @@ async def test_missing_endpoint_in_short_scan(home: Home) -> None:
     assert home.status(KITCHEN)["not_sharing_because"] == "short_scans_not_supported"
     assert home.radio.sent(KITCHEN)[-1][1] == 30
     del home.radio.delays[KITCHEN, 30]
-    await home.until(200)
+    # It needs 90 seconds of normal scans first
+    await home.until(120)
     assert home.scanner.diagnostics()[KITCHEN]["unsupported"] is False
     assert home.status(KITCHEN)["short_scans"] is False
-    # Now a normal scan's request gets a 404 too
-    home.radio.script[KITCHEN] = [BluetoothScanUnsupported("404")]
-    await home.until(230)
-    assert home.scanner.diagnostics()[KITCHEN]["unsupported"] is True
+    await home.until(200)
+    assert home.status(KITCHEN)["sharing"] is True
+    assert home.shown(KITCHEN) is not None
 
 
 async def test_error_in_short_scans(
@@ -557,7 +561,7 @@ async def test_late_reply_after_new_address_or_token(home: Home, field: str) -> 
     before = leases(home)
     await home.until(43)
     speaker = runtime(home.entry).account.data[SPEAKER_ID]
-    setattr(speaker, field, "10.0.0.99" if field == "ip_address" else "new token")
+    setattr(speaker, field, NEW_ADDRESS if field == "ip_address" else "new token")
     await home.until(60)
     assert leases(home) == before
     assert home.scanner.tracked[0].last_sighted is None
@@ -670,7 +674,7 @@ async def test_refused_requests_are_spaced(home: Home) -> None:
 async def test_time_without_bermuda_does_not_end_sharing(home: Home) -> None:
     """Share once Bermuda loads, though normal scans couldn't confirm away for long."""
     # The first start, then every other update fails to read its scan
-    replies: list[float | Exception] = [BluetoothScanError("lost"), QUICK, QUICK, QUICK]
+    replies: list[Reply] = [BluetoothScanError("lost"), QUICK, QUICK, QUICK]
     home.radio.script[KITCHEN] = [QUICK, *replies * 11]
     await home.start()
     # Longer than both limits, 6 and 10 minutes
