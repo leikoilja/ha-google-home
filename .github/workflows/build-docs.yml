@@ -78,7 +78,7 @@ jobs:
         id: compare
         if: steps.base.outcome == 'success'
         continue-on-error: true
-        uses: KapJI/docs-preview/compare@41138af4437fbde3504fdd68baac2ff0b689ce72 # v0.1.0
+        uses: KapJI/docs-preview/compare@a9b04471e0b0d27a75e456e52355be959e4307a7 # v0.1.1
         with:
           old: site
           new: ${{ runner.temp }}/marked

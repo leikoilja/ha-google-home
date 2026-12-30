@@ -233,7 +233,7 @@ A docs change merged to `master` therefore reaches ha-google-home.pages.dev with
 
 The preview marks what the pull request changes in the main content of each page. Added text is green and removed text is red. A dashed outline marks a changed link address or changed formatting.
 
-To list the changed and new pages, select the number of pages in the header, such as **3 pages**. On a wide screen, the arrows next to it go to the previous and next change on the page. To see the pages as they'll be published, turn off the **Changes** switch.
+To list the changed and new pages, select the number of pages in the header, such as **3 pages**. To see the pages as they'll be published, turn off the switch to its left. On a wide screen, the switch is labeled **Changes**, and the arrows to its left go to the previous and next change on the page.
 
 Some changes have no marks:
 
