@@ -225,9 +225,23 @@ uv run --only-group docs zensical build --clean --strict
 
 - [ha-google-home.pages.dev](https://ha-google-home.pages.dev/) shows the docs of the latest stable release. They're built from the release's tag when it's published, so if you have an older version installed, they may describe features it doesn't have.
 - [next.ha-google-home.pages.dev](https://next.ha-google-home.pages.dev/) shows the docs on `master`, including changes that aren't released yet. It's updated after each change to the docs on `master`. A banner on every page says the version is unreleased, and search engines are asked not to index the site.
-- A pull request that changes the rendered docs gets a preview, built like next.ha-google-home.pages.dev. A comment on the pull request links to it.
+- A pull request that changes the rendered docs gets a preview, built like next.ha-google-home.pages.dev. A comment on the pull request links to it; see [Review a docs preview](#review-a-docs-preview).
 
 A docs change merged to `master` therefore reaches ha-google-home.pages.dev with the next release. Maintainers can publish a fix to the released docs sooner; see [Fix the released docs without a release](#fix-the-released-docs-without-a-release).
+
+### Review a docs preview
+
+The preview marks what the pull request changes in the main content of each page. Added text is green and removed text is red. A dashed outline marks a changed link address or changed formatting.
+
+To list the changed and new pages, select the number of pages in the header, such as **3 pages**. To see the pages as they'll be published, turn off the switch to its left. On a wide screen, the switch is labeled **Changes**, and the arrows to its left go to the previous and next change on the page.
+
+Some changes have no marks:
+
+- A new page is in the list, but its text isn't colored.
+- A removed page isn't in the list.
+- Changes to the menu or styles, and images replaced under the same file name, aren't marked or listed.
+
+If the header doesn't show a number of pages, either there are no changes that would be listed, or the preview couldn't be compared with `master`. If it couldn't be compared, the **Build site** check still passes and you get the preview without marks. To find out which, open **Details** next to the check, then select **Summary**: a warning there says that the preview does not mark the changes.
 
 ### Open a pull request
 
