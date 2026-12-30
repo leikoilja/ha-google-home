@@ -49,6 +49,9 @@ pytestmark = [
 OTHER_IRK = bytes(range(16, 32))
 # Starts with the same six digits as IRK, so Private BLE Device names it the same
 SIMILAR_IRK = IRK[:3] + bytes(13)
+# As macOS shows it, in reverse byte order, and in the other order
+REVERSED = base64.b64encode(IRK[::-1]).decode()
+BASE64 = base64.b64encode(IRK).decode()
 NAME = "Private BLE Device 000102"
 OTHER_NAME = "Private BLE Device 101112"
 TRACKER = "device_tracker.alex_s_phone"
@@ -84,10 +87,15 @@ async def add_phone(
     await hass.async_block_till_done()
     entry: ConfigEntry[None] = result["result"]
     if name is not None:
-        registry = dr.async_get(hass)
-        (device,) = dr.async_entries_for_config_entry(registry, entry.entry_id)
-        registry.async_update_device(device.id, name_by_user=name)
+        rename(home, entry, name)
     return entry
+
+
+def rename(home: Home, phone: ConfigEntry[None], name: str) -> None:
+    """Rename the device of a phone in Private BLE Device."""
+    registry = dr.async_get(home.hass)
+    (device,) = dr.async_entries_for_config_entry(registry, phone.entry_id)
+    registry.async_update_device(device.id, name_by_user=name)
 
 
 def disable_device(home: Home) -> None:
@@ -293,7 +301,16 @@ async def test_refuses_a_key_that_may_be_wrong(
 
 
 @pytest.mark.parametrize(
-    "change", ["deleted", "disabled", "device disabled", "replaced", "tracked"]
+    "change",
+    [
+        "deleted",
+        "disabled",
+        "device disabled",
+        "replaced",
+        "renamed",
+        "key changed",
+        "tracked",
+    ],
 )
 async def test_phone_changes_while_the_form_is_open(home: Home, change: str) -> None:
     """Refuse the phone, and go on with one that can still be chosen."""
@@ -313,6 +330,15 @@ async def test_phone_changes_while_the_form_is_open(home: Home, change: str) -> 
         again = await add_phone(home)
         assert again.entry_id != phone.entry_id
         expected.insert(0, (again.entry_id, NAME))
+    if change == "renamed":
+        rename(home, phone, "Sam")
+        expected.append((phone.entry_id, "Sam"))
+    if change == "key changed":
+        # Both places at once, as if the entry were now for another phone
+        entries.async_update_entry(
+            phone, data={"irk": SIMILAR_IRK.hex()}, unique_id=SIMILAR_IRK.hex()
+        )
+        expected.insert(0, (phone.entry_id, NAME))
     if change == "tracked":
         entries.async_add_subentry(home.entry, subentry({"irk": IRK.hex()}))
     before = saved(home)
@@ -326,8 +352,38 @@ async def test_phone_changes_while_the_form_is_open(home: Home, change: str) -> 
     assert saved(home) == before
     assert offered(form) == expected
     assert fields(form)["private_ble_device"] == (False, None)
+    # Submitting the form as it is now doesn't add the changed phone either
+    form = await submit(home, form)
+    assert form["errors"] == {"base": "phone-or-irk-or-mac"}
+    assert saved(home) == before
     await submit(home, form, private_ble_device=other.entry_id)
     assert saved(home) == [*before, ("Alex's phone", {"irk": OTHER_IRK.hex()}, None)]
+
+
+async def test_name_that_no_longer_tells_the_phone_apart(home: Home) -> None:
+    """Refuse the phone once another one looks the same, also by its default name."""
+    phone = await add_phone(home, IRK, "Alex")
+    other = await add_phone(home, SIMILAR_IRK, "Sam")
+    form = await open_form(home)
+    assert offered(form) == [(phone.entry_id, "Alex"), (other.entry_id, "Sam")]
+    rename(home, other, "Alex")
+
+    form = await submit(home, form, private_ble_device=phone.entry_id)
+
+    assert form["errors"] == {"base": "phone-not-copied"}
+    assert not offered(form)
+    assert not saved(home)
+
+
+async def test_missing_name_drops_a_phone_that_changed(home: Home) -> None:
+    """Don't keep a phone selected that isn't the one the user chose."""
+    phone = await add_phone(home, IRK, "Alex")
+    form = await open_form(home)
+    rename(home, phone, "Sam")
+    form = await submit(home, form, name=" ", private_ble_device=phone.entry_id)
+    assert form["errors"] == {"name": "name-empty"}
+    assert offered(form) == [(phone.entry_id, "Sam")]
+    assert fields(form)["private_ble_device"] == (False, None)
 
 
 async def test_refuses_an_entry_of_another_integration(home: Home) -> None:
@@ -358,8 +414,17 @@ async def test_refuses_an_entry_of_another_integration(home: Home) -> None:
             {IRK: "Alex", OTHER_IRK: "Alex", SIMILAR_IRK: f"Alex ({NAME})"},
             [f"Alex ({OTHER_NAME})"],
         ),
-        # The name would send the key to the browser
+        # The name would send a key to the browser, its own or another one
         ({IRK: f"Alex {IRK.hex().upper()}", OTHER_IRK: "Sam"}, ["Sam"]),
+        ({IRK: f"Alex {OTHER_IRK.hex()}", OTHER_IRK: "Sam"}, ["Sam"]),
+        ({IRK: f"Alex 0x{IRK.hex()}", OTHER_IRK: "Sam"}, ["Sam"]),
+        ({IRK: f"{IRK.hex(':')} Alex", OTHER_IRK: "Sam"}, ["Sam"]),
+        ({IRK: f"Alex_{IRK.hex(' ', 4)}_", OTHER_IRK: "Sam"}, ["Sam"]),
+        ({IRK: f"Alex {BASE64}", OTHER_IRK: f"Sam({REVERSED})"}, []),
+        # These have no whole key
+        ({IRK: "Alex AA:BB:CC:DD:EE:FF"}, ["Alex AA:BB:CC:DD:EE:FF"]),
+        ({IRK: IRK.hex()[:31]}, [IRK.hex()[:31]]),
+        ({IRK: "Alexandrasoldtelephone =="}, ["Alexandrasoldtelephone =="]),
     ],
 )
 async def test_names(
@@ -472,6 +537,8 @@ async def test_no_key_for_the_browser_or_in_logs_and_diagnostics(
     """Send only the phone's entry ID and name through Home Assistant's own API."""
     caplog.set_level(logging.DEBUG)
     phone = await add_phone(home)
+    # Its name has a key that the form could give away
+    named = await add_phone(home, OTHER_IRK, f"Sam {REVERSED} {OTHER_IRK.hex(':')}")
     await home.start(TRACKING)
     assert await async_setup_component(home.hass, "config", {})
     client = await hass_client()
@@ -490,6 +557,7 @@ async def test_no_key_for_the_browser_or_in_logs_and_diagnostics(
     refused = await post(flow, {**chosen, "irk_or_mac": "AA:BB:CC:DD:EE:FF"})
     assert refused["errors"] == {"base": "phone-or-irk-or-mac"}
     assert phone.entry_id in replies[-1]
+    assert named.entry_id not in replies[-1]
     assert NAME in replies[-1]
     created = await post(flow, chosen)
     assert created["type"] == "create_entry"
@@ -510,9 +578,5 @@ async def test_no_key_for_the_browser_or_in_logs_and_diagnostics(
     ]
     assert ours
     for text in (*replies, *ours, json.dumps(diagnostics)):
-        for key in (
-            IRK.hex(),
-            base64.b64encode(IRK).decode(),
-            base64.b64encode(IRK[::-1]).decode(),
-        ):
+        for key in (IRK.hex(), BASE64, REVERSED, OTHER_IRK.hex(), OTHER_IRK.hex(":")):
             assert key.lower() not in text.lower()

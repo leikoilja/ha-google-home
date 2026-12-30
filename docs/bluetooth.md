@@ -25,7 +25,7 @@ Give the device a name, such as _Alex's phone_, and under **IRK or MAC address**
 
 If the phone is already in Home Assistant's [Private BLE Device](https://www.home-assistant.io/integrations/private_ble_device/) integration, you can select it under **Phone from Private BLE Device** instead of entering its IRK. Ask the phone's owner first. The IRK is copied once, so Google Home goes on tracking the phone even if you disable or delete it in Private BLE Device. To stop, delete it from Google Home too.
 
-The form shows this choice only while Private BLE Device has a phone to select. It leaves out phones that are disabled there and phones that you already track here. If several phones have the same name, it adds the name that Private BLE Device gave them at first, which contains the first six digits of the IRK. If a phone is missing because its name still isn't unique, rename its device in Private BLE Device, or enter its IRK. You don't need Private BLE Device to track a phone by IRK.
+The form shows this choice only while Private BLE Device has a phone to select. It leaves out phones that are disabled there and phones that you already track here. If several phones have the same name, it adds the name that Private BLE Device gave them at first, which contains the first six digits of the IRK. If a phone is missing because its name still isn't unique, or contains an IRK, rename its device in Private BLE Device, or enter its IRK. You don't need Private BLE Device to track a phone by IRK.
 
 The tracker is named after the device, such as `device_tracker.alex_s_phone`. Home Assistant lists it under **Diagnostic** on the device's page, as it does for its own Bluetooth trackers.
 
