@@ -55,6 +55,8 @@ REVERSED = base64.b64encode(IRK[::-1]).decode()
 BASE64 = base64.b64encode(IRK).decode()
 # Private BLE Device takes this too
 GROUPED = f"{REVERSED[:12]} {REVERSED[12:]}"
+# Mostly the two characters of base64 that aren't letters or digits
+SYMBOLS = base64.b64encode(bytes.fromhex("fbff" * 8)).decode()
 NAME = "Private BLE Device 000102"
 OTHER_NAME = "Private BLE Device 101112"
 TRACKER = "device_tracker.alex_s_phone"
@@ -431,6 +433,7 @@ async def test_refuses_an_entry_of_another_integration(home: Home) -> None:
         ({IRK: f"Alex {BASE64}", OTHER_IRK: f"Sam({REVERSED})"}, []),
         ({IRK: f"Alex {GROUPED}", OTHER_IRK: "Sam"}, ["Sam"]),
         ({IRK: "-".join(re.findall("..?", REVERSED)), OTHER_IRK: "Sam"}, ["Sam"]),
+        ({IRK: SYMBOLS, OTHER_IRK: "Sam"}, ["Sam"]),
         # These have no whole key
         ({IRK: "Alex AA:BB:CC:DD:EE:FF"}, ["Alex AA:BB:CC:DD:EE:FF"]),
         ({IRK: IRK.hex()[:31]}, [IRK.hex()[:31]]),
