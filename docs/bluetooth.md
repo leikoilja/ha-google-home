@@ -130,7 +130,7 @@ While a speaker shares tags, it scans for 2 seconds at a time, one scan right af
 
 - **Away can come later.** After a restart or reload, the first time the speakers confirm `not_home` comes about 30 to 60 seconds later. A tracker that starts with its saved `not_home` shows that at once, as before. If speakers often answer slowly or not at all, `not_home` can come many minutes later (11 in one simulation), and a tracker can show `unavailable` in between.
 - **A tracker can show `not_home` by mistake more often**, mainly for a device that the speakers rarely hear. In simulations with five speakers that lost 1% of the requests, and a device heard once a minute on average, 36% of the decisions were wrong, up from 28% without sharing. A device heard every 10 seconds got a wrong decision at most 0.5% of the time in both cases. Your home can differ: in the check on a real installation, a tag that was at home briefly showed `not_home` once, soon after the option was turned on. Whether the option caused that isn't known.
-- **Leaving home with a tag hasn't been tested.** In the check, the tag was shielded or switched off instead, and its tracker showed `not_home` a few minutes later.
+- **Leaving home with a tag hasn't been tested.** In the check, the tag was shielded or switched off instead, and its tracker showed `not_home` within a few minutes.
 - **A device that's barely in range can show `home` more often**, and the values in the [`speakers` attribute](#see-which-speakers-hear-a-device) can be a little stronger, because the strongest of many short scans counts.
 - **A phone that rarely sends Bluetooth signals** hasn't been tested with these scans.
 
