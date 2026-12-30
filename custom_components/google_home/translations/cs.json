@@ -310,11 +310,13 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Sledování přes Bluetooth",
-              "bluetooth_excluded_speakers": "Reproduktory nepoužívané ke sledování přes Bluetooth"
+              "bluetooth_excluded_speakers": "Reproduktory nepoužívané ke sledování přes Bluetooth",
+              "bluetooth_bermuda": "Sdílet lokalizační štítky s integrací Bermuda (experimentální)"
             },
             "data_description": {
               "bluetooth_tracking": "Pomocí reproduktorů zjistíte, zda je váš telefon nebo jiná zařízení Bluetooth doma. Po zapnutí vyberte na stránce integrace „Sledovat zařízení Bluetooth“ pro každé zařízení, které chcete sledovat. Dokud je sledování vypnuté, integrace reproduktorům neposílá žádné požadavky Bluetooth.",
-              "bluetooth_excluded_speakers": "Reproduktory, které nevyhledávají zařízení Bluetooth. Přidejte reproduktor, který je odpojený nebo mimo provoz."
+              "bluetooth_excluded_speakers": "Reproduktory, které nevyhledávají zařízení Bluetooth. Přidejte reproduktor, který je odpojený nebo mimo provoz.",
+              "bluetooth_bermuda": "Pro pokročilé uživatele: umožňuje integraci Bermuda odhadnout, ve které místnosti se lokalizační štítek nachází. Vyžaduje integraci Bermuda ve verzi 0.9.0-pre1 nebo novější. Sdílejí se všechna zařízení, která sledujete podle MAC adresy, nejen štítky. Reproduktory dostávají přibližně 14krát více požadavků Bluetooth a všechny sledovače, včetně sledovačů telefonů, mohou stav „Pryč“ zobrazit později než obvykle nebo ho častěji zobrazovat omylem."
             }
           }
         }

@@ -40,6 +40,7 @@ from .const import (
     BROWSER_TITLE,
     CONF_ADDITIONAL_DEPARTURE_DELAY,
     CONF_ANDROID_ID,
+    CONF_BLUETOOTH_BERMUDA,
     CONF_BLUETOOTH_EXCLUDED,
     CONF_BLUETOOTH_TRACKING,
     CONF_EXCLUDED_HOMES,
@@ -458,6 +459,7 @@ class GoogleHomeOptionsFlowHandler(OptionsFlow):
         bluetooth: dict[str, object] = {
             CONF_BLUETOOTH_TRACKING: options.get(CONF_BLUETOOTH_TRACKING, False),
             CONF_BLUETOOTH_EXCLUDED: options.get(CONF_BLUETOOTH_EXCLUDED, []),
+            CONF_BLUETOOTH_BERMUDA: options.get(CONF_BLUETOOTH_BERMUDA, False),
         }
         # Under a heading of their own, so they don't run on from the homes. The
         # frontend shows a section's default, not the defaults of its fields.
@@ -480,6 +482,10 @@ class GoogleHomeOptionsFlowHandler(OptionsFlow):
                                 multiple=True,
                             )
                         ),
+                        probatio.Optional(
+                            CONF_BLUETOOTH_BERMUDA,
+                            default=bluetooth[CONF_BLUETOOTH_BERMUDA],
+                        ): bool,
                     }
                 )
             )

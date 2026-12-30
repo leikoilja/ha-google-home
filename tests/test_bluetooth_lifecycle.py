@@ -3,7 +3,6 @@
 import json
 import logging
 from pathlib import Path
-from typing import cast
 from unittest.mock import patch
 
 import pytest
@@ -79,8 +78,7 @@ async def test_recent_state_is_first_entity_state_after_recreation(
     scanner = runtime(config_entry).bluetooth_scanner
     assert scanner is not None
     assert not any(
-        cast(dict[str, object], item)["covers_presence_window"]
-        for item in scanner.diagnostics().values()
+        item["covers_presence_window"] for item in scanner.diagnostics().values()
     )
 
 

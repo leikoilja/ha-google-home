@@ -310,11 +310,13 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Seguiment per Bluetooth",
-              "bluetooth_excluded_speakers": "Altaveus no utilitzats per al seguiment per Bluetooth"
+              "bluetooth_excluded_speakers": "Altaveus no utilitzats per al seguiment per Bluetooth",
+              "bluetooth_bermuda": "Comparteix les etiquetes localitzadores amb Bermuda (experimental)"
             },
             "data_description": {
               "bluetooth_tracking": "Utilitza els altaveus per saber si el teu telèfon o altres dispositius Bluetooth són a casa. Després d'activar-lo, selecciona «Segueix un dispositiu Bluetooth» a la pàgina de la integració per a cada dispositiu que vulguis seguir. Mentre estigui desactivat, la integració no envia cap sol·licitud Bluetooth als altaveus.",
-              "bluetooth_excluded_speakers": "Altaveus que no cerquen dispositius Bluetooth. Afegeix-hi un altaveu desendollat o fora de servei."
+              "bluetooth_excluded_speakers": "Altaveus que no cerquen dispositius Bluetooth. Afegeix-hi un altaveu desendollat o fora de servei.",
+              "bluetooth_bermuda": "Per a usuaris avançats: permet que la integració Bermuda estimi en quina habitació hi ha una etiqueta localitzadora. Necessita Bermuda 0.9.0-pre1 o posterior. Es comparteixen tots els dispositius que segueixes per l'adreça MAC, no només les etiquetes. Els altaveus reben unes 14 vegades més sol·licituds Bluetooth, i tots els rastrejadors, inclosos els dels telèfons, poden mostrar «Fora» més tard de l'habitual o mostrar-ho per error més sovint."
             }
           }
         }

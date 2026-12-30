@@ -98,6 +98,7 @@ class BluetoothOptionsDict(TypedDict, total=False):
 
     bluetooth_tracking: bool
     bluetooth_excluded_speakers: list[str]
+    bluetooth_bermuda: bool
 
 
 class OptionsFlowDict(TypedDict, total=False):
@@ -129,7 +130,7 @@ class GoogleHomeData:
     bluetooth: DataUpdateCoordinator[dict[str, TrackerUpdate]] | None = None
     bluetooth_scanner: BluetoothScanner | None = None
     # The Bluetooth settings the entry was set up with, to reload when they change
-    bluetooth_config: tuple[bool, frozenset[str], frozenset[str]] | None = None
+    bluetooth_config: tuple[bool, frozenset[str], frozenset[str], bool] | None = None
 
 
 type GoogleHomeConfigEntry = ConfigEntry[GoogleHomeData]

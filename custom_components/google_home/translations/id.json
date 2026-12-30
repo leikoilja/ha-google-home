@@ -310,11 +310,13 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Pelacakan Bluetooth",
-              "bluetooth_excluded_speakers": "Speaker yang tidak digunakan untuk pelacakan Bluetooth"
+              "bluetooth_excluded_speakers": "Speaker yang tidak digunakan untuk pelacakan Bluetooth",
+              "bluetooth_bermuda": "Bagikan tag pelacak ke Bermuda (eksperimental)"
             },
             "data_description": {
               "bluetooth_tracking": "Gunakan speaker Anda untuk mengetahui apakah ponsel Anda atau perangkat Bluetooth lain ada di rumah. Setelah mengaktifkannya, pilih “Lacak perangkat Bluetooth” di halaman integrasi untuk setiap perangkat yang ingin dilacak. Selama nonaktif, integrasi tidak mengirim permintaan Bluetooth apa pun ke speaker Anda.",
-              "bluetooth_excluded_speakers": "Speaker yang tidak memindai perangkat Bluetooth. Tambahkan speaker yang dicabut atau tidak berfungsi."
+              "bluetooth_excluded_speakers": "Speaker yang tidak memindai perangkat Bluetooth. Tambahkan speaker yang dicabut atau tidak berfungsi.",
+              "bluetooth_bermuda": "Untuk pengguna tingkat lanjut: memungkinkan integrasi Bermuda memperkirakan di ruangan mana tag pelacak berada. Memerlukan Bermuda 0.9.0-pre1 atau yang lebih baru. Semua perangkat yang Anda lacak dengan alamat MAC dibagikan, bukan hanya tag. Speaker Anda menerima sekitar 14 kali lebih banyak permintaan Bluetooth, dan semua pelacak, termasuk pelacak ponsel, dapat menampilkan “Keluar” lebih lambat dari biasanya atau lebih sering menampilkannya secara keliru."
             }
           }
         }

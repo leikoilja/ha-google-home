@@ -618,7 +618,7 @@ async def test_add_device_logs_no_irk_or_mac(
 async def test_options_save_bluetooth(
     hass: HomeAssistant, config_entry: MockConfigEntry
 ) -> None:
-    """Save Bluetooth tracking and the excluded speakers from their section, with the other options."""
+    """Save the Bluetooth options from their section, with the other options."""
     await set_up(hass, config_entry)
     result = await hass.config_entries.options.async_init(config_entry.entry_id)
     result = await hass.config_entries.options.async_configure(
@@ -628,6 +628,7 @@ async def test_options_save_bluetooth(
             "bluetooth": {
                 "bluetooth_tracking": True,
                 "bluetooth_excluded_speakers": [SPEAKER_ID],
+                "bluetooth_bermuda": True,
             },
         },
     )
@@ -639,6 +640,7 @@ async def test_options_save_bluetooth(
         "known_hosts": [],
         "bluetooth_tracking": True,
         "bluetooth_excluded_speakers": [SPEAKER_ID],
+        "bluetooth_bermuda": True,
     }
 
 
@@ -662,7 +664,11 @@ async def test_options_show_saved_bluetooth_options(
     hass: HomeAssistant, config_entry: MockConfigEntry
 ) -> None:
     """Show the saved Bluetooth options in their section when the options open."""
-    saved = {"bluetooth_tracking": True, "bluetooth_excluded_speakers": ["gone"]}
+    saved = {
+        "bluetooth_tracking": True,
+        "bluetooth_excluded_speakers": ["gone"],
+        "bluetooth_bermuda": True,
+    }
     hass.config_entries.async_update_entry(config_entry, options=saved)
 
     result = await hass.config_entries.options.async_init(config_entry.entry_id)
@@ -682,7 +688,11 @@ async def test_options_error_keeps_submitted_bluetooth_options(
         config_entry,
         options={"bluetooth_tracking": False, "bluetooth_excluded_speakers": ["gone"]},
     )
-    submitted = {"bluetooth_tracking": True, "bluetooth_excluded_speakers": []}
+    submitted = {
+        "bluetooth_tracking": True,
+        "bluetooth_excluded_speakers": [],
+        "bluetooth_bermuda": True,
+    }
     result = await hass.config_entries.options.async_init(config_entry.entry_id)
 
     # An error in another option

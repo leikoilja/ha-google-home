@@ -310,11 +310,13 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Bluetooth tracking",
-              "bluetooth_excluded_speakers": "Speakers not used for Bluetooth tracking"
+              "bluetooth_excluded_speakers": "Speakers not used for Bluetooth tracking",
+              "bluetooth_bermuda": "Share tags with Bermuda (experimental)"
             },
             "data_description": {
               "bluetooth_tracking": "Use your speakers to tell whether your phone or other Bluetooth devices are home. After turning it on, select Track a Bluetooth device on the integration's page for each device to track. While it's off, the integration sends no Bluetooth requests to your speakers.",
-              "bluetooth_excluded_speakers": "Speakers that don't scan for Bluetooth devices. Add a speaker that's unplugged or out of service."
+              "bluetooth_excluded_speakers": "Speakers that don't scan for Bluetooth devices. Add a speaker that's unplugged or out of service.",
+              "bluetooth_bermuda": "For advanced users: lets the Bermuda integration guess which room a tag is in. Needs Bermuda 0.9.0-pre1 or later. All devices you track by MAC address are shared, not only tags. Your speakers get about 14 times as many Bluetooth requests, and all trackers, including those of phones, can show away later than usual, or by mistake more often."
             }
           }
         }

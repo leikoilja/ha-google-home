@@ -74,7 +74,11 @@ NEW_HOME = "new-home-id"
 BEDROOM_IN_HOME_GRAPH = in_home_graph(BEDROOM_ID, BEDROOM_CLOUD_ID, "Bedroom speaker")
 ALARM_SHOWN = "2023-11-14T14:13:20-08:00"
 # What saving the options form stores while Bluetooth tracking stays off
-BLUETOOTH_OFF = {"bluetooth_tracking": False, "bluetooth_excluded_speakers": []}
+BLUETOOTH_OFF = {
+    "bluetooth_tracking": False,
+    "bluetooth_excluded_speakers": [],
+    "bluetooth_bermuda": False,
+}
 
 
 def home(home_id: str, name: str, *devices: HomeGraph.Device) -> HomeGraph.Home:

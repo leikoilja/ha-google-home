@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from http import HTTPStatus
 import re
+import sys
 from typing import Concatenate, cast
 from unittest.mock import AsyncMock, MagicMock, Mock, patch
 from weakref import WeakKeyDictionary
@@ -52,8 +53,13 @@ from script.check_translations import placeholders
 
 from .test_missing_devices import MASTER_TOKEN, found
 from .test_unsupported_devices import ENDPOINTS, SPEAKER, SUPPORTED, Reply
+from .virtual_time import VirtualTimeLoop
 
 # pylint: enable=wrong-import-order
+
+# Home Assistant's Bluetooth integration imports it for local adapters. The tests have
+# none, nor the packages it needs.
+sys.modules.setdefault("homeassistant.components.usb", Mock())
 
 # The speaker that the fake Google lists, at SPEAKER
 SPEAKER_ID = "kitchen"
@@ -79,6 +85,15 @@ def kitchen_speaker(ip_address: str | None = SPEAKER) -> Device:
 def bedroom_speaker(ip_address: str | None = BEDROOM) -> Device:
     """Return the second speaker as glocaltokens returns it."""
     return found(BEDROOM_ID, ip_address, name="Bedroom speaker")
+
+
+def pytest_asyncio_loop_factories(
+    item: pytest.Item,
+) -> dict[str, Callable[[], asyncio.AbstractEventLoop]]:
+    """Run the tests marked virtual_time in simulated time."""
+    if item.get_closest_marker("virtual_time"):
+        return {"virtual_time": VirtualTimeLoop}
+    return {"default": asyncio.new_event_loop}
 
 
 @dataclass

@@ -310,11 +310,13 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Urmărire prin Bluetooth",
-              "bluetooth_excluded_speakers": "Difuzoare nefolosite pentru urmărirea prin Bluetooth"
+              "bluetooth_excluded_speakers": "Difuzoare nefolosite pentru urmărirea prin Bluetooth",
+              "bluetooth_bermuda": "Partajează etichetele de localizare cu Bermuda (experimental)"
             },
             "data_description": {
               "bluetooth_tracking": "Folosește difuzoarele ca să afli dacă telefonul tău sau alte dispozitive Bluetooth sunt acasă. După ce o activezi, selectează „Urmărește un dispozitiv Bluetooth” pe pagina integrării pentru fiecare dispozitiv pe care vrei să-l urmărești. Cât timp este dezactivată, integrarea nu trimite nicio solicitare Bluetooth difuzoarelor tale.",
-              "bluetooth_excluded_speakers": "Difuzoare care nu caută dispozitive Bluetooth. Adaugă un difuzor scos din priză sau nefuncțional."
+              "bluetooth_excluded_speakers": "Difuzoare care nu caută dispozitive Bluetooth. Adaugă un difuzor scos din priză sau nefuncțional.",
+              "bluetooth_bermuda": "Pentru utilizatori avansați: permite integrării Bermuda să estimeze în ce cameră se află o etichetă de localizare. Necesită Bermuda 0.9.0-pre1 sau o versiune mai nouă. Toate dispozitivele pe care le urmărești după adresa MAC sunt partajate, nu doar etichetele. Difuzoarele tale primesc de aproximativ 14 ori mai multe solicitări Bluetooth, iar toate dispozitivele de urmărire, inclusiv cele ale telefoanelor, pot afișa starea „Plecat” mai târziu decât de obicei sau o pot afișa mai des în mod eronat."
             }
           }
         }

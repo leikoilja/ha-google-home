@@ -319,8 +319,13 @@ class BluetoothHistory:
             self._remove_pending = True
             self.schedule_save()
 
-    def source_reply(self, source_id: str, now: float) -> SourceEvidence:
-        """Record only an accepted owned scan, retaining exact memory identity."""
+    def source_reply(
+        self, source_id: str, now: float, *, save: bool = True
+    ) -> SourceEvidence:
+        """Record only an accepted owned scan, retaining exact memory identity.
+
+        Short scans reply every few seconds, so the next update saves for them.
+        """
         self.promote_bindings()
         row = next(
             (item for item in self.sources.values() if item.source_id == source_id),
@@ -340,7 +345,8 @@ class BluetoothHistory:
             wall,
             wall + BLUETOOTH_MATCHED_SOURCE_TIMEOUT,
         )
-        self.schedule_save()
+        if save:
+            self.schedule_save()
         return row
 
     def confirm(

@@ -310,11 +310,13 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Seguimiento por Bluetooth",
-              "bluetooth_excluded_speakers": "Altavoces no usados para el seguimiento por Bluetooth"
+              "bluetooth_excluded_speakers": "Altavoces no usados para el seguimiento por Bluetooth",
+              "bluetooth_bermuda": "Compartir etiquetas localizadoras con Bermuda (experimental)"
             },
             "data_description": {
               "bluetooth_tracking": "Usa tus altavoces para saber si tu teléfono u otros dispositivos Bluetooth están en casa. Después de activarlo, selecciona «Rastrear un dispositivo Bluetooth» en la página de la integración para cada dispositivo que quieras rastrear. Mientras esté desactivado, la integración no envía ninguna solicitud Bluetooth a tus altavoces.",
-              "bluetooth_excluded_speakers": "Altavoces que no buscan dispositivos Bluetooth. Añade un altavoz que esté desenchufado o fuera de servicio."
+              "bluetooth_excluded_speakers": "Altavoces que no buscan dispositivos Bluetooth. Añade un altavoz que esté desenchufado o fuera de servicio.",
+              "bluetooth_bermuda": "Para usuarios avanzados: permite que la integración Bermuda estime en qué habitación está una etiqueta localizadora. Necesita Bermuda 0.9.0-pre1 o posterior. Se comparten todos los dispositivos que rastreas por su dirección MAC, no solo las etiquetas. Tus altavoces reciben unas 14 veces más solicitudes Bluetooth, y todos los rastreadores, incluidos los de los teléfonos, pueden mostrar «Fuera» más tarde de lo habitual o mostrarlo por error con más frecuencia."
             }
           }
         }
