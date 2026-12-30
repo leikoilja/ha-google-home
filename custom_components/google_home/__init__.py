@@ -27,7 +27,11 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from . import const
 from .account import master_token_format_error
 from .api import GlocaltokensApiClient
-from .bermuda import BermudaSharing, async_remove_connections
+from .bermuda import (
+    BermudaSharing,
+    async_mark_addresses_of_phones,
+    async_remove_connections,
+)
 from .bluetooth import BluetoothScanner, TrackerUpdate, bluetooth_now
 from .bluetooth_coordinator import BluetoothCoordinator
 from .bluetooth_storage import async_history
@@ -147,6 +151,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GoogleHomeConfigEntry) -
     if not entry.options.get(CONF_BLUETOOTH_BERMUDA, False):
         # Before anything can fail, so that opting out also works while signed out
         async_remove_connections(hass, entry)
+    async_mark_addresses_of_phones(hass, entry)
     username = cast(str | None, entry.data.get(CONF_USERNAME))
     password = cast(str | None, entry.data.get(CONF_PASSWORD))
     saved_token = entry.data.get(CONF_MASTER_TOKEN)
@@ -246,6 +251,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: GoogleHomeConfigEntry) -
             "Look up the Google account of the master token",
         )
 
+    # Again, for a device added since the start of setup, which no listener saw
+    async_mark_addresses_of_phones(hass, entry)
     entry.async_on_unload(entry.add_update_listener(async_update_entry))
 
 
@@ -496,13 +503,18 @@ def async_update_entry(
 ) -> Coroutine[object, object, None]:
     """Capture timing edits inline before HA schedules the options coroutine.
 
-    Opting out of sharing with Bermuda also takes effect here, before the reload.
+    Opting out of sharing with Bermuda also takes effect here, before the reload, and
+    so does each change that keeps a device from being shared.
     """
+    async_mark_addresses_of_phones(hass, entry)
     config = entry.runtime_data.bluetooth_config
+    scanner = entry.runtime_data.bluetooth_scanner
     if config is not None and config[3] and not bluetooth_config(entry)[3]:
-        if (scanner := entry.runtime_data.bluetooth_scanner) is not None:
+        if scanner is not None:
             scanner.stop_sharing()
         async_remove_connections(hass, entry)
+    elif scanner is not None:
+        scanner.recheck_sharing()
     if isinstance(coordinator := entry.runtime_data.bluetooth, BluetoothCoordinator):
         coordinator.update_departure_delays()
     return _async_update_options(hass, entry)
@@ -524,6 +536,8 @@ async def _async_update_options(
         return
     if changes := bluetooth_changes(entry):
         _LOGGER.debug("%s, reloading...", " and ".join(changes))
+        # Once only: marking an address calls the listener again for the same change
+        entry.runtime_data.bluetooth_config = bluetooth_config(entry)
         hass.config_entries.async_schedule_reload(entry.entry_id)
         return
     _LOGGER.debug("Options updated, updating coordinator interval...")

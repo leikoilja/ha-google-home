@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Dispozitiv Bluetooth",
       "initiate_flow": {
+        "reconfigure": "Reconfigurare",
         "user": "Urmărește un dispozitiv Bluetooth"
       },
       "step": {
@@ -269,12 +270,14 @@
         },
         "reconfigure": {
           "title": "Setările dispozitivului Bluetooth",
-          "description": "Modifică întârzierea suplimentară la plecare pentru acest dispozitiv de urmărire.",
+          "description": "Modifică modul în care este urmărit acest dispozitiv. Nu trebuie să introduci din nou cheia IRK sau adresa MAC a dispozitivului.",
           "data": {
-            "additional_departure_delay": "Întârziere suplimentară la plecare"
+            "additional_departure_delay": "Întârziere suplimentară la plecare",
+            "share_with_bermuda": "Partajează cu Bermuda (experimental)"
           },
           "data_description": {
-            "additional_departure_delay": "Timp suplimentar după intervalul normal de prezență de {presence_window} de secunde înainte de trecerea de la „Acasă” la „Plecat”. Timpii normali nu adaugă nicio întârziere. O întârziere mai mare întârzie și detectarea unei plecări reale. Dacă scanările nu pot confirma absența, dispozitivul de urmărire poate deveni indisponibil."
+            "additional_departure_delay": "Timp suplimentar după intervalul normal de prezență de {presence_window} de secunde înainte de trecerea de la „Acasă” la „Plecat”. Timpii normali nu adaugă nicio întârziere. O întârziere mai mare întârzie și detectarea unei plecări reale. Dacă scanările nu pot confirma absența, dispozitivul de urmărire poate deveni indisponibil.",
+            "share_with_bermuda": "Pentru utilizatori avansați: permite integrării Bermuda să folosească difuzoarele tale pentru a estima în ce cameră se află acest telefon. Cere mai întâi permisiunea proprietarului telefonului. Trebuie să activezi și opțiunea „Partajează etichetele de localizare cu Bermuda” în opțiunile Google Home și să adaugi telefonul în integrarea Private BLE Device cu aceeași cheie IRK. După ce adaugi telefonul acolo, toți utilizatorii autentificați în Home Assistant îi pot citi cheia IRK, nu doar administratorii. Cât timp această opțiune este activă, toate dispozitivele de urmărire pot afișa starea „Plecat” mai târziu decât de obicei sau o pot afișa mai des în mod eronat. Dezactivarea acestei opțiuni nu împiedică integrarea Bermuda să urmărească în continuare telefonul prin adaptoare sau servere proxy Bluetooth. Înainte de a o activa, consultă {docs_url}."
           }
         }
       },
@@ -316,7 +319,7 @@
             "data_description": {
               "bluetooth_tracking": "Folosește difuzoarele ca să afli dacă telefonul tău sau alte dispozitive Bluetooth sunt acasă. După ce o activezi, selectează „Urmărește un dispozitiv Bluetooth” pe pagina integrării pentru fiecare dispozitiv pe care vrei să-l urmărești. Cât timp este dezactivată, integrarea nu trimite nicio solicitare Bluetooth difuzoarelor tale.",
               "bluetooth_excluded_speakers": "Difuzoare care nu caută dispozitive Bluetooth. Adaugă un difuzor scos din priză sau nefuncțional.",
-              "bluetooth_bermuda": "Pentru utilizatori avansați: permite integrării Bermuda să estimeze în ce cameră se află o etichetă de localizare. Necesită Bermuda 0.9.0-pre1 sau o versiune mai nouă. Toate dispozitivele pe care le urmărești după adresa MAC sunt partajate, nu doar etichetele. Difuzoarele tale primesc de aproximativ 14 ori mai multe solicitări Bluetooth, iar toate dispozitivele de urmărire, inclusiv cele ale telefoanelor, pot afișa starea „Plecat” mai târziu decât de obicei sau o pot afișa mai des în mod eronat."
+              "bluetooth_bermuda": "Pentru utilizatori avansați: permite integrării Bermuda să estimeze în ce cameră se află o etichetă de localizare. Necesită Bermuda 0.9.0-pre1 sau o versiune mai nouă. Toate dispozitivele pe care le urmărești după adresa MAC sunt partajate, nu doar etichetele. Un telefon pe care îl urmărești după cheia IRK este partajat doar dacă activezi și opțiunea „Partajează cu Bermuda” pentru acel telefon în secțiunea „Reconfigurare”. Difuzoarele tale primesc de aproximativ 14 ori mai multe solicitări Bluetooth, iar toate dispozitivele de urmărire, inclusiv cele ale telefoanelor, pot afișa starea „Plecat” mai târziu decât de obicei sau o pot afișa mai des în mod eronat."
             }
           }
         }

@@ -115,6 +115,11 @@ async def async_get_config_entry_diagnostics(
         if data.client.google_devices_fetched_once
         else None
     )
+    not_shared = (
+        data.bluetooth_scanner.not_shared_because()
+        if data.bluetooth_scanner is not None
+        else {}
+    )
     return async_redact_data(
         {
             "now": dt_util.now().isoformat(),
@@ -132,6 +137,11 @@ async def async_get_config_entry_diagnostics(
                     "speakers": data.bluetooth_scanner.diagnostics(),
                     "trackers": {
                         subentry_id: {"state": update.state}
+                        | (
+                            {"not_shared_because": not_shared[subentry_id]}
+                            if subentry_id in not_shared
+                            else {}
+                        )
                         for subentry_id, update in (data.bluetooth.data or {}).items()
                     },
                 }

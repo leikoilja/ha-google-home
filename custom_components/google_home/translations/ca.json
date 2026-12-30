@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Dispositiu Bluetooth",
       "initiate_flow": {
+        "reconfigure": "Reconfigura",
         "user": "Segueix un dispositiu Bluetooth"
       },
       "step": {
@@ -269,12 +270,14 @@
         },
         "reconfigure": {
           "title": "Configuració del dispositiu Bluetooth",
-          "description": "Canvia el retard addicional de sortida d’aquest rastrejador.",
+          "description": "Canvia com es fa el seguiment d’aquest dispositiu. No cal que tornis a introduir la seva IRK ni la seva adreça MAC.",
           "data": {
-            "additional_departure_delay": "Retard addicional de sortida"
+            "additional_departure_delay": "Retard addicional de sortida",
+            "share_with_bermuda": "Comparteix amb Bermuda (experimental)"
           },
           "data_description": {
-            "additional_departure_delay": "Temps addicional després del període normal de presència de {presence_window} segons abans de passar d’«A casa» a «Fora». Els temps normals no afegeixen cap retard. Un retard més llarg també endarrereix la detecció d’una sortida real. Si els escanejos no poden confirmar l’absència, el rastrejador pot passar a no disponible."
+            "additional_departure_delay": "Temps addicional després del període normal de presència de {presence_window} segons abans de passar d’«A casa» a «Fora». Els temps normals no afegeixen cap retard. Un retard més llarg també endarrereix la detecció d’una sortida real. Si els escanejos no poden confirmar l’absència, el rastrejador pot passar a no disponible.",
+            "share_with_bermuda": "Per a usuaris avançats: permet que la integració Bermuda utilitzi els teus altaveus per estimar en quina habitació hi ha aquest telèfon. Demana primer permís al propietari del telèfon. També cal activar «Comparteix les etiquetes localitzadores amb Bermuda» a les opcions de Google Home i afegir el telèfon a la integració Private BLE Device amb la mateixa IRK. Un cop hi hagis afegit el telèfon, qualsevol usuari que hagi iniciat sessió a Home Assistant podrà llegir-ne la IRK, no només els administradors. Mentre aquesta opció estigui activada, tots els rastrejadors poden mostrar «Fora» més tard de l’habitual o mostrar-ho per error més sovint. Si la desactives, Bermuda pot continuar seguint el telèfon mitjançant adaptadors o intermediaris Bluetooth. Abans d’activar-la, consulta {docs_url}."
           }
         }
       },
@@ -316,7 +319,7 @@
             "data_description": {
               "bluetooth_tracking": "Utilitza els altaveus per saber si el teu telèfon o altres dispositius Bluetooth són a casa. Després d'activar-lo, selecciona «Segueix un dispositiu Bluetooth» a la pàgina de la integració per a cada dispositiu que vulguis seguir. Mentre estigui desactivat, la integració no envia cap sol·licitud Bluetooth als altaveus.",
               "bluetooth_excluded_speakers": "Altaveus que no cerquen dispositius Bluetooth. Afegeix-hi un altaveu desendollat o fora de servei.",
-              "bluetooth_bermuda": "Per a usuaris avançats: permet que la integració Bermuda estimi en quina habitació hi ha una etiqueta localitzadora. Necessita Bermuda 0.9.0-pre1 o posterior. Es comparteixen tots els dispositius que segueixes per l'adreça MAC, no només les etiquetes. Els altaveus reben unes 14 vegades més sol·licituds Bluetooth, i tots els rastrejadors, inclosos els dels telèfons, poden mostrar «Fora» més tard de l'habitual o mostrar-ho per error més sovint."
+              "bluetooth_bermuda": "Per a usuaris avançats: permet que la integració Bermuda estimi en quina habitació hi ha una etiqueta localitzadora. Necessita Bermuda 0.9.0-pre1 o posterior. Es comparteixen tots els dispositius que segueixes per l'adreça MAC, no només les etiquetes. Un telèfon que segueixes per la IRK només es comparteix si també actives «Comparteix amb Bermuda» per a aquest telèfon a «Reconfigura». Els altaveus reben unes 14 vegades més sol·licituds Bluetooth, i tots els rastrejadors, inclosos els dels telèfons, poden mostrar «Fora» més tard de l'habitual o mostrar-ho per error més sovint."
             }
           }
         }

@@ -250,6 +250,7 @@
     "bluetooth_device": {
       "entry_type": "Bluetooth-Gerät",
       "initiate_flow": {
+        "reconfigure": "Neu konfigurieren",
         "user": "Bluetooth-Gerät verfolgen"
       },
       "step": {
@@ -269,12 +270,14 @@
         },
         "reconfigure": {
           "title": "Einstellungen des Bluetooth-Geräts",
-          "description": "Ändere die zusätzliche Abwesenheitsverzögerung für diesen Tracker.",
+          "description": "Ändere, wie dieses Gerät verfolgt wird. Du musst seinen IRK oder seine MAC-Adresse nicht erneut eingeben.",
           "data": {
-            "additional_departure_delay": "Zusätzliche Abwesenheitsverzögerung"
+            "additional_departure_delay": "Zusätzliche Abwesenheitsverzögerung",
+            "share_with_bermuda": "Mit Bermuda teilen (experimentell)"
           },
           "data_description": {
-            "additional_departure_delay": "Zusätzliche Zeit nach dem normalen Anwesenheitszeitraum von {presence_window} Sekunden, bevor der Status von „Zuhause“ zu „Abwesend“ wechselt. Die normale Zeitsteuerung fügt keine Verzögerung hinzu. Eine längere Verzögerung verzögert auch die Erkennung eines tatsächlichen Verlassens des Hauses. Wenn die Scans die Abwesenheit nicht bestätigen können, kann der Tracker als „Nicht verfügbar“ angezeigt werden."
+            "additional_departure_delay": "Zusätzliche Zeit nach dem normalen Anwesenheitszeitraum von {presence_window} Sekunden, bevor der Status von „Zuhause“ zu „Abwesend“ wechselt. Die normale Zeitsteuerung fügt keine Verzögerung hinzu. Eine längere Verzögerung verzögert auch die Erkennung eines tatsächlichen Verlassens des Hauses. Wenn die Scans die Abwesenheit nicht bestätigen können, kann der Tracker als „Nicht verfügbar“ angezeigt werden.",
+            "share_with_bermuda": "Für erfahrene Nutzer: Damit kann die Bermuda-Integration mithilfe deiner Lautsprecher abschätzen, in welchem Raum sich dieses Smartphone befindet. Bitte zuerst den Besitzer des Smartphones um Erlaubnis. Du musst außerdem in den Optionen von Google Home „Bluetooth-Tags mit Bermuda teilen“ aktivieren und das Smartphone mit demselben IRK zur Integration Private BLE Device hinzufügen. Sobald das Smartphone dort hinzugefügt ist, können alle bei Home Assistant angemeldeten Nutzer seinen IRK lesen, nicht nur Administratoren. Solange diese Option aktiviert ist, können alle Tracker „Abwesend“ später als üblich anzeigen oder diesen Status häufiger irrtümlich melden. Auch wenn du die Option deaktivierst, kann Bermuda das Smartphone weiterhin über Bluetooth-Adapter oder Bluetooth-Proxys verfolgen. Lies vor dem Aktivieren die Hinweise unter {docs_url}."
           }
         }
       },
@@ -316,7 +319,7 @@
             "data_description": {
               "bluetooth_tracking": "Erkenne mit deinen Lautsprechern, ob dein Smartphone oder andere Bluetooth-Geräte zu Hause sind. Wähle nach dem Einschalten auf der Seite der Integration „Bluetooth-Gerät verfolgen“ für jedes Gerät, das du verfolgen möchtest. Solange es ausgeschaltet ist, sendet die Integration keine Bluetooth-Anfragen an deine Lautsprecher.",
               "bluetooth_excluded_speakers": "Lautsprecher, die nicht nach Bluetooth-Geräten suchen. Füge einen Lautsprecher hinzu, der vom Strom getrennt oder außer Betrieb ist.",
-              "bluetooth_bermuda": "Für erfahrene Nutzer: Damit kann die Bermuda-Integration abschätzen, in welchem Raum sich ein Bluetooth-Tag befindet. Benötigt Bermuda 0.9.0-pre1 oder neuer. Alle Geräte, die du per MAC-Adresse verfolgst, werden geteilt, nicht nur Tags. Deine Lautsprecher erhalten etwa 14-mal so viele Bluetooth-Anfragen, und alle Tracker, auch die von Smartphones, können „Abwesend“ später als üblich anzeigen oder diesen Status häufiger irrtümlich melden."
+              "bluetooth_bermuda": "Für erfahrene Nutzer: Damit kann die Bermuda-Integration abschätzen, in welchem Raum sich ein Bluetooth-Tag befindet. Benötigt Bermuda 0.9.0-pre1 oder neuer. Alle Geräte, die du per MAC-Adresse verfolgst, werden geteilt, nicht nur Tags. Ein Smartphone, das du per IRK verfolgst, wird nur geteilt, wenn du dafür unter „Neu konfigurieren“ auch „Mit Bermuda teilen“ aktivierst. Deine Lautsprecher erhalten etwa 14-mal so viele Bluetooth-Anfragen, und alle Tracker, auch die von Smartphones, können „Abwesend“ später als üblich anzeigen oder diesen Status häufiger irrtümlich melden."
             }
           }
         }

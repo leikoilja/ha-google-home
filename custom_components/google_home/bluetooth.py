@@ -17,7 +17,7 @@ over windows of a few minutes, as single readings swing by about 20 dB even
 when the device lies still. A window covers only time in one state, so it
 restarts whenever the tracker's state changes.
 
-While the user shares tag sightings with Bermuda, a speaker that answers these scans
+While the user shares sightings with Bermuda, a speaker that answers these scans
 runs scans of 2 seconds back to back instead, from a background loop. Each is applied
 when its results arrive, and the next update decides with them. A speaker, or all of
 them, returns to the normal scans when that doesn't work well enough.
@@ -1306,6 +1306,15 @@ class BluetoothScanner:
                 if (address := normalize_mac(result["mac_address"])) is not None
             ],
         )
+
+    def recheck_sharing(self) -> None:
+        """Hide at once what the entry no longer lets Bermuda have."""
+        if self._sharing is not None:
+            self._sharing.recheck()
+
+    def not_shared_because(self) -> dict[str, str | None]:
+        """Return why Bermuda can't get each tracked device, while sharing is on."""
+        return self._sharing.device_refusals() if self._sharing is not None else {}
 
     def stop_sharing(self) -> None:
         """Stop showing the speakers to Bermuda at once, before the reload."""
