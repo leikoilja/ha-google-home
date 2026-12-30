@@ -18,6 +18,10 @@
     "@KapJI"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud",
+    "network"
+  ],
   "dependencies": [],
   "documentation": "https://ha-google-home.pages.dev/",
   "iot_class": "cloud_polling",
