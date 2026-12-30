@@ -286,7 +286,6 @@
       "error": {
         "name-empty": "Enter a name.",
         "irk-or-mac": "Enter an IRK or a MAC address.",
-        "phone-or-irk-or-mac": "Choose a phone from Private BLE Device, or enter an IRK or MAC address, but not both.",
         "phone-not-copied": "This phone may have changed in Private BLE Device, so its IRK can't be copied. Choose a phone again if one is listed, or enter the IRK.",
         "irk-invalid": "This isn't an IRK. Enter {irk_bytes} bytes as {irk_hex_length} hex digits or in base64.",
         "mac-invalid": "This isn't a MAC address. Enter six pairs of hex digits separated by colons or hyphens, such as AA:BB:CC:DD:EE:FF.",

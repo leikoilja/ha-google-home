@@ -286,7 +286,6 @@
       "error": {
         "name-empty": "Inserisci un nome.",
         "irk-or-mac": "Inserisci un IRK o un indirizzo MAC.",
-        "phone-or-irk-or-mac": "Scegli un telefono da Private BLE Device oppure inserisci un IRK o un indirizzo MAC, ma non entrambe le cose.",
         "phone-not-copied": "Questo telefono potrebbe essere stato modificato in Private BLE Device, quindi non è possibile copiarne l'IRK. Scegli di nuovo un telefono, se ce n'è uno nell'elenco, oppure inserisci l'IRK.",
         "irk-invalid": "Questo non è un IRK. Inserisci {irk_bytes} byte come {irk_hex_length} cifre esadecimali o in base64.",
         "mac-invalid": "Questo non è un indirizzo MAC. Inserisci sei coppie di cifre esadecimali separate da due punti o trattini, ad esempio AA:BB:CC:DD:EE:FF.",

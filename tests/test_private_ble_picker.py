@@ -172,7 +172,7 @@ async def test_saves_the_same_as_an_entered_irk(home: Home) -> None:
     assert fields(form) == {
         "name": (True, None),
         "private_ble_device": (False, None),
-        "irk_or_mac": (False, None),
+        "irk_or_mac": (True, None),
         "additional_departure_delay": (False, "0"),
     }
 
@@ -226,29 +226,43 @@ async def test_nothing_to_choose(home: Home, case: str) -> None:
     assert saved(home) == before
 
 
-async def test_needs_exactly_one_identifier(home: Home) -> None:
-    """Refuse a phone together with an entered IRK, and neither. Keep what was filled in."""
+async def test_asks_for_an_irk_or_mac_address_only_without_a_phone(home: Home) -> None:
+    """Hide the field while a phone is chosen, and require it otherwise."""
     phone = await add_phone(home)
     form = await open_form(home)
-    for user_input in (
-        {},
-        {"irk_or_mac": " "},
-        {"private_ble_device": phone.entry_id, "irk_or_mac": OTHER_IRK.hex()},
-        # The same phone twice is still two answers
-        {"private_ble_device": phone.entry_id, "irk_or_mac": IRK.hex()},
-    ):
-        form = await submit(home, form, **user_input)
-        assert form["type"] is FlowResultType.FORM
-        assert form["errors"] == {"base": "phone-or-irk-or-mac"}
-        shown = {key: value for key, (_, value) in fields(form).items() if value}
-        assert shown == {
-            "name": "Alex's phone",
-            "additional_departure_delay": "0",
-            **user_input,
-        }
-    assert not saved(home)
+    schema = form["data_schema"]
+    assert schema is not None
+    # Home Assistant's frontend evaluates this each time a field changes
+    assert {
+        str(field): field.visible
+        for field in schema.schema
+        if getattr(field, "visible", None) is not None
+    } == {"irk_or_mac": {"field": "private_ble_device", "operator": "not_exists"}}
 
-    await submit(home, form, irk_or_mac=OTHER_IRK.hex())
+    with pytest.raises(InvalidData) as refused:
+        await submit(home, form)
+    assert list(refused.value.schema_errors) == ["irk_or_mac"]
+    form = await submit(home, form, irk_or_mac=" ", additional_departure_delay="60")
+    assert form["errors"] == {"irk_or_mac": "irk-or-mac"}
+    # What was filled in stays
+    assert [value for _, value in fields(form).values()] == [
+        "Alex's phone",
+        None,
+        " ",
+        "60",
+    ]
+    assert not saved(home)
+    # An IRK that was typed before the user chose a phone is dropped
+    await submit(
+        home, form, private_ble_device=phone.entry_id, irk_or_mac=OTHER_IRK.hex()
+    )
+    assert saved(home) == [("Alex's phone", {"irk": IRK.hex()}, None)]
+
+
+async def test_enters_an_irk_although_a_phone_is_offered(home: Home) -> None:
+    """Keep the way to track another phone."""
+    await add_phone(home)
+    await submit(home, await open_form(home), irk_or_mac=OTHER_IRK.hex())
     assert saved(home) == [("Alex's phone", {"irk": OTHER_IRK.hex()}, None)]
 
 
@@ -363,8 +377,8 @@ async def test_phone_changes_while_the_form_is_open(home: Home, change: str) -> 
     assert offered(form) == expected
     assert fields(form)["private_ble_device"] == (False, None)
     # Submitting the form as it is now doesn't add the changed phone either
-    form = await submit(home, form)
-    assert form["errors"] == {"base": "phone-or-irk-or-mac"}
+    with pytest.raises(InvalidData):
+        await submit(home, form)
     assert saved(home) == before
     await submit(home, form, private_ble_device=choice)
     assert saved(home) == [*before, ("Alex's phone", {"irk": key.hex()}, None)]
@@ -570,8 +584,8 @@ async def test_no_key_for_the_browser_or_in_logs_and_diagnostics(
     form = await post(url, {"handler": [home.entry.entry_id, "bluetooth_device"]})
     flow = f"{url}/{form['flow_id']}"
     chosen = {"name": "Alex's phone", "private_ble_device": phone.entry_id}
-    refused = await post(flow, {**chosen, "irk_or_mac": "AA:BB:CC:DD:EE:FF"})
-    assert refused["errors"] == {"base": "phone-or-irk-or-mac"}
+    refused = await post(flow, {**chosen, "name": " "})
+    assert refused["errors"] == {"name": "name-empty"}
     assert phone.entry_id in replies[-1]
     assert named.entry_id not in replies[-1]
     assert NAME in replies[-1]

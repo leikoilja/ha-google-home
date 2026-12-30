@@ -286,7 +286,6 @@
       "error": {
         "name-empty": "Bir ad girin.",
         "irk-or-mac": "Bir IRK veya MAC adresi girin.",
-        "phone-or-irk-or-mac": "Private BLE Device entegrasyonundan bir telefon seçin veya bir IRK ya da MAC adresi girin, ancak ikisini birden yapmayın.",
         "phone-not-copied": "Bu telefon Private BLE Device entegrasyonunda değişmiş olabilir, bu nedenle IRK değeri kopyalanamıyor. Listede telefon varsa yeniden seçim yapın. IRK değerini doğrudan da girebilirsiniz.",
         "irk-invalid": "Bu geçerli bir IRK değil. {irk_bytes} baytı {irk_hex_length} onaltılık basamak veya base64 olarak girin.",
         "mac-invalid": "Bu geçerli bir MAC adresi değil. İki nokta veya tireyle ayrılmış altı çift onaltılık basamak girin (ör. AA:BB:CC:DD:EE:FF).",

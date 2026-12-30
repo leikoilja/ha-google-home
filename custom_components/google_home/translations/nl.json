@@ -286,7 +286,6 @@
       "error": {
         "name-empty": "Voer een naam in.",
         "irk-or-mac": "Voer een IRK of een MAC-adres in.",
-        "phone-or-irk-or-mac": "Kies een telefoon uit Private BLE Device, of voer een IRK of een MAC-adres in, maar niet allebei.",
         "phone-not-copied": "Deze telefoon is mogelijk gewijzigd in Private BLE Device, dus de IRK kan niet worden gekopieerd. Kies opnieuw een telefoon als er een in de lijst staat, of voer de IRK in.",
         "irk-invalid": "Dit is geen IRK. Voer {irk_bytes} bytes in als {irk_hex_length} hexadecimale cijfers of in base64.",
         "mac-invalid": "Dit is geen MAC-adres. Voer zes paren hexadecimale cijfers in, gescheiden door dubbele punten of koppeltekens, bijvoorbeeld AA:BB:CC:DD:EE:FF.",

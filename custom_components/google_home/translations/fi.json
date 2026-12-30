@@ -286,7 +286,6 @@
       "error": {
         "name-empty": "Anna nimi.",
         "irk-or-mac": "Anna IRK tai MAC-osoite.",
-        "phone-or-irk-or-mac": "Valitse puhelin Private BLE Device -integraatiosta tai anna IRK tai MAC-osoite, mutta älä tee molempia.",
         "phone-not-copied": "Tämä puhelin on ehkä muuttunut Private BLE Device -integraatiossa, joten sen IRK-avainta ei voi kopioida. Valitse puhelin uudelleen, jos luettelossa on puhelimia, tai anna IRK.",
         "irk-invalid": "Tämä ei ole IRK. Anna {irk_bytes} tavua {irk_hex_length} heksadesimaalinumerona tai base64-muodossa.",
         "mac-invalid": "Tämä ei ole MAC-osoite. Anna kuusi heksadesimaalinumeroparia kaksoispisteillä tai yhdysmerkeillä erotettuina, esimerkiksi AA:BB:CC:DD:EE:FF.",

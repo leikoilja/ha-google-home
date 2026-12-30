@@ -286,7 +286,6 @@
       "error": {
         "name-empty": "Wpisz nazwę.",
         "irk-or-mac": "Wpisz IRK lub adres MAC.",
-        "phone-or-irk-or-mac": "Wybierz telefon z integracji Private BLE Device albo wpisz IRK lub adres MAC, ale nie jedno i drugie.",
         "phone-not-copied": "Ten telefon mógł zostać zmieniony w integracji Private BLE Device, więc nie można skopiować jego klucza IRK. Wybierz telefon ponownie, jeśli jakiś jest na liście, albo wpisz IRK.",
         "irk-invalid": "To nie jest IRK. Wpisz {irk_bytes} bajtów jako {irk_hex_length} cyfry szesnastkowe lub w base64.",
         "mac-invalid": "To nie jest adres MAC. Wpisz sześć par cyfr szesnastkowych rozdzielonych dwukropkami lub łącznikami, np. AA:BB:CC:DD:EE:FF.",

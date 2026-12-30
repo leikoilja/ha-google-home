@@ -286,7 +286,6 @@
       "error": {
         "name-empty": "Zadajte názov.",
         "irk-or-mac": "Zadajte IRK alebo MAC adresu.",
-        "phone-or-irk-or-mac": "Vyberte telefón z integrácie Private BLE Device alebo zadajte IRK či MAC adresu, ale nie oboje.",
         "phone-not-copied": "Tento telefón sa v integrácii Private BLE Device možno zmenil, preto jeho IRK nemožno skopírovať. Znova vyberte telefón, ak je nejaký v zozname, alebo zadajte IRK.",
         "irk-invalid": "Toto nie je IRK. Zadajte {irk_bytes} bajtov ako {irk_hex_length} šestnástkových číslic alebo v base64.",
         "mac-invalid": "Toto nie je MAC adresa. Zadajte šesť dvojíc šestnástkových číslic oddelených dvojbodkami alebo spojovníkmi, napríklad AA:BB:CC:DD:EE:FF.",

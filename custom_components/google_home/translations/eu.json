@@ -286,7 +286,6 @@
       "error": {
         "name-empty": "Sartu izen bat.",
         "irk-or-mac": "Sartu IRK bat edo MAC helbide bat.",
-        "phone-or-irk-or-mac": "Aukeratu Private BLE Device integrazioko telefono bat, edo sartu IRK bat edo MAC helbide bat, baina ez bi aukerak batera.",
         "phone-not-copied": "Baliteke telefono hau aldatu izana Private BLE Device integrazioan; beraz, ezin da haren IRKa kopiatu. Aukeratu berriro telefono bat, zerrendan baten bat agertzen bada, edo sartu IRKa.",
         "irk-invalid": "Hau ez da IRK bat. Sartu {irk_bytes} byte, {irk_hex_length} digitu hamaseitar gisa edo base64 formatuan.",
         "mac-invalid": "Hau ez da MAC helbide bat. Sartu digitu hamaseitarren sei bikote, bi punturekin edo marratxoekin bereizita, adibidez AA:BB:CC:DD:EE:FF.",

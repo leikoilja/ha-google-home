@@ -286,7 +286,6 @@
       "error": {
         "name-empty": "請輸入名稱。",
         "irk-or-mac": "請輸入 IRK 或 MAC 位址。",
-        "phone-or-irk-or-mac": "請選擇 Private BLE Device 中的手機，或輸入 IRK 或 MAC 位址，但不能兩者並用。",
         "phone-not-copied": "這支手機在 Private BLE Device 中可能已變更，因此無法複製它的 IRK。如果清單中有手機，請重新選擇。你也可以直接輸入 IRK。",
         "irk-invalid": "這不是 IRK。請將 {irk_bytes} 位元組輸入為 {irk_hex_length} 個十六進位數字或 base64。",
         "mac-invalid": "這不是 MAC 位址。請輸入以冒號或連字號分隔的 6 組兩位十六進位數字，例如 AA:BB:CC:DD:EE:FF。",

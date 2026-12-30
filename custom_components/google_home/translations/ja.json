@@ -286,7 +286,6 @@
       "error": {
         "name-empty": "名前を入力してください。",
         "irk-or-mac": "IRK または MAC アドレスを入力してください。",
-        "phone-or-irk-or-mac": "Private BLE Device のスマートフォンを選択するか、IRK または MAC アドレスを入力してください。両方を指定することはできません。",
         "phone-not-copied": "このスマートフォンは Private BLE Device で変更された可能性があるため、IRK をコピーできません。IRK を入力するか、一覧にスマートフォンがあれば選択し直してください。",
         "irk-invalid": "IRK ではありません。{irk_bytes} バイトを16進数 {irk_hex_length} 桁または base64 で入力してください。",
         "mac-invalid": "MAC アドレスではありません。AA:BB:CC:DD:EE:FF のように、16 進数 2 桁の組 6 つをコロンまたはハイフンで区切って入力してください。",

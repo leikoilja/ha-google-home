@@ -286,7 +286,6 @@
       "error": {
         "name-empty": "Introdu un nume.",
         "irk-or-mac": "Introdu un IRK sau o adresă MAC.",
-        "phone-or-irk-or-mac": "Alege un telefon din Private BLE Device sau introdu un IRK ori o adresă MAC, dar nu face ambele lucruri.",
         "phone-not-copied": "Este posibil ca acest telefon să se fi modificat în Private BLE Device, așa că nu i se poate copia cheia IRK. Alege din nou un telefon, dacă apare vreunul în listă, sau introdu cheia IRK.",
         "irk-invalid": "Acesta nu este un IRK. Introdu {irk_bytes} octeți ca {irk_hex_length} de cifre hexazecimale sau în base64.",
         "mac-invalid": "Aceasta nu este o adresă MAC. Introdu șase perechi de cifre hexazecimale separate prin două puncte sau cratime, de exemplu AA:BB:CC:DD:EE:FF.",

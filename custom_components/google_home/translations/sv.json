@@ -286,7 +286,6 @@
       "error": {
         "name-empty": "Ange ett namn.",
         "irk-or-mac": "Ange en IRK eller en MAC-adress.",
-        "phone-or-irk-or-mac": "Välj en telefon från Private BLE Device, eller ange en IRK eller en MAC-adress, men inte både och.",
         "phone-not-copied": "Den här telefonen kan ha ändrats i Private BLE Device, så det går inte att kopiera dess IRK. Välj en telefon igen om det finns någon i listan, eller ange IRK.",
         "irk-invalid": "Det här är ingen IRK. Ange {irk_bytes} byte som {irk_hex_length} hexadecimala siffror eller i base64.",
         "mac-invalid": "Det här är ingen MAC-adress. Ange sex par hexadecimala siffror åtskilda med kolon eller bindestreck, till exempel AA:BB:CC:DD:EE:FF.",

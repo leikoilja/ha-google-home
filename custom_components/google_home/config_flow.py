@@ -603,7 +603,8 @@ class BluetoothDeviceSubentryFlow(ConfigSubentryFlow):
         {"mac": "AA:BB:CC:DD:EE:FF"}.
 
         If Private BLE Device has phones to choose from, another field offers to copy
-        the IRK of one instead. It's saved like an entered one, without a link.
+        the IRK of one instead. It's saved like an entered one, without a link. While
+        a phone is chosen, Home Assistant hides the field for the IRK or MAC address.
         """
         entry = self._get_entry()
         if not entry.options.get(CONF_BLUETOOTH_TRACKING):
@@ -626,7 +627,7 @@ class BluetoothDeviceSubentryFlow(ConfigSubentryFlow):
             if not name:
                 errors[CONF_NAME] = "name-empty"
             else:
-                data, errors = self._identify(user_input, phones, bool(offered))
+                data, errors = self._identify(user_input, phones)
             if data and any(
                 (subentry.data.get(CONF_IRK), subentry.data.get(CONF_MAC))
                 == (data.get(CONF_IRK), data.get(CONF_MAC))
@@ -651,8 +652,17 @@ class BluetoothDeviceSubentryFlow(ConfigSubentryFlow):
                     mode=SelectSelectorMode.DROPDOWN,
                 )
             )
-        identifier = probatio.Optional if offered else probatio.Required
-        schema[identifier(CONF_IRK_OR_MAC)] = str
+        schema[
+            data_entry_flow.Required(
+                CONF_IRK_OR_MAC,
+                # Importing the operator's enum would fail in Home Assistant 2026.10, before
+                # this flow can say that it needs a newer one
+                visible={  # type: ignore[arg-type]
+                    "field": CONF_PRIVATE_BLE_DEVICE,
+                    "operator": "not_exists",
+                },
+            )
+        ] = str
         schema[probatio.Optional(CONF_ADDITIONAL_DEPARTURE_DELAY, default="0")] = (
             _departure_delay_selector()
         )
@@ -684,28 +694,21 @@ class BluetoothDeviceSubentryFlow(ConfigSubentryFlow):
         )
 
     def _identify(
-        self,
-        user_input: BluetoothDeviceInput,
-        phones: dict[str, PrivateBlePhone],
-        can_choose: bool,
+        self, user_input: BluetoothDeviceInput, phones: dict[str, PrivateBlePhone]
     ) -> tuple[dict[str, str | int], dict[str, str]]:
         """Return the submitted IRK or MAC address as it's saved, and the form's errors.
 
         phones are those in Private BLE Device now, also ones that are tracked already.
         """
-        phone = user_input.get(CONF_PRIVATE_BLE_DEVICE)
-        value = user_input.get(CONF_IRK_OR_MAC, "").strip()
+        if phone := user_input.get(CONF_PRIVATE_BLE_DEVICE):
+            current = phones.get(phone)
+            if current is None or current != self._phones.get(phone):
+                return {}, {"base": "phone-not-copied"}
+            return {CONF_IRK: current.irk}, {}
+        value = user_input[CONF_IRK_OR_MAC].strip()
         data: dict[str, str | int] = {}
         errors: dict[str, str] = {}
-        if (phone and value) or (can_choose and not phone and not value):
-            errors["base"] = "phone-or-irk-or-mac"
-        elif phone:
-            current = phones.get(phone)
-            if current is not None and current == self._phones.get(phone):
-                data = {CONF_IRK: current.irk}
-            else:
-                errors["base"] = "phone-not-copied"
-        elif not value:
+        if not value:
             errors[CONF_IRK_OR_MAC] = "irk-or-mac"
         elif (address := parse_mac(value)) is not None:
             data = {CONF_MAC: address}

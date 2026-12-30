@@ -286,7 +286,6 @@
       "error": {
         "name-empty": "Skriv inn eit namn.",
         "irk-or-mac": "Skriv inn ein IRK eller ei MAC-adresse.",
-        "phone-or-irk-or-mac": "Vel ein telefon frå Private BLE Device, eller skriv inn ein IRK eller ei MAC-adresse, men ikkje begge delar.",
         "phone-not-copied": "Denne telefonen kan ha blitt endra i Private BLE Device, så IRK-en kan ikkje kopierast. Vel ein telefon på nytt viss det står ein på lista, eller skriv inn IRK-en.",
         "irk-invalid": "Dette er ikkje ein IRK. Skriv inn {irk_bytes} byte som {irk_hex_length} heksadesimale siffer eller i base64.",
         "mac-invalid": "Dette er ikkje ei MAC-adresse. Skriv inn seks par heksadesimale siffer skilde med kolon eller bindestrek, til dømes AA:BB:CC:DD:EE:FF.",

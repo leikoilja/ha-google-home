@@ -286,7 +286,6 @@
       "error": {
         "name-empty": "Masukkan nama.",
         "irk-or-mac": "Masukkan IRK atau alamat MAC.",
-        "phone-or-irk-or-mac": "Pilih ponsel dari Private BLE Device, atau masukkan IRK atau alamat MAC, tetapi jangan keduanya.",
         "phone-not-copied": "Ponsel ini mungkin telah berubah di Private BLE Device, sehingga IRK-nya tidak dapat disalin. Pilih ponsel lagi jika ada yang tercantum, atau masukkan IRK.",
         "irk-invalid": "Ini bukan IRK. Masukkan {irk_bytes} byte sebagai {irk_hex_length} digit heksadesimal atau dalam base64.",
         "mac-invalid": "Ini bukan alamat MAC. Masukkan enam pasang digit heksadesimal yang dipisahkan titik dua atau tanda hubung, misalnya AA:BB:CC:DD:EE:FF.",

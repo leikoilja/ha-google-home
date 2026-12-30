@@ -286,7 +286,6 @@
       "error": {
         "name-empty": "Adjon meg egy nevet.",
         "irk-or-mac": "Adjon meg egy IRK-t vagy egy MAC-címet.",
-        "phone-or-irk-or-mac": "Válasszon egy telefont a Private BLE Device integrációból, vagy adjon meg egy IRK-t vagy egy MAC-címet, de ne mindkettőt.",
         "phone-not-copied": "Ez a telefon megváltozhatott a Private BLE Device integrációban, ezért az IRK-ja nem másolható át. Válasszon újra egy telefont, ha van a listában, vagy adja meg az IRK-t.",
         "irk-invalid": "Ez nem IRK. Adjon meg {irk_bytes} bájtot {irk_hex_length} hexadecimális számjegyként vagy base64 formátumban.",
         "mac-invalid": "Ez nem MAC-cím. Adjon meg hat hexadecimális számjegypárt kettősponttal vagy kötőjellel elválasztva, például AA:BB:CC:DD:EE:FF.",
