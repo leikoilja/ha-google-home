@@ -218,7 +218,7 @@ A silent speaker also stops blocking `not_home` once Google no longer lists it, 
 
 Devices that don't support Bluetooth scans, such as a Chromecast Audio or an Android TV, are left out automatically. A device that has never returned usable results cannot confirm absence.
 
-The integration recognizes such a device by its answer to a normal scan, HTTP 404 (not found), and then stops counting it at once. Because a speaker that is starting up might answer the same, it's asked again up to four times, at the first check after 30, 90, 180 and 300 seconds, each counted from its last 404. After that, it's left out until you reload the integration. If it scans without a break for 90 seconds in between, its next 404 counts as the first one again.
+The integration recognizes such a device by its answer to a normal scan, HTTP 404 (not found), and then stops counting it at once. Because a speaker that is starting up might answer the same, it's asked again up to four times, at the first check after 30, 90, 180 and 300 seconds, each counted from its last 404. After that, it's left out until you reload the integration. If it scans without a break for 90 seconds in between, its next 404 counts as the first one again. With normal scans, that takes three or four.
 
 A speaker that recovers this way becomes active with its first usable results, so `not_home` waits until it has scanned for 90 seconds too. In simulations with quick answers, that took about 60 seconds longer, or up to about 2 minutes if the speaker started sharing tags with Bermuda. If it stops answering right after its first results, it can hold `not_home` back for the five minutes above.
 

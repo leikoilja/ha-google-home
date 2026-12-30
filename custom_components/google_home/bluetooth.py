@@ -424,16 +424,15 @@ class SpeakerScan:
     def covered(self, now: float) -> bool:
         """Return whether the speaker covered a whole window since its coverage started over.
 
-        Normal scans tell that as soon as the last one is read, even if the window ends up
-        to a second later, as Home Assistant times its updates in whole seconds. So three
-        scans of 30 seconds in a row fill it, and two never do.
+        Normal scans must have been read for all of it. Depending on how fast the speaker
+        answers, three in a row can fall just short. Then it takes a fourth.
         """
         if self.short is not None and not self.short.trying:
             return self.short.covered(now)
         return (
             self.run_start is not None
             and self.covered_until is not None
-            and self.run_start + BLUETOOTH_PRESENCE_WINDOW <= self.covered_until + 1
+            and self.run_start + BLUETOOTH_PRESENCE_WINDOW <= self.covered_until
         )
 
 
