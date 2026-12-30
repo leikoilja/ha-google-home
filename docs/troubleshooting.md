@@ -14,11 +14,13 @@ Find what you see, then start with the first check in its section:
 - [An automation didn't run at an alarm's or timer's time](automations.md#when-the-trigger-runs)
 - [A Bluetooth tracker shows `unavailable`](bluetooth.md#tracker-is-unavailable)
 
-If that doesn't help, see [Still stuck](#still-stuck). Some sections ask you to [collect debug logs](#collect-debug-logs) to find the cause.
+If your problem isn't listed, [check Health](#check-health). If nothing here helps, see [Still stuck](#still-stuck). Some sections ask you to [collect debug logs](#collect-debug-logs) to find the cause.
 
 ## Setup fails
 
 When you [sign in again](#sign-in-again), the form shows the same sign-in errors.
+
+If the steps for your error don't help, turn on [debug logging](#collect-debug-logs) before you try again, so that the log covers the whole attempt.
 
 ### "Username/Password is incorrect" {#username-or-password-is-incorrect}
 
@@ -54,7 +56,7 @@ You can add the integration only once, so it works with one Google account. Addi
 
 ### "Failed setup, will retry"
 
-When Home Assistant couldn't connect to Google as the integration started, or Google didn't answer in time, the Google Home card in **Settings** > **Devices & services** shows **1 entry failed to set up, retrying**, and the integration's page shows **Failed setup, will retry**. Home Assistant tries again by itself, after a wait that grows up to 10 minutes. The log shows nothing about it unless [debug logging](#collect-debug-logs) is on, so **Check the logs** on that page finds nothing. Until the integration starts, its entities are unavailable and its [actions fail](#an-action-fails-while-the-integration-isnt-loaded).
+When Home Assistant couldn't connect to Google as the integration started, or Google didn't answer in time, the Google Home card in **Settings** > **Devices & services** shows **1 entry failed to set up, retrying**, and the integration's page shows **Failed setup, will retry**. On Home Assistant 2026.12 or later, that page also says "Failed to fetch the data" or "Timed out while fetching the data". Home Assistant tries again by itself, after a wait that grows up to 10 minutes. The log shows nothing about it unless [debug logging](#collect-debug-logs) is on, so [Health](#check-health) counts no errors for it, and **Check the logs**, which that page can show on Home Assistant 2026.11, finds nothing. Until the integration starts, its entities are unavailable and its [actions fail](#an-action-fails-while-the-integration-isnt-loaded).
 
 Check that Home Assistant can reach Google; see ["Couldn't reach Google"](#couldnt-reach-google). [System information](#check-system-information) shows whether Google's servers answer, though `ok` doesn't show that Google accepts the sign-in. Once Google answers, the next try starts the integration. To try straight away, reload it: **Settings** > **Devices & services** > **Google Home** > **⋮** > **Reload**.
 
@@ -241,6 +243,25 @@ While the integration isn't loaded, its [actions](actions.md), such as `google_h
 
 Open **Settings** > **Devices & services** > **Google Home** to see why it isn't loaded, and if Home Assistant asks you to, [sign in again](#sign-in-again). Once the integration is loaded, the actions run again.
 
+## Check Health
+
+On Home Assistant 2026.12 or later, Health shows in one place whether the integration is running, which of its entities are unavailable, its open repairs, and its recent errors and warnings:
+
+1. Go to **Settings** > **Devices & services** > **Google Home**.
+2. Open the **⋮** menu next to your Google account and select **Health**.
+
+What to do next depends on what it shows:
+
+- **Failed setup, will retry**: see ["Failed setup, will retry"](#failed-setup-will-retry).
+- **Failed to set up** or **Needs to be reauthenticated or reconfigured**: if Home Assistant asks you to, [sign in again](#sign-in-again). Otherwise, look for the error in the [log](https://my.home-assistant.io/redirect/logs/).
+- **Not loaded**: see [The integration doesn't load after an update](#the-integration-doesnt-load-after-an-update).
+- Fewer available entities than the total, such as **18 of 20 entities available**: Health names up to five unavailable entities, and **View entities** lists all the integration's entities. See [All entities of a device are unavailable](#all-entities-of-a-device-are-unavailable). An alarms or timers sensor is also unavailable when nothing is coming up, so Health can say **Some things need a look.** while everything works.
+- No line about entities: the integration has no devices; see [No devices appear](#no-devices-appear).
+- Open repairs: select **View repairs**. Each repair says how to fix it.
+- Errors or warnings: select **View logs** to see them. **0 errors and 0 warnings** doesn't rule out a problem: Health can leave out errors that Home Assistant itself logs about the integration, such as `Setup failed for custom integration 'google_home'`, and a device that doesn't answer usually adds no warning.
+
+Home Assistant 2026.11 doesn't have Health. Check **Settings** > **System** > **Repairs** and **Settings** > **System** > **Logs** instead.
+
 ## Check System information
 
 Home Assistant's System information has a **Google Home** section. It shows whether Home Assistant can reach Google, whether the integration has your devices from Google, and how many of them don't answer. Unlike [diagnostics](#download-diagnostics), it's there once you've added the integration, even if it then fails to set up. It isn't there while you add the integration for the first time, so it can't help when [adding the integration shows an error](#setup-fails). It isn't there either if your integration version is 1.16.0 or earlier.
@@ -296,12 +317,15 @@ The menu has **Download diagnostics** only while the integration is set up. If s
 
 Debug logs show what the integration is doing. Attach them when you [open an issue](https://github.com/leikoilja/ha-google-home/issues/new/choose).
 
-1. Go to **Settings** > **Devices & services** > **Google Home**.
-2. Open the **⋮** menu and select **Enable debug logging**.
-3. Reproduce the problem.
-4. Open the **⋮** menu again and select **Disable debug logging**. Your browser downloads the log file.
+1. Go to **Settings** > **Devices & services** > **Google Home**. If you haven't added the integration yet, [open its page directly](https://my.home-assistant.io/redirect/integration/?domain=google_home).
+2. Open the **⋮** menu at the top of the page and select **Enable debug logging**.
+3. Reproduce the problem. If adding the integration fails, select **Add entry** on the same page to try again.
+4. Open the **⋮** menu at the top again and select **Disable debug logging**.
+5. Under **Debug log ready**, select **Download** before you leave the page. On Home Assistant 2026.11, the download starts by itself in step 4.
 
-While you add the integration for the first time, it has no **⋮** menu yet. Instead, run this action in [**Settings** > **Tools** > **Actions**](https://my.home-assistant.io/redirect/tools_actions/), then try to add the integration again. The action also logs `glocaltokens`, the library the integration uses to sign in:
+If you left the page before downloading, open the [log](https://my.home-assistant.io/redirect/logs/) and select **Download logs**.
+
+On Home Assistant 2026.11, the menu may not have **Enable debug logging** until you've added the integration. If it's missing, run this action in [**Settings** > **Tools** > **Actions**](https://my.home-assistant.io/redirect/tools_actions/), then try to add the integration again. `glocaltokens` is the library the integration uses to sign in:
 
 ```yaml
 action: logger.set_level
