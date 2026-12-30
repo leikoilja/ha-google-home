@@ -259,11 +259,13 @@
           "description": "Enter the IRK of a phone, or the MAC address of a device whose address never changes, such as some watches and tags. Phones change their address from time to time, so track them by IRK. For how to find the IRK, see {docs_url}.",
           "data": {
             "name": "Name",
+            "private_ble_device": "Phone from Private BLE Device",
             "irk_or_mac": "IRK or MAC address",
             "additional_departure_delay": "Additional departure delay"
           },
           "data_description": {
             "name": "Name of the tracker, such as Alex's phone.",
+            "private_ble_device": "Optional. Choose a phone that is already in Home Assistant's Private BLE Device integration instead of entering its IRK. The IRK is copied once: Google Home then tracks the phone on its own, even if you later disable or delete it in Private BLE Device. Ask the phone's owner first.",
             "irk_or_mac": "A phone's Identity Resolving Key, as {irk_hex_length} hex digits or in base64, or a MAC address such as AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "Additional time after the normal {presence_window}-second presence window before changing from Home to Away. Normal timing adds no delay. A longer delay also delays a real departure. If scans cannot confirm absence, the tracker may become unavailable."
           }
@@ -284,6 +286,8 @@
       "error": {
         "name-empty": "Enter a name.",
         "irk-or-mac": "Enter an IRK or a MAC address.",
+        "phone-or-irk-or-mac": "Choose a phone from Private BLE Device, or enter an IRK or MAC address, but not both.",
+        "phone-not-copied": "This phone may have changed in Private BLE Device, so its IRK can't be copied. Choose a phone again if one is listed, or enter the IRK.",
         "irk-invalid": "This isn't an IRK. Enter {irk_bytes} bytes as {irk_hex_length} hex digits or in base64.",
         "mac-invalid": "This isn't a MAC address. Enter six pairs of hex digits separated by colons or hyphens, such as AA:BB:CC:DD:EE:FF.",
         "already-tracked": "This device is already tracked.",

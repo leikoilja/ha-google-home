@@ -33,6 +33,9 @@ DEPARTURE_DELAY_VALUES: Final = (0, 30, 60, 90, 120)
 # The field that takes a tracked device's IRK or MAC address. It's saved as one of
 # them.
 CONF_IRK_OR_MAC: Final = "irk_or_mac"
+# The field that copies the IRK of a phone in Home Assistant's Private BLE Device
+CONF_PRIVATE_BLE_DEVICE: Final = "private_ble_device"
+PRIVATE_BLE_DOMAIN: Final = "private_ble_device"
 SUBENTRY_BLUETOOTH_DEVICE: Final = "bluetooth_device"
 
 ALARM_AND_TIMER_ID_LENGTH: Final = 42

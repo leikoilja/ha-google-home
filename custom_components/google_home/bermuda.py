@@ -30,6 +30,7 @@ from .const import (
     CONF_IRK,
     CONF_SHARE_WITH_BERMUDA,
     DOMAIN,
+    PRIVATE_BLE_DOMAIN,
     SUBENTRY_BLUETOOTH_DEVICE,
 )
 from .types import GoogleHomeConfigEntry
@@ -41,7 +42,6 @@ _LOGGER: logging.Logger = logging.getLogger(__package__)
 
 BERMUDA_DOMAIN = "bermuda"
 BLUETOOTH_DOMAIN = "bluetooth"
-PRIVATE_BLE_DOMAIN = "private_ble_device"
 # Refusals that another try can't change, so they last until reload
 LASTING_REFUSALS = {"foreign_history", "failed"}
 
