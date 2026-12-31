@@ -43,6 +43,8 @@ KITCHEN = "kitchen"
 BEDROOM = "bedroom"
 # Where a test may move the kitchen, which then answers there too
 NEW_ADDRESS = "10.0.0.99"
+# The length of a short scan, in seconds
+SHORT = 5
 # How long the speakers take to answer, unless a test says otherwise
 QUICK = 0.03
 WALL = 1_800_000_000.0

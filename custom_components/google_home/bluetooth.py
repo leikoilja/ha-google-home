@@ -68,6 +68,7 @@ from .const import (
     BLUETOOTH_RSSI_WINDOW,
     BLUETOOTH_SCAN_INTERVAL,
     BLUETOOTH_SHORT_LISTENING,
+    BLUETOOTH_SHORT_PAUSE,
     BLUETOOTH_SHORT_RETRY,
     BLUETOOTH_SHORT_RETURN,
     BLUETOOTH_SHORT_RETURN_LIMIT,
@@ -365,10 +366,12 @@ class ShortScans:
         listens while a request is under way isn't known.
         """
         since = now - BLUETOOTH_PRESENCE_WINDOW
-        return sum(
+        listened = sum(
             max(0.0, min(start + BLUETOOTH_SHORT_SCAN, now) - max(start, since))
             for start in self.scans
         )
+        # Whole scans can add up to just the time that's needed
+        return round(listened, 3)
 
     def covers(self, now: float) -> bool:
         """Return whether the speaker listened enough over the whole window."""
@@ -1216,7 +1219,7 @@ class BluetoothScanner:
         owns_request: Callable[[], bool],
     ) -> None:
         """Run one short scan and apply it."""
-        sent = start = monotonic()
+        start = monotonic()
         speaker.short_unanswered = True
         try:
             await async_start_bluetooth_scan(
@@ -1236,7 +1239,6 @@ class BluetoothScanner:
             await asyncio.sleep(BLUETOOTH_SHORT_SCAN)
             if not owns_request():
                 return
-            sent = monotonic()
             results = await async_get_bluetooth_scan_results(
                 self._session, device, timeout=BLUETOOTH_SHORT_TIMEOUT
             )
@@ -1252,7 +1254,8 @@ class BluetoothScanner:
                 short.stopping = True
         except BluetoothScanError as err:
             _LOGGER.debug("Short Bluetooth scan failed: %s", err)
-            await asyncio.sleep(max(0.0, sent + BLUETOOTH_SHORT_TIMEOUT - monotonic()))
+            # Not from a failed read, which would make a retry take too long
+            await asyncio.sleep(max(0.0, start + BLUETOOTH_SHORT_PAUSE - monotonic()))
         else:
             if owns_request():
                 self._read_short_scan(

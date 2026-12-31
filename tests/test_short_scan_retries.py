@@ -26,6 +26,7 @@ from .speaker_home import (
     KITCHEN,
     QUICK,
     REFUSED,
+    SHORT,
     SILENT,
     WALL,
     Home,
@@ -50,7 +51,7 @@ FIRST, *RETRIES = REFUSED_STARTS = [30.53, 150.53, 270.53, 480.53, 810.53]
 
 def short_starts(home: Home, since: float = 0.0) -> list[float]:
     """Return when the kitchen was asked to start short scans."""
-    return [at for at, what in home.radio.sent(KITCHEN, since) if what == 2]
+    return [at for at, what in home.radio.sent(KITCHEN, since) if what == SHORT]
 
 
 async def start(home: Home, *, room: bool = True, delay: int = 0) -> None:
@@ -58,7 +59,7 @@ async def start(home: Home, *, room: bool = True, delay: int = 0) -> None:
 
     The tag may have no room sensor, or an additional departure delay.
     """
-    home.radio.delays[KITCHEN, 2] = REFUSED
+    home.radio.delays[KITCHEN, SHORT] = REFUSED
     home.hass.config_entries.async_add_subentry(home.entry, tag(delay, room=room))
     await home.start()
     # A little quicker than later reads, so that the update at 150.5 surely comes 90
@@ -89,7 +90,7 @@ async def test_short_and_normal_scan_refused(home: Home) -> None:
     assert home.scanner.diagnostics()[KITCHEN]["unsupported"] is False
     await home.until(185)
     assert home.radio.sent(KITCHEN, 30.52)[:4] == [
-        (30.53, 2),
+        (30.53, SHORT),
         (30.56, 30),
         (90.5, 30),
         (120.5, None),
@@ -115,14 +116,14 @@ async def test_each_retry_counts_once(home: Home) -> None:
     await reply(home, 810.5, QUICK, 3.0)
     await home.until(2400)
 
-    assert short_starts(home) == [30.53, 150.53, 270.53, 480.53, 482.59, 810.53]
+    assert short_starts(home) == [30.53, 150.53, 270.53, 480.53, 485.59, 810.53]
     sent = home.radio.sent(KITCHEN)
     after = [
         following
         for (_, what), following in pairwise(sent)
         if following[1] == 30 and what != 30 and following[0] % 30 > 0.6
     ]
-    assert after == [(154.53, 30), (274.56, 30), (482.62, 30), (813.53, 30)]
+    assert after == [(154.53, 30), (277.56, 30), (485.62, 30), (813.53, 30)]
 
 
 @pytest.mark.usefixtures("two_speakers")
@@ -132,9 +133,9 @@ async def test_short_scans_that_fail_after_one_success(home: Home) -> None:
     await home.start()
     for now in range(1, 1500):
         await home.until(now)
-        # The first scan is over within 2.1 seconds, and then the next one is refused
+        # The first scan is over within 5.1 seconds, and then the next one is refused
         short = home.status(KITCHEN)["running"]
-        home.radio.delays[KITCHEN, 2] = REFUSED if short else QUICK
+        home.radio.delays[KITCHEN, SHORT] = REFUSED if short else QUICK
         if now > 130:
             assert home.covers(BEDROOM) is True
             assert home.status(BEDROOM)["running"] is True
@@ -142,8 +143,8 @@ async def test_short_scans_that_fail_after_one_success(home: Home) -> None:
     # Two in each of five attempts
     assert len(short_starts(home)) == 10
     assert home.status(KITCHEN)["not_running_because"] == "short_scans_not_supported"
-    bedroom = [at for at, what in home.radio.sent(BEDROOM, 31) if what == 2]
-    assert max(b - a for a, b in pairwise(bedroom)) < 2.1
+    bedroom = [at for at, what in home.radio.sent(BEDROOM, 31) if what == SHORT]
+    assert max(b - a for a, b in pairwise(bedroom)) < 5.1
 
 
 @pytest.mark.parametrize(
@@ -162,14 +163,14 @@ async def test_count_starts_over_after_full_window(
 ) -> None:
     """Forget earlier 404s once short scans covered the whole window."""
     await start(home)
-    home.radio.delays[KITCHEN, 2] = QUICK
+    home.radio.delays[KITCHEN, SHORT] = QUICK
     if errors:
         await home.until(165)
-        home.radio.delays[KITCHEN, 2] = BluetoothScanError("refused")
+        home.radio.delays[KITCHEN, SHORT] = BluetoothScanError("refused")
         await home.until(165 + errors)
-        home.radio.delays[KITCHEN, 2] = QUICK
+        home.radio.delays[KITCHEN, SHORT] = QUICK
     await home.until(refused)
-    home.radio.delays[KITCHEN, 2] = REFUSED
+    home.radio.delays[KITCHEN, SHORT] = REFUSED
     await home.until(2400)
     assert len(short_starts(home, refused)) == starts
 
@@ -181,7 +182,7 @@ async def fill_window_between_reads(home: Home, retry: float, *, late: bool) -> 
     window only if it runs late.
     """
     await home.until(retry - 0.1)
-    home.radio.delays[KITCHEN, 2] = QUICK
+    home.radio.delays[KITCHEN, SHORT] = QUICK
     await home.until(retry + 89.9)
     if late:
         loop = home.hass.loop
@@ -199,7 +200,7 @@ async def test_window_full_between_reads(home: Home, late: bool, retry: float) -
     await start(home)
     await fill_window_between_reads(home, retry, late=late)
     home.radio.script[KITCHEN] = [REFUSED]
-    home.radio.delays[KITCHEN, 2] = REFUSED
+    home.radio.delays[KITCHEN, SHORT] = REFUSED
     await home.until(2600)
     assert len(short_starts(home, retry + 90.2)) == 4
 
@@ -216,7 +217,7 @@ async def test_window_full_before_coverage_starts_over(
     await start(home)
     await fill_window_between_reads(home, RETRIES[3], late=late)
     start_coverage_over(home, change)
-    home.radio.delays[KITCHEN, 2] = REFUSED
+    home.radio.delays[KITCHEN, SHORT] = REFUSED
     await home.until(2700)
     # The first refusal and four retries
     assert short_starts(home, RETRIES[3] + 90.2) == [
@@ -232,59 +233,61 @@ async def test_window_full_before_failed_scans(home: Home) -> None:
     """Forget earlier 404s once the window was full, even if it isn't at the next read."""
     await start(home)
     await home.until(RETRIES[3] - 0.1)
-    home.radio.delays[KITCHEN, 2] = QUICK
-    # The window is full at 900.53. The last read before that is at 899.11, and the next scan
+    home.radio.delays[KITCHEN, SHORT] = QUICK
+    # The window is full at 900.53. The last read before that is at 896.52, and the next scan
     # already fails to start.
-    await home.until(898.5)
-    home.radio.delays[KITCHEN, 2] = BluetoothScanError("refused")
+    await home.until(896.53)
+    home.radio.delays[KITCHEN, SHORT] = BluetoothScanError("refused")
     await home.until(920)
-    home.radio.delays[KITCHEN, 2] = QUICK
-    await home.until(925)
+    home.radio.delays[KITCHEN, SHORT] = QUICK
+    # The first scan that works is read at 925.58
+    await home.until(926)
     # Scans work again, but for less than 75 of the last 90 seconds
     assert home.status(KITCHEN)["running"] is True
     assert home.covers(KITCHEN) is False
-    home.radio.delays[KITCHEN, 2] = REFUSED
+    home.radio.delays[KITCHEN, SHORT] = REFUSED
     await home.until(2700)
     # The first refusal and four retries
-    assert len(short_starts(home, 925)) == 5
+    assert len(short_starts(home, 926)) == 5
 
 
 async def test_window_full_at_last_read(home: Home) -> None:
     """Forget earlier 404s if the last read fills the window, as no other may follow."""
     await start(home)
     await home.until(RETRIES[3] - 0.1)
-    home.radio.delays[KITCHEN, 2] = QUICK
+    home.radio.delays[KITCHEN, SHORT] = QUICK
     # Too many scans fail for the window that ends at 900.53
     await home.until(820)
-    home.radio.delays[KITCHEN, 2] = BluetoothScanError("refused")
+    home.radio.delays[KITCHEN, SHORT] = BluetoothScanError("refused")
     await home.until(840)
-    home.radio.delays[KITCHEN, 2] = QUICK
-    await home.until(919)
+    home.radio.delays[KITCHEN, SHORT] = QUICK
+    await home.until(917.5)
     assert home.covers(KITCHEN) is False
-    # The read at 919.08 fills a later one, and the next read is about 2 seconds away. The
-    # new address ends the short scans before that, without a normal scan by their loop.
-    await home.until(919.2)
+    # The read at 917.52 fills a later one with the 15th scan since 841.65, and the next read
+    # is about 5 seconds away. The new address ends the short scans before that, without a
+    # normal scan by their loop.
+    await home.until(917.6)
     assert home.covers(KITCHEN) is True
     start_coverage_over(home, "ip_address")
-    home.radio.delays[KITCHEN, 2] = REFUSED
+    home.radio.delays[KITCHEN, SHORT] = REFUSED
     await home.until(2700)
     # The first refusal and four retries
-    assert len(short_starts(home, 919.2)) == 5
+    assert len(short_starts(home, 917.6)) == 5
 
 
 async def test_window_full_as_updates_stop(home: Home) -> None:
     """Forget earlier 404s if the window fills right before the short scans expire."""
     await start(home)
     await home.until(RETRIES[3] - 0.1)
-    home.radio.delays[KITCHEN, 2] = QUICK
+    home.radio.delays[KITCHEN, SHORT] = QUICK
     # The last update is at 856, so the scans expire at 901. The window is full at 900.53,
-    # and the last read before that is at 899.08.
+    # and the last read before that is at 896.52.
     await home.until(856)
     await update_now(home, more=False)
     await home.until(910)
     assert home.status(KITCHEN)["running"] is False
-    assert home.radio.sent(KITCHEN)[-1] == (899.11, 2)
-    home.radio.delays[KITCHEN, 2] = REFUSED
+    assert home.radio.sent(KITCHEN)[-1] == (896.55, SHORT)
+    home.radio.delays[KITCHEN, SHORT] = REFUSED
     await update_now(home, more=True)
     await home.until(2700)
     # The first refusal and four retries
@@ -294,18 +297,18 @@ async def test_window_full_as_updates_stop(home: Home) -> None:
 async def test_update_after_full_window_keeps_new_404(home: Home) -> None:
     """Count a 404 after a full window, also if an update runs right after it."""
     await start(home)
-    home.radio.delays[KITCHEN, 2] = QUICK
-    # The 404 comes half a second before the update at 270.5, and the answer to the normal
-    # scan's request after it
-    await home.until(268.5)
-    home.radio.script[KITCHEN] = [REFUSED]
+    home.radio.delays[KITCHEN, SHORT] = QUICK
+    # The 404 comes shortly before the update at 270.5, and the answer to the normal scan's
+    # request after it. For that, the read at 266.88 is slow.
+    await home.until(266)
+    home.radio.script[KITCHEN] = [1.9, REFUSED]
     home.radio.delays[KITCHEN, 30] = 3.5
     await home.until(270.4)
     assert home.radio.sent(KITCHEN)[-1][1] == 30
     await home.until(280)
     home.radio.delays[KITCHEN, 30] = QUICK
     refused = home.radio.sent(KITCHEN)[-1][0]
-    assert 269 < refused < 270.5
+    assert 268.5 < refused < 270.5
     await home.until(500)
     # The pause is over long before, but the normal scans have to cover first
     assert short_starts(home, 280)[0] >= refused + 90
@@ -314,7 +317,7 @@ async def test_update_after_full_window_keeps_new_404(home: Home) -> None:
 async def test_both_scans_refused_after_full_window(home: Home) -> None:
     """Count the 404 to a short scan, also if the normal scan after it is refused."""
     await start(home)
-    home.radio.delays[KITCHEN, 2] = QUICK
+    home.radio.delays[KITCHEN, SHORT] = QUICK
     await home.until(260)
     home.radio.script[KITCHEN] = [REFUSED, REFUSED]
     await home.until(400)
@@ -345,11 +348,11 @@ async def test_short_scans_reset_count_of_normal_ones(home: Home) -> None:
 async def test_coverage_after_accepted_retry(home: Home) -> None:
     """Never add the normal scans before a retry that worked to those after it."""
     await start(home)
-    # The read of the second short scan is refused, so the normal scan that starts at 154.65
+    # The read of the second short scan is refused, so the normal scan that starts at 160.65
     # counts
     await reply(home, 150.5, QUICK, QUICK, QUICK, QUICK, REFUSED)
-    await home.until(156)
-    assert home.radio.sent(KITCHEN, 154) == [(154.62, None), (154.65, 30)]
+    await home.until(162)
+    assert home.radio.sent(KITCHEN, 160) == [(160.62, None), (160.65, 30)]
     assert home.covers(KITCHEN) is False
     await home.until(241)
     assert home.covers(KITCHEN) is False
@@ -361,17 +364,17 @@ async def test_scan_that_may_be_replaced_allows_no_retry(home: Home) -> None:
     """Use what a normal scan heard after an unanswered short start, but not as coverage."""
     home.radio.hear(KITCHEN, [70])
     await home.start()
-    # A short scan starts every 2.06 seconds. The one at 57.31 isn't answered for 2
-    # seconds, and the next is refused. The normal start is still under way at 60.5, so the
+    # A short scan starts every 5.06 seconds. The one at 55.83 isn't answered, and the next,
+    # 3 seconds later, is refused. The normal start is still under way at 60.5, so the
     # update at 90.5 reads the scan, when the pause of 30 seconds is over.
-    await home.until(56)
-    home.radio.delays[KITCHEN, 2] = SILENT
-    home.radio.delays[KITCHEN, 30] = 1.5
-    await home.until(58)
-    home.radio.delays[KITCHEN, 2] = REFUSED
+    await home.until(55)
+    home.radio.delays[KITCHEN, SHORT] = SILENT
+    home.radio.delays[KITCHEN, 30] = 1.7
+    await home.until(57)
+    home.radio.delays[KITCHEN, SHORT] = REFUSED
     await home.until(61)
     del home.radio.delays[KITCHEN, 30]
-    assert home.radio.sent(KITCHEN, 59) == [(59.31, 2), (59.34, 30)]
+    assert home.radio.sent(KITCHEN, 58) == [(58.83, SHORT), (58.86, 30)]
     await reply(home, 90.5, 0.02)
     await home.until(91)
     assert home.state == "home"
@@ -436,8 +439,8 @@ async def test_retry_confirms_home_with_earlier_sighting(
         (False, [], 150.53, 240.56),
         # It ends before the update at 240.5 decides, but only just
         (True, [(0.05, BluetoothScanUnsupported("404"))], 150.58, 270.53),
-        # A start, 2 seconds of scanning, and a read that times out after 2 more
-        (True, [QUICK, SILENT], 154.56, 270.53),
+        # A start, 5 seconds of scanning, and a read that times out after 2 more
+        (True, [QUICK, SILENT], 157.56, 270.53),
         # Answered in time for a normal scan, but not for a short one
         (True, [3.0], 153.53, 270.53),
     ],
@@ -465,9 +468,10 @@ async def test_sighting_after_retry_has_its_scans_start(
         # The normal scan after the first retry starts at 153.53 and hears the tag, so the
         # departure is due 90 + 30 seconds later, while the second retry is over
         ([3.0], [REFUSED], 273.53),
-        # Short scans began at 270.53. At 360.5 that's 89.97 seconds ago.
-        ([3.0], [QUICK] * 200, 390.5),
-        # Here the scan starts at 155.53. The start of the second retry gets no answer until
+        # The scan starts at 157.56, so the departure is due at 277.56. The first short scan
+        # was read at 275.59. They began at 270.53, 89.97 seconds before the update at 360.5.
+        ([QUICK, SILENT], [QUICK] * 200, 390.5),
+        # Here the scan starts at 158.53. The start of the second retry gets no answer until
         # 274.53, so the first scan that counts is that of the update at 300.5.
         ([1.0, SILENT], [SILENT], 390.56),
     ],
@@ -487,7 +491,7 @@ async def test_retry_puts_off_departure(
 
 async def bedroom_on_normal_scans(home: Home) -> None:
     """Start with a bedroom that's too slow for short scans, but not for normal ones."""
-    home.radio.delays[BEDROOM, 2] = 3.0
+    home.radio.delays[BEDROOM, SHORT] = 3.0
     await start(home)
     await home.until(200)
     assert home.status(BEDROOM)["not_running_because"] == "short_scans_not_answered"
@@ -497,11 +501,11 @@ async def bedroom_on_normal_scans(home: Home) -> None:
 @pytest.mark.parametrize(
     ("retry", "away"),
     [
-        # When the bedroom has answered the read after 3 seconds, and then the start
-        (REFUSED, 273.53),
-        # The first short scan was read at 272.59, before this update decided. The next
-        # updates run every 30 seconds from 303.5 on.
-        (QUICK, 363.56),
+        # When the bedroom has answered the read and the start after 3 seconds each
+        (REFUSED, 276.5),
+        # The first short scan was read at 275.59, before this update decided. The next
+        # updates run every 30 seconds from 306.5 on.
+        (QUICK, 366.56),
     ],
     ids=["refused", "accepted"],
 )
@@ -512,8 +516,8 @@ async def test_retry_ends_while_update_waits(
     # In the scan that starts at 180.53
     home.radio.hear(KITCHEN, [190])
     await bedroom_on_normal_scans(home)
-    await reply(home, 270.5, 3.0, speaker=BEDROOM)
-    home.radio.delays[KITCHEN, 2] = retry
+    await reply(home, 270.5, 3.0, 3.0, speaker=BEDROOM)
+    home.radio.delays[KITCHEN, SHORT] = retry
     await home.until(400)
     assert home.changes[-1] == (away, "not_home")
 
@@ -566,27 +570,30 @@ async def test_normal_start_after_retry_fails(home: Home) -> None:
 
 
 @pytest.mark.parametrize(
-    ("late", "retry"),
+    ("late", "answers", "retry"),
     [
-        # A retry can take 6 seconds, and a scan may start up to 15 seconds after the last
-        # one's end at 150.53
-        (8.5, 158.93),
+        # A retry can take 9 seconds, and a scan may start up to 15 seconds after the last
+        # one's end at 150.53. This one takes 1.9 + 5 + 2, so the next scan starts at 165.33.
+        (6.0, [QUICK, 1.9, SILENT], 156.43),
         # No time is left for one, so it comes at the next update
-        (9.5, 189.53),
-        (14.0, 194.53),
+        (6.5, [], 186.53),
+        (14.0, [], 194.53),
     ],
 )
 async def test_retry_only_with_room_in_coverage(
-    home: Home, late: float, retry: float
+    home: Home, late: float, answers: list[Reply], retry: float
 ) -> None:
     """Leave a retry for later when a late update has to start a normal scan at once."""
     await start(home)
     await home.until(150.4)
+    home.radio.script[KITCHEN] = answers
     loop = home.hass.loop
     assert isinstance(loop, VirtualTimeLoop)
     loop.stall(late)
-    await home.until(170)
-    assert home.covers(KITCHEN) is True
+    # Also once the update after that has read the next scan
+    for now in (170, 190, 200):
+        await home.until(now)
+        assert home.covers(KITCHEN) is True
     await home.until(2400)
     assert short_starts(home)[1] == retry
     # None was used up meanwhile
@@ -602,23 +609,23 @@ async def test_refresh_during_retry(home: Home, answer: float, covers: bool) -> 
     The bedroom makes the second one slow, which puts off the next update.
     """
     await bedroom_on_normal_scans(home)
-    # The start takes a second, and the read times out at 275.53
+    # The start takes a second, and the read times out at 278.53
     await reply(home, 270.5, QUICK, 1.0, SILENT, 3.95)
     await home.until(272)
     await coordinator_of(home).async_refresh()
-    await home.until(279.43)
+    await home.until(282.43)
     home.radio.delays[BEDROOM] = 3.95
     refresh = home.hass.async_create_task(coordinator_of(home).async_refresh())
-    await home.until(287.4)
+    await home.until(290.4)
     assert refresh.done()
     del home.radio.delays[BEDROOM]
     # The scan is read 41.97 seconds after its start, plus the time for the answer
-    await reply(home, 317.5, answer)
-    await home.until(322)
+    await reply(home, 320.5, answer)
+    await home.until(325)
     assert home.radio.sent(KITCHEN, 271)[:3] == [
-        (273.53, None),
-        (275.53, 30),
-        (317.5, None),
+        (276.53, None),
+        (278.53, 30),
+        (320.5, None),
     ]
     assert home.covers(KITCHEN) is covers
 
@@ -655,20 +662,22 @@ async def test_unload_during_retry(home: Home) -> None:
     await home.until(151)
     assert await home.hass.config_entries.async_unload(home.entry.entry_id)
     await home.until(400)
-    assert home.radio.sent(KITCHEN, 150.52) == [(150.53, 2)]
+    assert home.radio.sent(KITCHEN, 150.52) == [(150.53, SHORT)]
 
 
 @pytest.mark.usefixtures("two_speakers")
 async def test_all_return_despite_retries(home: Home) -> None:
     """Return all speakers when one can't cover, though another one only refuses.
 
-    With 0.3 seconds for each answer, the bedroom listens for 69 of 90 seconds.
+    With 0.6 seconds for each answer, the bedroom listens for at most 73.2 of 90 seconds.
     """
-    home.radio.delays[BEDROOM] = 0.3
     await start(home)
-    await home.until(390)
+    home.radio.delays[BEDROOM] = 0.6
+    # The first update ended at 0.53 with nothing that blocked away. The one at 360.5 ends
+    # just over 6 minutes later.
+    await home.until(360)
     assert home.status(BEDROOM)["running"] is True
-    await home.until(396)
+    await home.until(368)
     for speaker in (KITCHEN, BEDROOM):
         assert home.status(speaker)["not_running_because"] == "away_not_confirmed"
     await home.until(1500)
@@ -684,7 +693,7 @@ async def test_normal_window_full_as_retry_starts(home: Home) -> None:
     """
     home.radio.script[KITCHEN] = [REFUSED]
     # Its first short scan is refused at 90.56. The normal scans count from 120.52 on.
-    home.radio.delays[KITCHEN, 2] = REFUSED
+    home.radio.delays[KITCHEN, SHORT] = REFUSED
     await home.start()
     await reply(home, 120.5, 0.02)
     # The retry and the normal scan after it are refused, at 210.59
@@ -693,7 +702,7 @@ async def test_normal_window_full_as_retry_starts(home: Home) -> None:
     # A pause of 30 seconds. The second one would be 90.
     assert home.radio.sent(KITCHEN, 210.5)[:4] == [
         (210.5, None),
-        (210.53, 2),
+        (210.53, SHORT),
         (210.56, 30),
         (270.5, 30),
     ]

@@ -245,9 +245,11 @@ BLUETOOTH_RETRY_PAUSES: Final = (30, 90, 180, 300)
 
 # Short scans, which speakers run back to back while a tracked device has a room sensor.
 # In seconds.
-BLUETOOTH_SHORT_SCAN: Final = 2
-# Also how long after a request that failed the next scan starts, at the earliest
+BLUETOOTH_SHORT_SCAN: Final = 5
 BLUETOOTH_SHORT_TIMEOUT: Final = 2
+# The least time from one request to start a scan to the next, for when one fails. A
+# speaker can refuse to start one for about 2 seconds after the scan before it.
+BLUETOOTH_SHORT_PAUSE: Final = 3
 # The longest that a retry of short scans puts off the next normal scan: a start and a
 # read that each take the timeout, and the scan. It must fit in BLUETOOTH_MAX_SCAN_GAP.
 BLUETOOTH_SHORT_RETRY: Final = BLUETOOTH_SHORT_SCAN + 2 * BLUETOOTH_SHORT_TIMEOUT
