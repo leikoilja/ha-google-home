@@ -86,6 +86,8 @@ def cluster(first: float, count: int) -> list[float]:
         # 15 scans are the 75 seconds needed, and 14 are 70
         (scans(*every(5.3, 15)), 90, True),
         (scans(*every(5.3, 14)), 90, False),
+        # Also at times at which adding them up gives a tiny bit less
+        (scans(*every(5.1, 15, 1018.88)), 1108.88, True),
         # After 80 seconds it heard for 80, but it's not 90 seconds yet
         (scans(*every(5.0, 16)), 80, False),
         (scans(*every(5.0, 17)), 89.9, False),

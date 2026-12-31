@@ -33,6 +33,7 @@ from .speaker_home import (
     Home,
     coordinator_of,
     fixture_home,  # noqa: F401
+    reply,
 )
 from .test_coordinators import runtime
 from .test_missing_devices import found
@@ -109,7 +110,13 @@ async def test_speaker_on_normal_scans(home: Home) -> None:
     """Count normal scans as such, also while they fail or a retry runs."""
     home.radio.delays[KITCHEN, SHORT] = REFUSED
     await home.start()
+    # A little quicker, so that the update at 150.5 surely comes 90 seconds after this scan
+    # and tries a short one, which the check at 155.5 finds
+    await reply(home, 60.5, 0.02)
+    await reply(home, 150.5, QUICK, QUICK, SILENT)
     await home.until(200)
+    assert (150.53, SHORT) in home.radio.sent(KITCHEN)
+    assert (155.56, None) in home.radio.sent(KITCHEN)
     home.radio.offline.add(KITCHEN)
     await home.until(400.6)
     assert checks(home, KITCHEN) == (0, 0, 80, 0)

@@ -35,6 +35,7 @@ from .speaker_home import (
     REFUSED,
     ROOM,
     SHORT,
+    SILENT,
     TAG,
     TRACKER,
     TRACKING,
@@ -231,6 +232,31 @@ async def test_room_after_a_failed_update(home: Home, google: Mock) -> None:
     assert (home.state, room(home)) == ("home", "Kitchen")
 
 
+async def test_new_readings_after_unavailable(home: Home, google: Mock) -> None:
+    """Forget the readings with the room when the tracker stops showing home.
+
+    Another speaker makes every update fail, but the kitchen's short scans go on.
+    """
+    google.return_value = [kitchen_speaker(), found("office", None, name="Office")]
+    home.radio.hear(KITCHEN, range(400))
+    home.radio.varying = {KITCHEN}
+    await home.start()
+    move(home, KITCHEN, "Kitchen")
+    await home.until(40)
+    office = runtime(home.entry).account.data["office"]
+    office.ip_address, office.auth_token = "10.0.0.9", "token"
+    home.radio.delays["office"] = RuntimeError("unexpected")
+    # The tracker was last confirmed at 30.53, so it stops showing home at 330.53
+    await home.until(331)
+    home.radio.delays["office"] = QUICK
+    await coordinator_of(home).async_refresh()
+    assert home.state == "home"
+    await home.until(336)
+    assert room(home) == "unknown"
+    await home.until(346)
+    assert room(home) == "Kitchen"
+
+
 async def test_room_after_a_clock_jump(home: Home) -> None:
     """Forget the room together with everything else that depends on the time."""
     home.radio.hear(KITCHEN, range(200))
@@ -261,7 +287,8 @@ async def test_room_after_a_reload(home: Home) -> None:
     [
         ("disabled", 100, 110.5),
         ("no longer listed", 100, 105.5),
-        ("404", 100, 105.5),
+        # It comes at 136.79, and the speaker is then asked for a normal scan for 4 seconds
+        ("404", 136.79, 140.5),
         # The last scan before it starts at 91.25
         ("silent", 151.25, 155.5),
     ],
@@ -286,7 +313,9 @@ async def test_speaker_drops_out(
         runtime(home.entry).client.bluetooth_source_ids = {BEDROOM}
         coordinator_of(home).graph_changed()
     elif event == "404":
+        await home.until(133)
         home.radio.script[KITCHEN] = [REFUSED]
+        home.radio.delays[KITCHEN, 30] = SILENT
     else:
         home.radio.offline.add(KITCHEN)
     await home.until(latest + 0.1)

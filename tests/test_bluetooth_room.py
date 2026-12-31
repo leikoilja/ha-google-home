@@ -55,8 +55,8 @@ def choose(readings: dict[str, list[int]], held: Place | None = None) -> Place |
         # A held one that is the strongest stays
         ({"kitchen": [-50, -50], "bedroom": [-60, -60]}, KITCHEN, KITCHEN),
         # One outlier switches nothing, on either side
-        ({"kitchen": [-60, -60], "bedroom": [-75, -74, -30]}, KITCHEN, KITCHEN),
-        ({"kitchen": [-60, -61, -80], "bedroom": [-65, -65]}, KITCHEN, KITCHEN),
+        ({"kitchen": [-60, -60], "bedroom": [-62, -61, -30]}, KITCHEN, KITCHEN),
+        ({"kitchen": [-60, -61, -80], "bedroom": [-62, -62]}, KITCHEN, KITCHEN),
         # An exact tie for the strongest chooses none, and takes over from none
         ({"kitchen": [-60, -60], "bedroom": [-60, -60]}, None, None),
         (
