@@ -1,7 +1,7 @@
 """Tests for sharing tag sightings with Bermuda.
 
 They use Home Assistant's own Bluetooth integration, its storage and the device registry,
-in simulated time; see bermuda_home.py. Bermuda itself isn't a test dependency.
+in simulated time; see speaker_home.py. Bermuda itself isn't a test dependency.
 """
 
 # The entry's storage and Bluetooth's manager have no public way to look inside
@@ -37,7 +37,7 @@ from homeassistant.helpers import area_registry as ar, device_registry as dr
 
 # The home fixture is imported for pytest, which finds it here by its name
 # pylint: disable-next=unused-import
-from .bermuda_home import (
+from .speaker_home import (
     BEDROOM,
     KITCHEN,
     SHARING,

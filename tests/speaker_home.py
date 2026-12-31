@@ -7,7 +7,7 @@ ones. The speakers' replies are invented, and Bermuda is only an entry with a ve
 import asyncio
 from collections.abc import AsyncIterator, Iterable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -21,7 +21,12 @@ from pytest_homeassistant.common import (
 
 from custom_components.google_home.bermuda import scanner_id
 from custom_components.google_home.bermuda_scanner import SpeakerScanner
-from custom_components.google_home.bluetooth import BluetoothScanError, BluetoothScanner
+from custom_components.google_home.bluetooth import (
+    BluetoothScanError,
+    BluetoothScanner,
+    BluetoothScanUnsupported,
+)
+from custom_components.google_home.bluetooth_coordinator import BluetoothCoordinator
 from custom_components.google_home.models import GoogleHomeDevice
 from custom_components.google_home.types import BluetoothJsonDict
 
@@ -33,6 +38,7 @@ from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.setup import async_setup_component
 
+from .conftest import SPEAKER_ID
 from .test_bluetooth import BLUETOOTH, heard, subentry
 from .test_coordinators import runtime
 from .test_unsupported_devices import SPEAKER
@@ -52,6 +58,10 @@ WALL = 1_800_000_000.0
 # What a speaker does with a request: the seconds until it answers, an error it answers
 # with at once, or both
 type Reply = float | Exception | tuple[float, Exception]
+REFUSED = (QUICK, BluetoothScanUnsupported("404"))
+SILENT = 10.0
+# What makes a speaker's coverage start over
+CHANGES = ["ip_address", "auth_token", "clock"]
 
 
 def tag(delay: int = 0) -> ConfigSubentry:
@@ -285,3 +295,46 @@ async def fixture_home(
             await hass.config_entries.async_unload(config_entry.entry_id)
         await hass.async_block_till_done()
     assert not radio.overlaps
+
+
+def coordinator_of(home: Home) -> BluetoothCoordinator:
+    """Return the Bluetooth coordinator."""
+    coordinator = runtime(home.entry).bluetooth
+    assert isinstance(coordinator, BluetoothCoordinator)
+    return coordinator
+
+
+def leases(home: Home) -> dict[str | None, float]:
+    """Return until when each speaker counts, by device ID, to 2 decimals."""
+    history = coordinator_of(home).history
+    return {row.source_id: round(row.deadline, 2) for row in history.sources.values()}
+
+
+def confirmed(home: Home) -> float:
+    """Return when the tag's state was last confirmed."""
+    return round(coordinator_of(home).history.trackers["tag"].confirmed, 2)
+
+
+async def reply(
+    home: Home, update: float, *replies: Reply, speaker: str = KITCHEN
+) -> None:
+    """Set what a speaker does with its requests from an update on, the first a read."""
+    await home.until(update - 0.1)
+    home.radio.script[speaker] = [*replies]
+
+
+async def update_now(home: Home, *, more: bool) -> None:
+    """Run an update now, and tell whether more follow every 30 seconds."""
+    coordinator = coordinator_of(home)
+    coordinator.update_interval = timedelta(seconds=30) if more else None
+    await coordinator.async_refresh()
+
+
+def start_coverage_over(home: Home, change: str) -> None:
+    """Give the kitchen a new address or token, or let the clock jump."""
+    if change == "clock":
+        coordinator_of(home).history.generation += 1
+        home.scanner.reset_clock()
+    else:
+        speaker = runtime(home.entry).account.data[SPEAKER_ID]
+        setattr(speaker, change, NEW_ADDRESS if change == "ip_address" else "new token")

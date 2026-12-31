@@ -1,8 +1,9 @@
 """Tests for asking a speaker again after it answered a normal scan with 404.
 
 They use the fake speakers and clock of test_bluetooth.py, so each update is instant and
-runs exactly when a test says. The retries of short scans, and the tests about normal ones
-that need Home Assistant's own timing, are in test_bermuda_retries.py.
+runs exactly when a test says. The tests that need Home Assistant's own timing are in
+test_normal_scan_retries.py, and those of the retries of short scans in
+test_short_scan_retries.py.
 """
 
 # The late replies are told apart by the count that they must not change

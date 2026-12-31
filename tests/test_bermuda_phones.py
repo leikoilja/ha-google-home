@@ -1,6 +1,6 @@
 """Tests for sharing phones tracked by IRK with Bermuda, one by one.
 
-They run in simulated time with invented keys; see bermuda_home.py. Private BLE Device is
+They run in simulated time with invented keys; see speaker_home.py. Private BLE Device is
 Home Assistant's own. Bermuda is only an entry, whose Area sensor the tests make: the real
 one adds it, with the IRK as its unique ID, once it has found the phone.
 """
@@ -25,7 +25,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 
 # The home fixture is imported for pytest, which finds it here by its name
 # pylint: disable-next=unused-import
-from .bermuda_home import (
+from .speaker_home import (
     BEDROOM,
     KITCHEN,
     QUICK,
@@ -181,7 +181,7 @@ async def test_one_phone_changes_the_scans_of_all_speakers(home: Home) -> None:
 async def test_phone_after_a_speaker_refused_short_scans(home: Home) -> None:
     """Share only the chosen phone again once a speaker stops answering with 404.
 
-    The times of the retries are tested in test_bermuda_retries.py.
+    The times of the retries are tested in test_short_scan_retries.py.
     """
     hear(home, ADDRESS, OTHER_ADDRESS)
     home.radio.delays[KITCHEN, 2] = (QUICK, BluetoothScanUnsupported("404"))

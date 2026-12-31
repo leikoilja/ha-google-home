@@ -1,6 +1,6 @@
 """Tests for the short scans that speakers run while they share with Bermuda.
 
-They run in simulated time with Home Assistant's own scheduling; see bermuda_home.py. The
+They run in simulated time with Home Assistant's own scheduling; see speaker_home.py. The
 expected times follow from that schedule and the rules in const.py: an update every 30
 seconds at half past the second, a scan of 2 seconds with two requests, and coverage once
 75 of the last 90 seconds were listened to.
@@ -18,16 +18,17 @@ from custom_components.google_home.bluetooth import (
     BluetoothScanUnsupported,
     ShortScans,
 )
-from custom_components.google_home.bluetooth_coordinator import BluetoothCoordinator
 from custom_components.google_home.const import DOMAIN
 
 # ruff sorts homeassistant as first-party, pylint as third-party
 # pylint: disable=wrong-import-order
 from homeassistant.helpers import entity_registry as er
 
+from .conftest import SPEAKER_ID, kitchen_speaker
+
 # The home fixture is imported for pytest, which finds it here by its name
 # pylint: disable-next=unused-import
-from .bermuda_home import (
+from .speaker_home import (
     BEDROOM,
     KITCHEN,
     NEW_ADDRESS,
@@ -37,10 +38,12 @@ from .bermuda_home import (
     WALL,
     Home,
     Reply,
+    confirmed,
+    coordinator_of,
     fixture_home,  # noqa: F401
+    leases,
     tag,
 )
-from .conftest import SPEAKER_ID, kitchen_speaker
 from .test_coordinators import runtime
 from .test_missing_devices import found
 from .test_unsupported_devices import SUPPORTED
@@ -353,24 +356,6 @@ async def test_speakers_that_drop_out_in_turn_end_sharing(
     await home.until(1500)
     assert home.state == "not_home"
     assert caplog.text.count("return to normal scans") == 1
-
-
-def coordinator_of(home: Home) -> BluetoothCoordinator:
-    """Return the Bluetooth coordinator."""
-    coordinator = runtime(home.entry).bluetooth
-    assert isinstance(coordinator, BluetoothCoordinator)
-    return coordinator
-
-
-def leases(home: Home) -> dict[str | None, float]:
-    """Return until when each speaker counts, by device ID, to 2 decimals."""
-    history = coordinator_of(home).history
-    return {row.source_id: round(row.deadline, 2) for row in history.sources.values()}
-
-
-def confirmed(home: Home) -> float:
-    """Return when the tag's state was last confirmed."""
-    return round(coordinator_of(home).history.trackers["tag"].confirmed, 2)
 
 
 @pytest.mark.usefixtures("two_speakers")
