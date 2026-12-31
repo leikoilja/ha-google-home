@@ -5,6 +5,7 @@ seconds, as long as the speaker answers quickly. Each is read 5.06 seconds after
 The rooms are chosen at 5.5, 10.5 and so on, and the trackers update at 30.5, 60.5 and so on.
 """
 
+import json
 import logging
 from unittest.mock import Mock
 
@@ -12,6 +13,7 @@ import pytest
 
 from custom_components.google_home.bluetooth import BluetoothScanError
 from custom_components.google_home.const import DOMAIN
+from custom_components.google_home.diagnostics import async_get_config_entry_diagnostics
 
 # ruff sorts homeassistant as first-party, pylint as third-party
 # pylint: disable=wrong-import-order
@@ -419,3 +421,49 @@ async def test_switch_off_removes_the_sensor(
         ] == ["Room sensor turned on or off, reloading..."]
     assert entities.async_get(ROOM) is None
     assert entities.async_get(TRACKER) is not None
+
+
+async def test_no_room_in_diagnostics(home: Home) -> None:
+    """Show how the speakers scan, but not where the device is."""
+    home.radio.hear(KITCHEN, range(100))
+    await start(home)
+    move(home, KITCHEN, "Pantry")
+    await home.until(60)
+    assert room(home) == "Pantry"
+    diagnostics = await async_get_config_entry_diagnostics(home.hass, home.entry)
+    assert "Pantry" not in json.dumps(diagnostics)
+
+
+async def test_leftovers_of_the_bermuda_link(home: Home) -> None:
+    """Load an entry that shared a tag with Bermuda, a link that was never released."""
+    data = {"mac": TAG, "additional_departure_delay": 0, "share_with_bermuda": True}
+    home.hass.config_entries.async_add_subentry(
+        home.entry, subentry(data, "tag", "Tag")
+    )
+    connections = {
+        (dr.CONNECTION_BLUETOOTH, "02:00:00:00:00:01"),
+        (dr.CONNECTION_NETWORK_MAC, "02:00:00:00:00:02"),
+    }
+    devices = dr.async_get(home.hass)
+    device = devices.async_get_or_create(
+        config_entry_id=home.entry.entry_id,
+        identifiers={(DOMAIN, KITCHEN)},
+        connections=connections,
+    )
+    home.radio.hear(KITCHEN, range(100))
+    await home.start({**TRACKING, "bluetooth_bermuda": True})
+    await home.until(100)
+    assert home.state == "home"
+    # Normal scans, and no room sensor
+    assert {what for _, what in home.radio.sent(KITCHEN)} == {None, 30}
+    assert home.hass.states.get(ROOM) is None
+    kept = devices.async_get_device_by_identifier(
+        (DOMAIN, KITCHEN), home.entry.entry_id
+    )
+    assert kept is not None
+    assert kept.id == device.id
+    assert kept.connections == connections
+    diagnostics = await async_get_config_entry_diagnostics(home.hass, home.entry)
+    # The saved option is shown as it is
+    assert json.dumps(diagnostics).count("bermuda") == 1
+    assert "short_scans" not in home.scanner.diagnostics()[KITCHEN]

@@ -166,11 +166,10 @@ async def test_requests_of_short_scans(home: Home) -> None:
         (40.62, None),
         (40.65, SHORT),
     ]
-    assert home.status(KITCHEN) == {
-        "running": True,
-        "not_running_because": None,
-        "listened_in_presence_window": 10.0,
-    }
+    status = home.status(KITCHEN)
+    assert status["running"] is True
+    assert status["not_running_because"] is None
+    assert status["listened_in_presence_window"] == 10.0
 
 
 async def test_same_requests_without_a_room_sensor(home: Home) -> None:

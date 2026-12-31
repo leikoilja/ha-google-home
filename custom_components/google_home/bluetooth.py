@@ -28,7 +28,7 @@ returns to the normal scans when that doesn't work well enough.
 
 import asyncio
 import base64
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
@@ -97,9 +97,18 @@ IRK_LENGTH = 16
 class BluetoothScanError(Exception):
     """Error to indicate a device didn't start a Bluetooth scan or return its results."""
 
+    def __init__(self, message: str, reason: str = "no_answer") -> None:
+        """Create the error with a reason to count it by, for diagnostics."""
+        super().__init__(message)
+        self.reason = reason
+
 
 class BluetoothScanUnsupported(BluetoothScanError):
     """Error to indicate a device has no Bluetooth scan endpoint."""
+
+    def __init__(self, message: str) -> None:
+        """Create the error of a 404."""
+        super().__init__(message, "404")
 
 
 async def async_start_bluetooth_scan(
@@ -140,7 +149,9 @@ async def async_get_bluetooth_scan_results(
             ),
         )
     except UnexpectedResponseError:
-        raise BluetoothScanError(f"{device.name} returned no list of results") from None
+        raise BluetoothScanError(
+            f"{device.name} returned no list of results", "invalid_reply"
+        ) from None
     return [
         {"mac_address": sighting.mac_address, "rssi": sighting.rssi}
         for sighting in sightings
@@ -170,7 +181,9 @@ async def _async_bluetooth_request[T](
     except NotFoundError:
         raise BluetoothScanUnsupported(f"{device.name} returned 404") from None
     except StatusError as err:
-        raise BluetoothScanError(f"{device.name} returned {err.status}") from None
+        raise BluetoothScanError(
+            f"{device.name} returned {err.status}", str(err.status)
+        ) from None
     except (InvalidJsonError, RequestError) as err:
         cause = err.__cause__
         # A reply that isn't valid JSON or UTF-8 is a ValueError. Another decoder
@@ -179,7 +192,10 @@ async def _async_bluetooth_request[T](
         if isinstance(err, InvalidJsonError) and not isinstance(cause, ValueError):
             assert cause is not None
             raise cause from None
-        raise BluetoothScanError(f"{device.name} didn't answer: {cause!r}") from cause
+        raise BluetoothScanError(
+            f"{device.name} didn't answer: {cause!r}",
+            "invalid_reply" if isinstance(err, InvalidJsonError) else "no_answer",
+        ) from cause
     # A request aiohttp won't send, such as with a control character in the token
     except ValueError as err:
         raise BluetoothScanError(f"{device.name} didn't answer: {err!r}") from err
@@ -404,6 +420,20 @@ class ShortScans:
 
 
 @dataclass
+class SpeakerCounts:
+    """How a speaker's short scans went since the last reload, for diagnostics."""
+
+    # Checks, one every few seconds, by how the speaker scanned then: with short scans,
+    # normal ones or not at all
+    checks: Counter[str] = field(default_factory=Counter)
+    # Those with short scans in which it had listened enough
+    enough_listening: int = 0
+    # Requests for short scans, and those that failed by reason
+    requests: int = 0
+    failed: Counter[str] = field(default_factory=Counter)
+
+
+@dataclass
 class SpeakerScan:
     """Bluetooth scan state of one speaker. Times are monotonic, in seconds."""
 
@@ -490,6 +520,11 @@ class BluetoothScanner:
         self.has_rooms = any(device.room_sensor for device in self.tracked)
         self.runs_short_scans = (
             self.has_rooms and not account.config_entry.pref_disable_polling
+        )
+        # By device ID, also of speakers that Google has stopped listing since
+        self._counts: defaultdict[str, SpeakerCounts] = defaultdict(SpeakerCounts)
+        self._counting_since = dt_util.utc_from_timestamp(
+            bluetooth_storage.utc_timestamp()
         )
         self._excluded = set(excluded)
         # Speakers that scan, by device ID
@@ -757,7 +792,8 @@ class BluetoothScanner:
         now = monotonic()
         wall_now = dt_util.utcnow()
         speakers: dict[str, dict[str, object]] = {}
-        for device_id in self._account.data or {}:
+        listed = self._account.data or {}
+        for device_id in dict.fromkeys([*listed, *self._counts]):
             excluded = device_id in self._excluded or async_device_disabled(
                 self._account.hass, self._account.config_entry, device_id
             )
@@ -796,6 +832,8 @@ class BluetoothScanner:
             if self.has_rooms:
                 short = speaker.short if speaker is not None else None
                 running = short is not None and not short.refused
+                counts = self._counts.get(device_id, SpeakerCounts())
+                speakers[device_id]["listed"] = device_id in listed
                 speakers[device_id]["short_scans"] = {
                     "running": running,
                     "not_running_because": None
@@ -804,13 +842,47 @@ class BluetoothScanner:
                     "listened_in_presence_window": round(short.listened(now), 1)
                     if short is not None
                     else None,
+                    # Tells the counts since one reload from those since the next
+                    "counting_since": dt_util.as_local(
+                        self._counting_since
+                    ).isoformat(),
+                    "checks": {
+                        kind: counts.checks[kind]
+                        for kind in ("short_scans", "normal_scans", "not_scanning")
+                    },
+                    "checks_with_enough_listening": counts.enough_listening,
+                    "requests": counts.requests,
+                    "failed_requests": dict(counts.failed),
                 }
         return speakers
+
+    def count_checks(self) -> None:
+        """Count how each speaker scans now, for diagnostics.
+
+        A speaker that Google lists, and that isn't excluded or disabled, counts from now
+        on, also after that changes. Else one that dropped out would look healthy.
+        """
+        account, now = self._account, monotonic()
+        for device_id in account.data or {}:
+            if device_id not in self._excluded and not async_device_disabled(
+                account.hass, account.config_entry, device_id
+            ):
+                self._counts.setdefault(device_id, SpeakerCounts())
+        for device_id, counts in self._counts.items():
+            if (speaker := self._speakers.get(device_id)) is None:
+                counts.checks["not_scanning"] += 1
+            elif speaker.short is None or speaker.short.trying:
+                counts.checks["normal_scans"] += 1
+            else:
+                counts.checks["short_scans"] += 1
+                counts.enough_listening += speaker.short.covers(now)
 
     def _not_running_because(self, device_id: str) -> str:
         """Return why a speaker runs no short scans, for diagnostics."""
         if not self.runs_short_scans:
             return "polling_off"
+        if device_id not in self._speakers:
+            return "not_scanning"
         if self._all_normal:
             return "away_not_confirmed"
         if device_id in self._normal_only:
@@ -1293,6 +1365,8 @@ class BluetoothScanner:
         """Run one short scan and apply it."""
         start = monotonic()
         speaker.short_unanswered = True
+        counts = self._counts[device_id]
+        counts.requests += 1
         try:
             await async_start_bluetooth_scan(
                 self._session,
@@ -1311,10 +1385,12 @@ class BluetoothScanner:
             await asyncio.sleep(BLUETOOTH_SHORT_SCAN)
             if not owns_request():
                 return
+            counts.requests += 1
             results = await async_get_bluetooth_scan_results(
                 self._session, device, timeout=BLUETOOTH_SHORT_TIMEOUT
             )
-        except BluetoothScanUnsupported:
+        except BluetoothScanUnsupported as err:
+            counts.failed[err.reason] += 1
             if owns_request():
                 self._forget_refusals(device_id, speaker)
                 self._short_refused.setdefault(device_id, Retries())
@@ -1325,6 +1401,7 @@ class BluetoothScanner:
                     speaker.short_unanswered = False
                 short.stopping = True
         except BluetoothScanError as err:
+            counts.failed[err.reason] += 1
             _LOGGER.debug("Short Bluetooth scan failed: %s", err)
             # Not from a failed read, which would make a retry take too long
             await asyncio.sleep(max(0.0, start + BLUETOOTH_SHORT_PAUSE - monotonic()))

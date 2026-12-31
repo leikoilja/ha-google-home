@@ -56,7 +56,7 @@ class BluetoothCoordinator(DataUpdateCoordinator[dict[str, TrackerUpdate]]):
             entry.async_on_unload(
                 async_track_time_interval(
                     hass,
-                    self._choose_rooms,
+                    self._check_rooms,
                     timedelta(seconds=BLUETOOTH_ROOM_INTERVAL),
                     name=f"{entry.title} rooms",
                     cancel_on_shutdown=True,
@@ -103,10 +103,14 @@ class BluetoothCoordinator(DataUpdateCoordinator[dict[str, TrackerUpdate]]):
             self._schedule_expiry()
 
     @callback
-    def _choose_rooms(self, _now: datetime) -> None:
-        """Choose the rooms again, between updates too, and show them if one changed."""
+    def _check_rooms(self, _now: datetime) -> None:
+        """Count how the speakers scan, and show the rooms again if one changed.
+
+        Also between updates, which are too rare for that.
+        """
         if self._stopped or not self.scanner.current():
             return
+        self.scanner.count_checks()
         if (updates := self.scanner.choose_rooms()) is not None:
             self.data = updates
             self.async_update_listeners()
