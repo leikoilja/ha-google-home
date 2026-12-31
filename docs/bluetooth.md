@@ -113,7 +113,7 @@ Each phone or tag you track can get a **Room** sensor. It shows the area of the 
 ### Before you turn it on
 
 - **Ask the phone's owner.** Everyone who can sign in to your Home Assistant can see the room.
-- **Home Assistant records the room in its history,** for 10 days by default. If you don't want that, [exclude the sensor](https://www.home-assistant.io/integrations/recorder/#configure-filter) and restart Home Assistant before you turn it on. Its entity ID is normally `sensor.`, the device's name and the word for _room_ in your language, such as `sensor.alex_s_phone_room`. Check the ID once the sensor is there.
+- **Home Assistant records the room in its history,** for 10 days by default. If you don't want that, [exclude the sensor](https://www.home-assistant.io/integrations/recorder/#configure-filter) and restart Home Assistant before you turn it on. Its entity ID is normally `sensor.`, the area of the phone or tag if you've set one, its name and the word for _room_, such as `sensor.alex_s_phone_room`. That word is translated in some languages and English in others, see [Entity names in other languages](entities.md#entity-names-in-other-languages). Check the ID once the sensor is there. If it's different, correct the filter and restart again.
 - **It affects all your Bluetooth trackers,** not only this device's. See [What changes for your trackers](#what-changes-for-your-trackers).
 
 ### Turn on the room sensor
@@ -126,13 +126,13 @@ The sensor is on the device's page, under **Diagnostic**. It shows `unknown` for
 
 The integration compares what each speaker heard in the last 60 seconds. It ignores signals weaker than -80 dBm. A speaker needs two readings to show a new room, and one to keep it. To replace the room shown, another one must be at least 5 dB stronger.
 
-To remove the sensor, turn the switch off in the same place. What Home Assistant has recorded stays until it's purged. Your speakers go back to normal scans once no device has a room sensor.
+To remove the sensor, turn the switch off in the same place. Disabling the sensor isn't enough: the speakers then keep their shorter scans. What Home Assistant has recorded stays until it's purged. Your speakers go back to normal scans once no device has a room sensor.
 
 ### What changes for your trackers
 
 While at least one device has a room sensor, all speakers scan for 5 seconds at a time, one scan right after the other, instead of 30 seconds at a time. Your trackers use the same scans. They still decide whether you're home about every 30 seconds.
 
-- **`not_home` can come later.** After a restart or reload, the speakers first confirm it about 30 to 60 seconds later than with normal scans. If speakers often answer slowly or not at all, it can take many minutes, and a tracker can show `unavailable` in between.
+- **`not_home` can come later.** After a restart or reload, the speakers first confirm it about 30 to 60 seconds later than with normal scans. If even one speaker often takes more than about a third of a second to answer, or doesn't answer, it can take many minutes, and a tracker can show `unavailable` in between.
 - **A tracker can show `not_home` by mistake more often,** mainly for a device that the speakers rarely hear. A speaker can miss a signal that is sent between two scans.
 - **A device that's barely in range can show `home` more often,** and the values in the [`speakers` attribute](#see-which-speakers-hear-a-device) can be a little stronger, because the strongest of several scans counts.
 - **Your speakers get about 6 times as many Bluetooth requests.** Whether that affects the sound they play isn't known. If you notice dropouts, turn the room sensors off.
@@ -148,18 +148,20 @@ A speaker on normal scans still counts for your trackers, but not for the room. 
 - **A speaker doesn't answer any short scan within 2 seconds, or answers each one with an error other than HTTP 404:** it goes back within about 2 minutes, until you reload the integration.
 - **Its short scans worked at first, but none has for 90 seconds:** it goes back, and starts short scans again once it answers a normal one.
 - **It answers a short scan with HTTP 404 (not found):** it goes back at once, as it might be starting up. It tries again up to four times: when its normal scans have run without a break for 90 seconds, and 30 seconds have passed since the 404, then 90, 180 and 300 seconds since each try that didn't last. The first try normally comes about 2 minutes after the 404. After the last one, it keeps its normal scans until you reload the integration. A try can delay `not_home` by a few minutes if you leave around the same time.
-- **Your speakers can't confirm `not_home` for 6 minutes:** they all go back until you reload the integration, and the log says so. Time in which a speaker hasn't answered at all for 90 seconds doesn't count, so one unplugged speaker normally doesn't cause this. But after about 10 minutes in a row, they always go back.
+- **Your speakers can't confirm `not_home` for 6 minutes:** they all go back until you reload the integration, and the log says so. Time in which a speaker hasn't answered at all for 90 seconds doesn't count, so one unplugged speaker normally doesn't cause this. But while any speaker is still [active](#how-the-tracker-works), they always go back after about 10 minutes in a row.
 
 One slow speaker can be enough to make them all go back: if it regularly takes more than about half a second to answer, it can't listen for 75 of 90 seconds. About a minute earlier, the log can warn that this speaker "has not provided continuous Bluetooth coverage". Improve its Wi-Fi connection, [stop using it for Bluetooth tracking](#tracker-is-unavailable) if your other speakers cover its room, or turn the room sensors off. After a reload alone, the same happens again.
+
+A speaker that takes between about a third and half a second listens for long enough only some of the time. Nothing goes back then, but `not_home` can come minutes later. In diagnostics, its `checks_with_enough_listening` is then clearly lower than the number of `short_scans` under `checks`.
 
 To see how a speaker scans, [download diagnostics](troubleshooting.md#download-diagnostics). For each speaker, `short_scans` shows whether they're `running`, and otherwise why not, in `not_running_because`:
 
 | Reason                      | What to do                                                                                                   |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `no_normal_scan_yet`        | Wait a minute. Short scans start after the speaker's first normal scan. If this stays, the speaker doesn't answer: see [Tracker is unavailable](#tracker-is-unavailable). |
-| `not_scanning`              | The speaker is excluded, disabled, has no known address or doesn't support Bluetooth scans.                   |
+| `not_scanning`              | The speaker is excluded, disabled, no longer in your Google account's list, has no known address or doesn't support Bluetooth scans. |
 | `short_scans_not_supported` | The speaker answered with HTTP 404. Give it 15 minutes to try again, then reload the integration.            |
-| `short_scans_not_answered`  | The speaker is too slow for short scans. Improve its Wi-Fi connection, then reload the integration.          |
+| `short_scans_not_answered`  | The speaker is too slow for short scans, or answered each one with an error. [Debug logs](troubleshooting.md#collect-debug-logs) show which. If it's too slow, improve its Wi-Fi connection. Then reload the integration. |
 | `away_not_confirmed`        | All speakers went back. Reload the integration and download diagnostics again 3 to 5 minutes later. The speaker with the lowest `listened_in_presence_window` is the one that's too slow. |
 | `polling_off`               | [Turn polling back on](configuration.md#turn-off-polling).                                                    |
 | `failed`                    | Something unexpected went wrong. [Collect debug logs](troubleshooting.md#collect-debug-logs) and open an issue. |
@@ -232,7 +234,7 @@ If no line names a speaker, the integration doesn't scan with it: it's excluded 
 - The IRKs and MAC addresses you enter, and the IRKs you copy from Private BLE Device, are stored in Home Assistant's configuration, like the master token. The integration doesn't send them to your speakers, log them, or show them in entity attributes or the [diagnostics file](troubleshooting.md#download-diagnostics).
 - The speakers hear every Bluetooth device nearby, including your neighbors'. The integration keeps only whether your tracked devices were heard, by which speakers and how strongly. It doesn't store or log other addresses.
 - The integration gets the scan results from your speakers over your local network and doesn't send them anywhere.
-- A [room sensor](#show-which-room-a-device-is-in) shows everyone who can sign in to your Home Assistant which room a device is probably in, and Home Assistant records it in its history unless you exclude it. The integration itself keeps the readings behind it for about a minute, in memory only. The diagnostics file shows how your speakers scan, but neither rooms nor readings.
+- A [room sensor](#show-which-room-a-device-is-in) shows everyone who can sign in to your Home Assistant which room a device is probably in, and Home Assistant records it in its history unless you exclude it. The integration itself uses only the readings of the last minute and keeps them in memory only. The diagnostics file shows how your speakers scan, but neither rooms nor readings.
 - For restart continuity, it keeps one latest snapshot per integration entry in Home Assistant's local `.storage` directory. It contains tracker state and original evidence/expiry times, plus opaque scanner registry or random record IDs and reply/expiry times. It does not contain radio readings, addresses, IRKs, speaker names, local tokens or a history of movements. Its size depends on tracked devices and recent scanner records; it is replaced and pruned, not appended daily. The file is private local storage, not encryption.
 
 ## Known limitations

@@ -99,6 +99,37 @@ async def test_room_follows_the_device(home: Home) -> None:
     assert [state for _, state in home.changes] == ["unknown", "home"]
 
 
+async def test_two_devices(home: Home) -> None:
+    """Show each device its own room, and keep one's room when the other leaves."""
+    home.hass.config_entries.async_add_subentry(home.entry, tag())
+    home.hass.config_entries.async_add_subentry(
+        home.entry, subentry({"irk": IRK.hex(), "room_sensor": True}, "phone", "Phone")
+    )
+    # The tag is in the kitchen, and falls silent just before the phone's tracker leaves home
+    home.radio.hear(KITCHEN, range(268), -50)
+    home.radio.hear(BEDROOM, range(268), -70)
+    # The phone is in the bedroom, and leaves at 200
+    home.radio.hear(BEDROOM, range(200), -45, rpa(IRK))
+    home.radio.hear(KITCHEN, range(200), -75, rpa(IRK))
+    await start(home)
+
+    def phone(domain: str, name: str) -> str:
+        state = home.hass.states.get(f"{domain}.{name}")
+        assert state is not None
+        return state.state
+
+    await home.until(190)
+    assert phone("sensor", "phone_room") == "Bedroom"
+    await home.until(270)
+    assert phone("device_tracker", "phone") == "home"
+    await home.until(271)
+    assert phone("device_tracker", "phone") == "not_home"
+    assert phone("sensor", "phone_room") == "unknown"
+    # The last scans that hear the tag start at 263.29, so they count until 323.29
+    await home.until(326)
+    assert home.rooms == [(0.5, "unknown"), (45.5, "Kitchen"), (325.5, "unknown")]
+
+
 async def test_registry_entry(home: Home) -> None:
     """Add the sensor next to the tracker, among the diagnostic ones."""
     await start(home)
@@ -441,13 +472,9 @@ async def test_switch_off_removes_the_sensor(
         data={"mac": TAG, "additional_departure_delay": 0, "room_sensor": False},
     )
     await home.until(60)
-    if not tracking:
-        # Nothing scans, so nothing has to change until the next reload
-        assert await home.hass.config_entries.async_reload(home.entry.entry_id)
-    else:
-        assert [
-            message for message in caplog.messages if message.endswith("reloading...")
-        ] == ["Room sensor turned on or off, reloading..."]
+    assert [
+        message for message in caplog.messages if message.endswith("reloading...")
+    ] == ["Room sensor turned on or off, reloading..."]
     assert entities.async_get(ROOM) is None
     assert entities.async_get(TRACKER) is not None
 

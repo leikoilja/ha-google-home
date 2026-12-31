@@ -809,6 +809,8 @@ async def test_no_short_scans_with_polling_off(home: Home) -> None:
         *((160, None), (160.03, 30)),
     ]
     assert home.status(KITCHEN)["not_running_because"] == "polling_off"
+    checks = home.status(KITCHEN)["checks"]
+    assert checks == {"short_scans": 0, "normal_scans": 0, "not_scanning": 0}
 
 
 async def saves_per_10_minutes(home: Home) -> int:
