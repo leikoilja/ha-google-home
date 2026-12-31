@@ -1,7 +1,7 @@
 """Sensor platform for Google Home."""
 
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import datetime
 from enum import IntFlag
 from functools import partial
@@ -37,6 +37,7 @@ from homeassistant.helpers import (
     service,
     target,
 )
+from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import VolDictType, VolSchemaType
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -304,7 +305,10 @@ async def async_refresh_devices(call: ServiceCall) -> None:
         for registered in er.async_entries_for_config_entry(
             er.async_get(hass), entry.entry_id
         )
-        if registered.domain == SENSOR and not registered.disabled
+        # Not a tracked device's room sensor, which says nothing about a speaker
+        if registered.domain == SENSOR
+        and not registered.disabled
+        and registered.config_subentry_id is None
     }
     selection = target.TargetSelection(call.data)
     if call.data.get(ATTR_ENTITY_ID) == ENTITY_MATCH_ALL:
@@ -431,14 +435,18 @@ async def async_delete_from_devices[_SensorT: GoogleHomeBaseEntity](
         )
 
 
-async def async_reboot_devices(
-    entities: list[GoogleHomeBaseEntity], _call: ServiceCall
-) -> None:
+async def async_reboot_devices(entities: Sequence[Entity], _call: ServiceCall) -> None:
     """Reboot the device of each entity, once per device, then name every device that failed.
 
-    One device that failed raises its own error, which says why.
+    One device that failed raises its own error, which says why. A tracked device's room
+    sensor has no speaker to reboot. A required feature would keep it out too, but would
+    also refuse a list that names it next to a speaker's sensor.
     """
-    one_per_device = {entity.device_id: entity for entity in entities}.values()
+    one_per_device = {
+        entity.device_id: entity
+        for entity in entities
+        if isinstance(entity, GoogleHomeBaseEntity)
+    }.values()
     results = await asyncio.gather(
         *(entity.async_reboot_device() for entity in one_per_device),
         return_exceptions=True,
