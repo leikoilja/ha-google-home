@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Rețea Wi-Fi"
+      },
+      "room": {
+        "name": "Cameră"
       }
     },
     "switch": {
@@ -274,10 +277,12 @@
           "title": "Setările dispozitivului Bluetooth",
           "description": "Modifică modul în care este urmărit acest dispozitiv. Nu trebuie să introduci din nou cheia IRK sau adresa MAC a dispozitivului.",
           "data": {
-            "additional_departure_delay": "Întârziere suplimentară la plecare"
+            "additional_departure_delay": "Întârziere suplimentară la plecare",
+            "room_sensor": "Senzor de cameră (experimental)"
           },
           "data_description": {
-            "additional_departure_delay": "Timp suplimentar după intervalul normal de prezență de {presence_window} de secunde înainte de trecerea de la „Acasă” la „Plecat”. Timpii normali nu adaugă nicio întârziere. O întârziere mai mare întârzie și detectarea unei plecări reale. Dacă scanările nu pot confirma absența, dispozitivul de urmărire poate deveni indisponibil."
+            "additional_departure_delay": "Timp suplimentar după intervalul normal de prezență de {presence_window} de secunde înainte de trecerea de la „Acasă” la „Plecat”. Timpii normali nu adaugă nicio întârziere. O întârziere mai mare întârzie și detectarea unei plecări reale. Dacă scanările nu pot confirma absența, dispozitivul de urmărire poate deveni indisponibil.",
+            "room_sensor": "Adaugă un senzor care arată în ce cameră se află probabil acest dispozitiv, în funcție de cât de puternic îl detectează fiecare difuzor. Camera poate fi greșită sau neactualizată. Cere mai întâi permisiunea proprietarului telefonului. Cât timp această opțiune este activă pentru cel puțin un dispozitiv, difuzoarele tale fac scanări mai scurte, iar toate dispozitivele de urmărire pot afișa starea „Plecat” mai târziu decât de obicei sau o pot afișa mai des în mod eronat. Înainte de a o activa, consultă {docs_url}."
           }
         }
       },

@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Rete Wi-Fi"
+      },
+      "room": {
+        "name": "Stanza"
       }
     },
     "switch": {
@@ -274,10 +277,12 @@
           "title": "Impostazioni del dispositivo Bluetooth",
           "description": "Modifica il modo in cui viene monitorato questo dispositivo. Non è necessario inserire di nuovo il suo IRK o il suo indirizzo MAC.",
           "data": {
-            "additional_departure_delay": "Ritardo aggiuntivo all’uscita"
+            "additional_departure_delay": "Ritardo aggiuntivo all’uscita",
+            "room_sensor": "Sensore della stanza (sperimentale)"
           },
           "data_description": {
-            "additional_departure_delay": "Tempo aggiuntivo dopo il normale intervallo di presenza di {presence_window} secondi prima di passare da «In casa» a «Fuori casa». Le tempistiche normali non aggiungono alcun ritardo. Un ritardo maggiore ritarda anche il rilevamento di un’uscita reale. Se le scansioni non riescono a confermare l’assenza, il tracker può diventare non disponibile."
+            "additional_departure_delay": "Tempo aggiuntivo dopo il normale intervallo di presenza di {presence_window} secondi prima di passare da «In casa» a «Fuori casa». Le tempistiche normali non aggiungono alcun ritardo. Un ritardo maggiore ritarda anche il rilevamento di un’uscita reale. Se le scansioni non riescono a confermare l’assenza, il tracker può diventare non disponibile.",
+            "room_sensor": "Aggiunge un sensore che mostra in quale stanza si trova probabilmente questo dispositivo, in base all’intensità con cui lo rileva ogni altoparlante. La stanza può essere errata o non aggiornata. Chiedi prima il permesso al proprietario del telefono. Finché questa opzione è attiva per almeno un dispositivo, gli altoparlanti eseguono scansioni più brevi e tutti i tracker possono mostrare «Fuori casa» più tardi del solito o mostrarlo più spesso per errore. Prima di attivarla, consulta {docs_url}."
           }
         }
       },

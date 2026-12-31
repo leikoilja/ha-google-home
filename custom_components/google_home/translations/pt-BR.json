@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Rede Wi-Fi"
+      },
+      "room": {
+        "name": "Cômodo"
       }
     },
     "switch": {
@@ -274,10 +277,12 @@
           "title": "Configurações do dispositivo Bluetooth",
           "description": "Altere a forma como este dispositivo é rastreado. Você não precisa inserir novamente a IRK ou o endereço MAC dele.",
           "data": {
-            "additional_departure_delay": "Atraso adicional de saída"
+            "additional_departure_delay": "Atraso adicional de saída",
+            "room_sensor": "Sensor de cômodo (experimental)"
           },
           "data_description": {
-            "additional_departure_delay": "Tempo adicional após o período normal de presença de {presence_window} segundos antes de mudar de “Em casa” para “Ausente”. Os tempos normais não adicionam atraso. Um atraso maior também atrasa a detecção de uma saída real. Se as varreduras não puderem confirmar a ausência, o rastreador poderá ficar indisponível."
+            "additional_departure_delay": "Tempo adicional após o período normal de presença de {presence_window} segundos antes de mudar de “Em casa” para “Ausente”. Os tempos normais não adicionam atraso. Um atraso maior também atrasa a detecção de uma saída real. Se as varreduras não puderem confirmar a ausência, o rastreador poderá ficar indisponível.",
+            "room_sensor": "Adiciona um sensor que mostra em qual cômodo este dispositivo provavelmente está, com base na intensidade com que cada alto-falante o detecta. O cômodo pode estar errado ou desatualizado. Primeiro, peça permissão ao dono do celular. Enquanto esta opção estiver ativada para algum dispositivo, seus alto-falantes fazem buscas mais curtas, e todos os rastreadores podem mostrar “Ausente” mais tarde que o normal ou mostrá-lo por engano com mais frequência. Antes de ativá-la, consulte {docs_url}."
           }
         }
       },

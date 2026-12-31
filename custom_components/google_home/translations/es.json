@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Red Wi-Fi"
+      },
+      "room": {
+        "name": "Habitación"
       }
     },
     "switch": {
@@ -274,10 +277,12 @@
           "title": "Configuración del dispositivo Bluetooth",
           "description": "Cambia cómo se rastrea este dispositivo. No hace falta que vuelvas a introducir su IRK ni su dirección MAC.",
           "data": {
-            "additional_departure_delay": "Retardo adicional de salida"
+            "additional_departure_delay": "Retardo adicional de salida",
+            "room_sensor": "Sensor de habitación (experimental)"
           },
           "data_description": {
-            "additional_departure_delay": "Tiempo adicional después del período normal de presencia de {presence_window} segundos antes de pasar de «En casa» a «Fuera». Los tiempos normales no añaden ningún retardo. Un retardo mayor también retrasa la detección de una salida real. Si los escaneos no pueden confirmar la ausencia, el rastreador puede pasar a no disponible."
+            "additional_departure_delay": "Tiempo adicional después del período normal de presencia de {presence_window} segundos antes de pasar de «En casa» a «Fuera». Los tiempos normales no añaden ningún retardo. Un retardo mayor también retrasa la detección de una salida real. Si los escaneos no pueden confirmar la ausencia, el rastreador puede pasar a no disponible.",
+            "room_sensor": "Añade un sensor que muestra en qué habitación está probablemente este dispositivo, según la intensidad con la que lo detecta cada altavoz. La habitación puede ser incorrecta o no estar actualizada. Pide primero permiso al propietario del teléfono. Mientras esta opción esté activada para algún dispositivo, tus altavoces hacen escaneos más cortos y todos los rastreadores pueden mostrar «Fuera» más tarde de lo habitual o mostrarlo por error con más frecuencia. Antes de activarla, consulta {docs_url}."
           }
         }
       },

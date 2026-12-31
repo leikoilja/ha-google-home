@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Réseau Wi-Fi"
+      },
+      "room": {
+        "name": "Pièce"
       }
     },
     "switch": {
@@ -274,10 +277,12 @@
           "title": "Paramètres de l’appareil Bluetooth",
           "description": "Modifiez la façon dont cet appareil est suivi. Vous n’avez pas besoin de saisir à nouveau son IRK ni son adresse MAC.",
           "data": {
-            "additional_departure_delay": "Délai de départ supplémentaire"
+            "additional_departure_delay": "Délai de départ supplémentaire",
+            "room_sensor": "Capteur de pièce (expérimental)"
           },
           "data_description": {
-            "additional_departure_delay": "Temps supplémentaire après la période normale de présence de {presence_window} secondes avant de passer de « Maison » à « Absent ». Les délais habituels n’ajoutent aucun délai. Un délai plus long retarde aussi la détection d’un départ réel. Si les analyses ne peuvent pas confirmer l’absence, le traceur peut devenir indisponible."
+            "additional_departure_delay": "Temps supplémentaire après la période normale de présence de {presence_window} secondes avant de passer de « Maison » à « Absent ». Les délais habituels n’ajoutent aucun délai. Un délai plus long retarde aussi la détection d’un départ réel. Si les analyses ne peuvent pas confirmer l’absence, le traceur peut devenir indisponible.",
+            "room_sensor": "Ajoute un capteur qui indique dans quelle pièce se trouve probablement cet appareil, selon l’intensité du signal reçu par chaque enceinte. La pièce peut être erronée ou ne pas être à jour. Demandez d’abord l’autorisation du propriétaire du téléphone. Tant que cette option est activée pour au moins un appareil, vos enceintes effectuent des analyses plus courtes et tous les traceurs peuvent afficher « Absent » plus tard que d’habitude ou l’afficher plus souvent par erreur. Avant de l’activer, consultez {docs_url}."
           }
         }
       },

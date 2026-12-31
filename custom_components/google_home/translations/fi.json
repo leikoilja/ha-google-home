@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Wi-Fi-verkko"
+      },
+      "room": {
+        "name": "Huone"
       }
     },
     "switch": {
@@ -274,10 +277,12 @@
           "title": "Bluetooth-laitteen asetukset",
           "description": "Muuta tämän laitteen seurantatapaa. Sinun ei tarvitse syöttää sen IRK-avainta tai MAC-osoitetta uudelleen.",
           "data": {
-            "additional_departure_delay": "Poistumisen lisäviive"
+            "additional_departure_delay": "Poistumisen lisäviive",
+            "room_sensor": "Huoneanturi (kokeellinen)"
           },
           "data_description": {
-            "additional_departure_delay": "Lisäaika tavallisen {presence_window} sekunnin läsnäolojakson jälkeen ennen tilan vaihtumista Kotona-tilasta Poissa-tilaan. Tavallinen ajoitus ei lisää viivettä. Pidempi viive viivästyttää myös todellisen poistumisen havaitsemista. Jos skannaukset eivät pysty vahvistamaan poissaoloa, seuranta voi muuttua tilaan Ei saatavissa."
+            "additional_departure_delay": "Lisäaika tavallisen {presence_window} sekunnin läsnäolojakson jälkeen ennen tilan vaihtumista Kotona-tilasta Poissa-tilaan. Tavallinen ajoitus ei lisää viivettä. Pidempi viive viivästyttää myös todellisen poistumisen havaitsemista. Jos skannaukset eivät pysty vahvistamaan poissaoloa, seuranta voi muuttua tilaan Ei saatavissa.",
+            "room_sensor": "Lisää anturin, joka näyttää, missä huoneessa tämä laite todennäköisesti on, sen perusteella, kuinka voimakkaana kukin kaiutin havaitsee sen signaalin. Huone voi olla väärä tai vanhentunut. Pyydä ensin lupa puhelimen omistajalta. Kun tämä asetus on käytössä jollakin laitteella, kaiuttimet tekevät lyhyempiä skannauksia ja kaikki seurannat voivat näyttää Poissa-tilan tavallista myöhemmin tai näyttää sen virheellisesti tavallista useammin. Katso {docs_url} ennen kuin otat asetuksen käyttöön."
           }
         }
       },

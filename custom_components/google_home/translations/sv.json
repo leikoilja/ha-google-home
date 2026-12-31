@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Wi-Fi-nätverk"
+      },
+      "room": {
+        "name": "Rum"
       }
     },
     "switch": {
@@ -274,10 +277,12 @@
           "title": "Inställningar för Bluetooth-enhet",
           "description": "Ändra hur den här enheten spåras. Du behöver inte ange enhetens IRK eller MAC-adress igen.",
           "data": {
-            "additional_departure_delay": "Extra fördröjning vid avfärd"
+            "additional_departure_delay": "Extra fördröjning vid avfärd",
+            "room_sensor": "Rumssensor (experimentell)"
           },
           "data_description": {
-            "additional_departure_delay": "Extra tid efter det vanliga närvarofönstret på {presence_window} sekunder innan tillståndet ändras från ”Hemma” till ”Borta”. Vanlig tidsinställning lägger inte till någon fördröjning. En längre fördröjning fördröjer också registreringen av en verklig avfärd. Om skanningarna inte kan bekräfta frånvaro kan spåraren bli otillgänglig."
+            "additional_departure_delay": "Extra tid efter det vanliga närvarofönstret på {presence_window} sekunder innan tillståndet ändras från ”Hemma” till ”Borta”. Vanlig tidsinställning lägger inte till någon fördröjning. En längre fördröjning fördröjer också registreringen av en verklig avfärd. Om skanningarna inte kan bekräfta frånvaro kan spåraren bli otillgänglig.",
+            "room_sensor": "Lägger till en sensor som visar vilket rum den här enheten troligen är i, utifrån hur starkt varje högtalare uppfattar den. Rummet kan vara fel eller inaktuellt. Fråga först telefonens ägare om lov. När alternativet är aktiverat för minst en enhet skannar dina högtalare i kortare steg, och alla spårare kan visa ”Borta” senare än vanligt eller oftare visa det av misstag. Se {docs_url} innan du aktiverar det."
           }
         }
       },

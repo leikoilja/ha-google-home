@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Wi-Fi-nettverk"
+      },
+      "room": {
+        "name": "Rom"
       }
     },
     "switch": {
@@ -274,10 +277,12 @@
           "title": "Innstillinger for Bluetooth-enhet",
           "description": "Endre hvordan denne enheten spores. Du trenger ikke å oppgi enhetens IRK eller MAC-adresse på nytt.",
           "data": {
-            "additional_departure_delay": "Ekstra forsinkelse ved avreise"
+            "additional_departure_delay": "Ekstra forsinkelse ved avreise",
+            "room_sensor": "Romsensor (eksperimentell)"
           },
           "data_description": {
-            "additional_departure_delay": "Ekstra tid etter det vanlige tilstedeværelsesvinduet på {presence_window} sekunder før tilstanden endres fra «Hjemme» til «Borte». Vanlig tidsinnstilling legger ikke til noen forsinkelse. En lengre forsinkelse forsinker også registreringen av en faktisk avreise. Hvis skanningene ikke kan bekrefte fravær, kan sporeren bli utilgjengelig."
+            "additional_departure_delay": "Ekstra tid etter det vanlige tilstedeværelsesvinduet på {presence_window} sekunder før tilstanden endres fra «Hjemme» til «Borte». Vanlig tidsinnstilling legger ikke til noen forsinkelse. En lengre forsinkelse forsinker også registreringen av en faktisk avreise. Hvis skanningene ikke kan bekrefte fravær, kan sporeren bli utilgjengelig.",
+            "room_sensor": "Legger til en sensor som viser hvilket rom denne enheten sannsynligvis er i, ut fra hvor sterkt hver høyttaler registrerer den. Rommet kan være feil eller utdatert. Spør først eieren av telefonen om lov. Mens dette er slått på for minst én enhet, skanner høyttalerne dine i kortere trinn, og alle sporere kan vise «Borte» senere enn vanlig eller oftere vise det ved en feil. Se {docs_url} før du slår det på."
           }
         }
       },

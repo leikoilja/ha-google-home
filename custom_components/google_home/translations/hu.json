@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Wi-Fi-hálózat"
+      },
+      "room": {
+        "name": "Helyiség"
       }
     },
     "switch": {
@@ -274,10 +277,12 @@
           "title": "Bluetooth-eszköz beállításai",
           "description": "Módosítsa az eszköz követésének módját. Nem kell újra megadnia az eszköz IRK-értékét vagy MAC-címét.",
           "data": {
-            "additional_departure_delay": "További távozási késleltetés"
+            "additional_departure_delay": "További távozási késleltetés",
+            "room_sensor": "Helyiségérzékelő (kísérleti)"
           },
           "data_description": {
-            "additional_departure_delay": "További idő a szokásos {presence_window} másodperces jelenléti időszak után, mielőtt az állapot „Otthon” értékről „Távol” értékre vált. A szokásos időzítés nem ad hozzá késleltetést. A hosszabb késleltetés a tényleges távozás észlelését is késlelteti. Ha a keresések nem tudják megerősíteni a távollétet, a követő elérhetetlenné válhat."
+            "additional_departure_delay": "További idő a szokásos {presence_window} másodperces jelenléti időszak után, mielőtt az állapot „Otthon” értékről „Távol” értékre vált. A szokásos időzítés nem ad hozzá késleltetést. A hosszabb késleltetés a tényleges távozás észlelését is késlelteti. Ha a keresések nem tudják megerősíteni a távollétet, a követő elérhetetlenné válhat.",
+            "room_sensor": "Hozzáad egy érzékelőt, amely megmutatja, hogy valószínűleg melyik helyiségben van ez az eszköz, az alapján, hogy az egyes hangszórók milyen erősen érzékelik a jelét. A helyiség lehet téves vagy elavult. Először kérje a telefon tulajdonosának engedélyét. Amíg ez a beállítás bármelyik eszköznél be van kapcsolva, a hangszórók rövidebb szakaszokban keresnek, és az összes követő a szokásosnál később mutathatja a „Távol” állapotot, vagy gyakrabban mutathatja tévesen. Bekapcsolás előtt olvassa el a következőt: {docs_url}."
           }
         }
       },

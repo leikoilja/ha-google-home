@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Rede Wi-Fi"
+      },
+      "room": {
+        "name": "Divisão"
       }
     },
     "switch": {
@@ -274,10 +277,12 @@
           "title": "Definições do dispositivo Bluetooth",
           "description": "Altere a forma como este dispositivo é localizado. Não precisa de voltar a introduzir a sua IRK ou o seu endereço MAC.",
           "data": {
-            "additional_departure_delay": "Atraso adicional de saída"
+            "additional_departure_delay": "Atraso adicional de saída",
+            "room_sensor": "Sensor de divisão (experimental)"
           },
           "data_description": {
-            "additional_departure_delay": "Tempo adicional após o período normal de presença de {presence_window} segundos antes de passar de «Casa» para «Ausente». Os tempos normais não adicionam atraso. Um atraso maior também atrasa a deteção de uma saída real. Se as pesquisas não conseguirem confirmar a ausência, o localizador poderá ficar indisponível."
+            "additional_departure_delay": "Tempo adicional após o período normal de presença de {presence_window} segundos antes de passar de «Casa» para «Ausente». Os tempos normais não adicionam atraso. Um atraso maior também atrasa a deteção de uma saída real. Se as pesquisas não conseguirem confirmar a ausência, o localizador poderá ficar indisponível.",
+            "room_sensor": "Adiciona um sensor que mostra em que divisão está provavelmente este dispositivo, com base na intensidade com que cada altifalante o deteta. A divisão pode estar errada ou desatualizada. Peça primeiro autorização ao proprietário do telemóvel. Enquanto esta opção estiver ativa para algum dispositivo, os seus altifalantes fazem pesquisas mais curtas e todos os localizadores podem mostrar «Ausente» mais tarde do que o habitual ou mostrá-lo por engano com mais frequência. Antes de a ativar, consulte {docs_url}."
           }
         }
       },

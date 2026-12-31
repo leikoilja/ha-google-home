@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Jaringan Wi-Fi"
+      },
+      "room": {
+        "name": "Ruangan"
       }
     },
     "switch": {
@@ -274,10 +277,12 @@
           "title": "Pengaturan perangkat Bluetooth",
           "description": "Ubah cara perangkat ini dilacak. Anda tidak perlu memasukkan kembali IRK atau alamat MAC perangkat ini.",
           "data": {
-            "additional_departure_delay": "Penundaan tambahan saat pergi"
+            "additional_departure_delay": "Penundaan tambahan saat pergi",
+            "room_sensor": "Sensor ruangan (eksperimental)"
           },
           "data_description": {
-            "additional_departure_delay": "Waktu tambahan setelah periode kehadiran normal selama {presence_window} detik sebelum berubah dari “Di Rumah” menjadi “Keluar”. Waktu normal tidak menambahkan penundaan. Penundaan yang lebih lama juga menunda deteksi kepergian yang sebenarnya. Jika pemindaian tidak dapat memastikan ketidakhadiran, pelacak dapat menjadi tidak tersedia."
+            "additional_departure_delay": "Waktu tambahan setelah periode kehadiran normal selama {presence_window} detik sebelum berubah dari “Di Rumah” menjadi “Keluar”. Waktu normal tidak menambahkan penundaan. Penundaan yang lebih lama juga menunda deteksi kepergian yang sebenarnya. Jika pemindaian tidak dapat memastikan ketidakhadiran, pelacak dapat menjadi tidak tersedia.",
+            "room_sensor": "Menambahkan sensor yang menunjukkan di ruangan mana perangkat ini kemungkinan berada, berdasarkan seberapa kuat setiap speaker mendeteksinya. Ruangan yang ditampilkan bisa salah atau tidak terkini. Minta izin pemilik ponsel terlebih dahulu. Selama opsi ini aktif untuk perangkat mana pun, speaker Anda memindai dalam durasi yang lebih singkat, dan semua pelacak dapat menampilkan “Keluar” lebih lambat dari biasanya atau lebih sering menampilkannya secara keliru. Sebelum mengaktifkannya, lihat {docs_url}."
           }
         }
       },

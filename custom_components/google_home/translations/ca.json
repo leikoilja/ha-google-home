@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Xarxa Wi-Fi"
+      },
+      "room": {
+        "name": "Habitació"
       }
     },
     "switch": {
@@ -274,10 +277,12 @@
           "title": "Configuració del dispositiu Bluetooth",
           "description": "Canvia com es fa el seguiment d’aquest dispositiu. No cal que tornis a introduir la seva IRK ni la seva adreça MAC.",
           "data": {
-            "additional_departure_delay": "Retard addicional de sortida"
+            "additional_departure_delay": "Retard addicional de sortida",
+            "room_sensor": "Sensor d’habitació (experimental)"
           },
           "data_description": {
-            "additional_departure_delay": "Temps addicional després del període normal de presència de {presence_window} segons abans de passar d’«A casa» a «Fora». Els temps normals no afegeixen cap retard. Un retard més llarg també endarrereix la detecció d’una sortida real. Si els escanejos no poden confirmar l’absència, el rastrejador pot passar a no disponible."
+            "additional_departure_delay": "Temps addicional després del període normal de presència de {presence_window} segons abans de passar d’«A casa» a «Fora». Els temps normals no afegeixen cap retard. Un retard més llarg també endarrereix la detecció d’una sortida real. Si els escanejos no poden confirmar l’absència, el rastrejador pot passar a no disponible.",
+            "room_sensor": "Afegeix un sensor que mostra en quina habitació és probablement aquest dispositiu, segons la intensitat amb què el detecta cada altaveu. L’habitació pot ser incorrecta o no estar actualitzada. Demana primer permís al propietari del telèfon. Mentre aquesta opció estigui activada per a algun dispositiu, els altaveus fan escanejos més curts i tots els rastrejadors poden mostrar «Fora» més tard de l’habitual o mostrar-ho per error més sovint. Abans d’activar-la, consulta {docs_url}."
           }
         }
       },

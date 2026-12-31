@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Wi-Fi sarea"
+      },
+      "room": {
+        "name": "Gela"
       }
     },
     "switch": {
@@ -274,10 +277,12 @@
           "title": "Bluetooth gailuaren ezarpenak",
           "description": "Aldatu gailu honen jarraipena egiteko modua. Ez duzu haren IRKa edo MAC helbidea berriro sartu behar.",
           "data": {
-            "additional_departure_delay": "Irteerako atzerapen gehigarria"
+            "additional_departure_delay": "Irteerako atzerapen gehigarria",
+            "room_sensor": "Gelaren sentsorea (esperimentala)"
           },
           "data_description": {
-            "additional_departure_delay": "Etxean egoeratik Kanpoan egoerara aldatu aurretik, {presence_window} segundoko ohiko presentzia-tartearen ondoren gehitzen den denbora. Denbora arruntean ez dago atzerapen gehigarririk. Atzerapen luzeago batek benetako irteera hautematea ere atzeratzen du. Eskaneatzeek ezin badute baieztatu gailua kanpoan dagoela, baliteke jarraitzailea erabilgarri ez egotea."
+            "additional_departure_delay": "Etxean egoeratik Kanpoan egoerara aldatu aurretik, {presence_window} segundoko ohiko presentzia-tartearen ondoren gehitzen den denbora. Denbora arruntean ez dago atzerapen gehigarririk. Atzerapen luzeago batek benetako irteera hautematea ere atzeratzen du. Eskaneatzeek ezin badute baieztatu gailua kanpoan dagoela, baliteke jarraitzailea erabilgarri ez egotea.",
+            "room_sensor": "Gailu hau ziurrenik zein gelatan dagoen erakusten duen sentsore bat gehitzen du, bozgorailu bakoitzak gailuaren seinalea zer indarrekin jasotzen duen kontuan hartuta. Gela okerra izan daiteke edo eguneratu gabe egon daiteke. Eskatu lehenik baimena telefonoaren jabeari. Aukera hau gailuren baterako aktibatuta dagoen bitartean, bozgorailuek eskaneatze laburragoak egiten dituzte, eta jarraitzaile guztiek Kanpoan egoera ohi baino beranduago erakuts dezakete, edo egoera hori oker erakutsi ohi baino maizago. Aktibatu aurretik, ikusi {docs_url}."
           }
         }
       },
