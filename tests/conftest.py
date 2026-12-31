@@ -346,6 +346,12 @@ def fixture_flow_text() -> Iterator[None]:
         async def check(manager: M, /, *args: P.args, **kwargs: P.kwargs) -> R:
             issue_id = repair_issue_id(manager, args, kwargs)
             result = await method(manager, *args, **kwargs)
+            if (
+                isinstance(manager, ConfigEntriesFlowManager)
+                and cast(FlowResult, result)["handler"] != DOMAIN
+            ):
+                # The form of another integration that a test uses
+                return result
             await assert_flow_text(
                 cast(FlowManager, manager), cast(FlowResult, result), issue_id
             )

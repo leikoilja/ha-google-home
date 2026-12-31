@@ -1,9 +1,11 @@
 """Adds config flow for Google Home."""
 
+from collections import Counter
 from collections.abc import Mapping
 import ipaddress
 import logging
-from typing import NotRequired, TypedDict, cast, override
+import re
+from typing import NamedTuple, NotRequired, TypedDict, cast, override
 
 from aiohttp import ClientError, ClientResponseError
 from glocaltokens.exceptions import AuthenticationError
@@ -22,7 +24,8 @@ from homeassistant.config_entries import (
     UnknownSubEntry,
 )
 from homeassistant.const import CONF_MAC, CONF_NAME, UnitOfTime
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     SelectOptionDict,
@@ -51,6 +54,7 @@ from .const import (
     CONF_MASTER_TOKEN,
     CONF_OAUTH_TOKEN,
     CONF_PASSWORD,
+    CONF_PRIVATE_BLE_DEVICE,
     CONF_SHARE_WITH_BERMUDA,
     CONF_UPDATE_INTERVAL,
     CONF_USERNAME,
@@ -58,6 +62,7 @@ from .const import (
     DOMAIN,
     MASTER_TOKEN_TITLE,
     NO_DEVICES_DOCS_URL,
+    PRIVATE_BLE_DOMAIN,
     SUBENTRY_BLUETOOTH_DEVICE,
 )
 from .exceptions import InvalidMasterToken
@@ -74,6 +79,13 @@ STEP_REAUTH_CONFIRM = "reauth_confirm"
 CONF_SIGN_IN_METHOD = "sign_in_method"
 
 OAUTH_TOKEN_PREFIX = "oauth2_4/"
+
+# Finds whatever this form or the one of Private BLE Device takes as an IRK, in a phone's
+# name: 32 hex digits, or 22 base64 characters before an equals sign. Anything may
+# separate them, as Private BLE Device skips what isn't base64.
+IRK_IN_NAME = re.compile(
+    r"(?:[0-9a-fA-F][\W_]*){32}|(?:[0-9a-zA-Z+/][^0-9a-zA-Z+/]*){22}="
+)
 
 # Domains where Google ignores dots before the @, and which are the same accounts
 GMAIL_DOMAINS = {"gmail.com", "googlemail.com"}
@@ -526,7 +538,8 @@ class BluetoothDeviceInput(TypedDict):
     """Submitted Bluetooth identity and optional departure timing."""
 
     name: str
-    irk_or_mac: str
+    private_ble_device: NotRequired[str]
+    irk_or_mac: NotRequired[str]
     additional_departure_delay: NotRequired[str]
 
 
@@ -535,6 +548,13 @@ class BluetoothDeviceSettings(TypedDict):
 
     additional_departure_delay: str
     share_with_bermuda: NotRequired[bool]
+
+
+class PrivateBlePhone(NamedTuple):
+    """A phone in Private BLE Device, by what the form calls it, and its IRK."""
+
+    name: str
+    irk: str
 
 
 class DepartureDelaySelector(SelectSelector):
@@ -567,6 +587,12 @@ def _departure_delay_selector() -> DepartureDelaySelector:
 class BluetoothDeviceSubentryFlow(ConfigSubentryFlow):
     """Add a tracked Bluetooth device or change its settings."""
 
+    def __init__(self) -> None:
+        """Start without offering phones."""
+        # The phones that the form offers, by entry ID in Private BLE Device. One that
+        # has changed by the time it's submitted may not be the one the user means.
+        self._phones: dict[str, PrivateBlePhone] = {}
+
     async def async_step_user(
         self, user_input: BluetoothDeviceInput | None = None
     ) -> SubentryFlowResult:
@@ -575,30 +601,33 @@ class BluetoothDeviceSubentryFlow(ConfigSubentryFlow):
         They're told apart by their format: a MAC address is six hex pairs, an IRK
         16 bytes. An IRK is saved as {"irk": hex}, a MAC address as
         {"mac": "AA:BB:CC:DD:EE:FF"}.
+
+        If Private BLE Device has phones to choose from, another field offers to copy
+        the IRK of one instead. It's saved like an entered one, without a link. While
+        a phone is chosen, Home Assistant hides the field for the IRK or MAC address.
         """
         entry = self._get_entry()
         if not entry.options.get(CONF_BLUETOOTH_TRACKING):
             return self.async_abort(reason="bluetooth-tracking-off")
+        phones = _private_ble_phones(self.hass)
+        tracked = {
+            subentry.data.get(CONF_IRK)
+            for subentry in entry.get_subentries_of_type(SUBENTRY_BLUETOOTH_DEVICE)
+        }
+        offered = {
+            entry_id: phone
+            for entry_id, phone in phones.items()
+            if phone.irk not in tracked
+        }
         errors: dict[str, str] = {}
         if user_input is not None:
             name = user_input[CONF_NAME].strip()
-            value = user_input[CONF_IRK_OR_MAC].strip()
             delay = int(user_input.get(CONF_ADDITIONAL_DEPARTURE_DELAY, "0"))
             data: dict[str, str | int] = {}
             if not name:
                 errors[CONF_NAME] = "name-empty"
-            elif not value:
-                errors[CONF_IRK_OR_MAC] = "irk-or-mac"
-            elif (address := parse_mac(value)) is not None:
-                data = {CONF_MAC: address}
-            elif (irk := parse_irk(value)) is not None:
-                data = {CONF_IRK: irk.hex()}
             else:
-                # Up to 17 characters, the length of a MAC address with separators,
-                # was probably meant as one
-                errors[CONF_IRK_OR_MAC] = (
-                    "mac-invalid" if len(value) <= 17 else "irk-invalid"
-                )
+                data, errors = self._identify(user_input, phones)
             if data and any(
                 (subentry.data.get(CONF_IRK), subentry.data.get(CONF_MAC))
                 == (data.get(CONF_IRK), data.get(CONF_MAC))
@@ -609,19 +638,51 @@ class BluetoothDeviceSubentryFlow(ConfigSubentryFlow):
                 if delay:
                     data[CONF_ADDITIONAL_DEPARTURE_DELAY] = delay
                 return self.async_create_entry(title=name, data=data)
+        schema: dict[probatio.Marker, object] = {probatio.Required(CONF_NAME): str}
+        if offered:
+            schema[probatio.Optional(CONF_PRIVATE_BLE_DEVICE)] = SelectSelector(
+                SelectSelectorConfig(
+                    options=[
+                        SelectOptionDict(value=entry_id, label=phone.name)
+                        for entry_id, phone in sorted(
+                            offered.items(), key=lambda item: item[1].name.casefold()
+                        )
+                    ],
+                    # Radio buttons, the default for a few options, can't be cleared
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            )
+        schema[
+            data_entry_flow.Required(
+                CONF_IRK_OR_MAC,
+                # Importing the operator's enum would fail in Home Assistant 2026.10, before
+                # this flow can say that it needs a newer one
+                visible={  # type: ignore[arg-type]
+                    "field": CONF_PRIVATE_BLE_DEVICE,
+                    "operator": "not_exists",
+                },
+            )
+        ] = str
+        schema[probatio.Optional(CONF_ADDITIONAL_DEPARTURE_DELAY, default="0")] = (
+            _departure_delay_selector()
+        )
+        # The user must choose again if the phone changed. Home Assistant would even
+        # refuse one that is no longer offered, with an error that isn't translated.
+        unchanged = {
+            entry_id
+            for entry_id, phone in offered.items()
+            if phone == self._phones.get(entry_id)
+        }
+        suggested = {
+            key: value
+            for key, value in (user_input or {}).items()
+            if key != CONF_PRIVATE_BLE_DEVICE or value in unchanged
+        }
+        self._phones = offered
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(
-                probatio.Schema(
-                    {
-                        probatio.Required(CONF_NAME): str,
-                        probatio.Required(CONF_IRK_OR_MAC): str,
-                        probatio.Optional(
-                            CONF_ADDITIONAL_DEPARTURE_DELAY, default="0"
-                        ): _departure_delay_selector(),
-                    }
-                ),
-                user_input,
+                probatio.Schema(schema), suggested
             ),
             errors=errors,
             description_placeholders={
@@ -631,6 +692,35 @@ class BluetoothDeviceSubentryFlow(ConfigSubentryFlow):
                 "irk_hex_length": str(IRK_LENGTH * 2),
             },
         )
+
+    def _identify(
+        self, user_input: BluetoothDeviceInput, phones: dict[str, PrivateBlePhone]
+    ) -> tuple[dict[str, str | int], dict[str, str]]:
+        """Return the submitted IRK or MAC address as it's saved, and the form's errors.
+
+        phones are those in Private BLE Device now, also ones that are tracked already.
+        """
+        if phone := user_input.get(CONF_PRIVATE_BLE_DEVICE):
+            current = phones.get(phone)
+            if current is None or current != self._phones.get(phone):
+                return {}, {"base": "phone-not-copied"}
+            return {CONF_IRK: current.irk}, {}
+        value = user_input[CONF_IRK_OR_MAC].strip()
+        data: dict[str, str | int] = {}
+        errors: dict[str, str] = {}
+        if not value:
+            errors[CONF_IRK_OR_MAC] = "irk-or-mac"
+        elif (address := parse_mac(value)) is not None:
+            data = {CONF_MAC: address}
+        elif (irk := parse_irk(value)) is not None:
+            data = {CONF_IRK: irk.hex()}
+        else:
+            # Up to 17 characters, the length of a MAC address with separators, was
+            # probably meant as one
+            errors[CONF_IRK_OR_MAC] = (
+                "mac-invalid" if len(value) <= 17 else "irk-invalid"
+            )
+        return data, errors
 
     async def async_step_reconfigure(
         self, user_input: BluetoothDeviceSettings | None = None
@@ -673,6 +763,53 @@ class BluetoothDeviceSubentryFlow(ConfigSubentryFlow):
                 "presence_window": str(BLUETOOTH_PRESENCE_WINDOW),
             },
         )
+
+
+def _private_ble_irk(entry: ConfigEntry[None], device: dr.DeviceEntry) -> str | None:
+    """Return the IRK of an enabled phone in Private BLE Device, or None.
+
+    That integration saves the IRK twice, but promises neither to others. If it changed
+    one of them, copying it could save a wrong key: the tracker would show not_home, or
+    follow another phone. So both must be the same 32 hex digits.
+    """
+    # The user can also turn a phone off there by disabling only its device
+    if entry.disabled_by is not None or device.disabled:
+        return None
+    irk = entry.unique_id
+    if irk is None or irk != entry.data.get(CONF_IRK):
+        return None
+    parsed = parse_irk(irk)
+    return irk if parsed is not None and parsed.hex() == irk else None
+
+
+def _private_ble_phones(hass: HomeAssistant) -> dict[str, PrivateBlePhone]:
+    """Return the phones in Private BLE Device that can be copied, by entry ID.
+
+    Phones with the same name also get the integration's name for them, which has the
+    start of the IRK. If they still can't be told apart, they're left out. So is one
+    whose name has an IRK in it, which would send that to the browser.
+    """
+    registry = dr.async_get(hass)
+    # Also phones that can't be copied: else the user could take one for the other
+    found = [
+        (entry, device)
+        for entry in hass.config_entries.async_entries(PRIVATE_BLE_DOMAIN)
+        for device in dr.async_entries_for_config_entry(registry, entry.entry_id)
+    ]
+    names = [device.name_by_user or device.name or "" for _, device in found]
+    same = Counter(names)
+    names = [
+        f"{name} ({device.name})" if same[name] > 1 else name
+        for name, (_, device) in zip(names, found, strict=True)
+    ]
+    same = Counter(names)
+    return {
+        entry.entry_id: PrivateBlePhone(name, irk)
+        for name, (entry, device) in zip(names, found, strict=True)
+        if (irk := _private_ble_irk(entry, device)) is not None
+        and same[name] == 1
+        and not IRK_IN_NAME.search(name)
+    }
 
 
 def _homes_selector(homes: Mapping[str, str]) -> SelectSelector:

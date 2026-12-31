@@ -259,11 +259,13 @@
           "description": "Zadejte IRK telefonu nebo MAC adresu zařízení, jehož adresa se nikdy nemění, například některých hodinek a lokalizačních štítků. Telefony čas od času mění adresu, proto je sledujte podle IRK. Jak IRK najít, se dozvíte na {docs_url}.",
           "data": {
             "name": "Název",
+            "private_ble_device": "Telefon z integrace Private BLE Device",
             "irk_or_mac": "IRK nebo MAC adresa",
             "additional_departure_delay": "Dodatečné zpoždění odchodu"
           },
           "data_description": {
             "name": "Název sledovače, například Alexův telefon.",
+            "private_ble_device": "Volitelné. Místo zadání IRK vyberte telefon, který už v Home Assistantu máte v integraci Private BLE Device. IRK se zkopíruje jen jednou: Google Home pak telefon sleduje samostatně, i když ho později v integraci Private BLE Device zakážete nebo smažete. Nejdříve požádejte majitele telefonu o souhlas.",
             "irk_or_mac": "Identity Resolving Key telefonu jako {irk_hex_length} šestnáctkových číslic nebo v base64, nebo MAC adresa, například AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "Dodatečná doba po běžném {presence_window}sekundovém intervalu přítomnosti, než se stav změní z „Doma“ na „Pryč“. Běžné načasování nepřidává žádné zpoždění. Delší zpoždění oddálí i rozpoznání skutečného odchodu. Pokud skenování nedokáže potvrdit nepřítomnost, sledovač může být nedostupný."
           }
@@ -284,6 +286,7 @@
       "error": {
         "name-empty": "Zadejte název.",
         "irk-or-mac": "Zadejte IRK nebo MAC adresu.",
+        "phone-not-copied": "Tento telefon se v integraci Private BLE Device možná změnil, proto jeho IRK nelze zkopírovat. Znovu vyberte telefon, pokud je nějaký v seznamu, nebo zadejte IRK.",
         "irk-invalid": "Toto není IRK. Zadejte {irk_bytes} bajtů jako {irk_hex_length} šestnáctkových číslic nebo v base64.",
         "mac-invalid": "Toto není MAC adresa. Zadejte šest dvojic šestnáctkových číslic oddělených dvojtečkami nebo pomlčkami, například AA:BB:CC:DD:EE:FF.",
         "already-tracked": "Toto zařízení se už sleduje.",

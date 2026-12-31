@@ -259,11 +259,13 @@
           "description": "Insira a IRK de um celular ou o endereço MAC de um dispositivo cujo endereço nunca muda, como alguns relógios e tags. Os celulares mudam de endereço de tempos em tempos, então rastreie-os pela IRK. Para saber como encontrar a IRK, consulte {docs_url}.",
           "data": {
             "name": "Nome",
+            "private_ble_device": "Celular do Private BLE Device",
             "irk_or_mac": "IRK ou endereço MAC",
             "additional_departure_delay": "Atraso adicional de saída"
           },
           "data_description": {
             "name": "Nome do rastreador, por exemplo Celular do Alex.",
+            "private_ble_device": "Opcional. Escolha um celular que já esteja na integração Private BLE Device do Home Assistant em vez de inserir a IRK dele. A IRK é copiada uma única vez: depois disso, o Google Home rastreia o celular por conta própria, mesmo que você o desabilite ou exclua mais tarde no Private BLE Device. Primeiro, peça permissão ao dono do celular.",
             "irk_or_mac": "A Identity Resolving Key de um celular, como {irk_hex_length} dígitos hexadecimais ou em base64, ou um endereço MAC como AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "Tempo adicional após o período normal de presença de {presence_window} segundos antes de mudar de “Em casa” para “Ausente”. Os tempos normais não adicionam atraso. Um atraso maior também atrasa a detecção de uma saída real. Se as varreduras não puderem confirmar a ausência, o rastreador poderá ficar indisponível."
           }
@@ -284,6 +286,7 @@
       "error": {
         "name-empty": "Insira um nome.",
         "irk-or-mac": "Insira uma IRK ou um endereço MAC.",
+        "phone-not-copied": "Este celular pode ter sido alterado no Private BLE Device, então não é possível copiar a IRK dele. Escolha um celular novamente, se houver algum na lista, ou insira a IRK.",
         "irk-invalid": "Isto não é uma IRK. Insira {irk_bytes} bytes como {irk_hex_length} dígitos hexadecimais ou em base64.",
         "mac-invalid": "Isto não é um endereço MAC. Insira seis pares de dígitos hexadecimais separados por dois-pontos ou hifens, por exemplo AA:BB:CC:DD:EE:FF.",
         "already-tracked": "Este dispositivo já está sendo rastreado.",

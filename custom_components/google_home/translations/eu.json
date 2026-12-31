@@ -259,11 +259,13 @@
           "description": "Sartu telefono baten IRKa, edo helbidea inoiz aldatzen ez duen gailu baten MAC helbidea, adibidez erloju eta etiketa batzuena. Telefonoek noizean behin aldatzen dute helbidea; beraz, egin haien jarraipena IRK bidez. IRKa nola aurkitu jakiteko, kontsultatu {docs_url}.",
           "data": {
             "name": "Izena",
+            "private_ble_device": "Private BLE Device integrazioko telefonoa",
             "irk_or_mac": "IRKa edo MAC helbidea",
             "additional_departure_delay": "Irteerako atzerapen gehigarria"
           },
           "data_description": {
             "name": "Jarraitzailearen izena, adibidez Alexen telefonoa.",
+            "private_ble_device": "Aukerakoa. Aukeratu Home Assistant-eko Private BLE Device integrazioan dagoeneko dagoen telefono bat, haren IRKa sartu beharrean. IRKa behin bakarrik kopiatzen da: ondoren, Google Home integrazioak bere kabuz egiten du telefonoaren jarraipena, nahiz eta geroago Private BLE Device integrazioan desgaitu edo ezabatu. Eskatu lehenik baimena telefonoaren jabeari.",
             "irk_or_mac": "Telefono baten Identity Resolving Key (IRK), {irk_hex_length} digitu hamaseitar gisa edo base64 formatuan, edo MAC helbide bat, adibidez AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "Etxean egoeratik Kanpoan egoerara aldatu aurretik, {presence_window} segundoko ohiko presentzia-tartearen ondoren gehitzen den denbora. Denbora arruntean ez dago atzerapen gehigarririk. Atzerapen luzeago batek benetako irteera hautematea ere atzeratzen du. Eskaneatzeek ezin badute baieztatu gailua kanpoan dagoela, baliteke jarraitzailea erabilgarri ez egotea."
           }
@@ -284,6 +286,7 @@
       "error": {
         "name-empty": "Sartu izen bat.",
         "irk-or-mac": "Sartu IRK bat edo MAC helbide bat.",
+        "phone-not-copied": "Baliteke telefono hau aldatu izana Private BLE Device integrazioan; beraz, ezin da haren IRKa kopiatu. Aukeratu berriro telefono bat, zerrendan baten bat agertzen bada, edo sartu IRKa.",
         "irk-invalid": "Hau ez da IRK bat. Sartu {irk_bytes} byte, {irk_hex_length} digitu hamaseitar gisa edo base64 formatuan.",
         "mac-invalid": "Hau ez da MAC helbide bat. Sartu digitu hamaseitarren sei bikote, bi punturekin edo marratxoekin bereizita, adibidez AA:BB:CC:DD:EE:FF.",
         "already-tracked": "Gailu honen jarraipena egiten da dagoeneko.",

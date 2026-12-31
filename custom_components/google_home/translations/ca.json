@@ -259,11 +259,13 @@
           "description": "Introdueix la IRK d'un telèfon o l'adreça MAC d'un dispositiu amb una adreça que no canvia mai, com alguns rellotges i etiquetes localitzadores. Els telèfons canvien d'adreça de tant en tant, així que segueix-los per la IRK. Per saber com trobar la IRK, consulta {docs_url}.",
           "data": {
             "name": "Nom",
+            "private_ble_device": "Telèfon de Private BLE Device",
             "irk_or_mac": "IRK o adreça MAC",
             "additional_departure_delay": "Retard addicional de sortida"
           },
           "data_description": {
             "name": "Nom del rastrejador, per exemple Telèfon de l'Alex.",
+            "private_ble_device": "Opcional. Tria un telèfon que ja sigui a la integració Private BLE Device de Home Assistant en lloc d'introduir-ne la IRK. La IRK es copia una sola vegada: després, Google Home segueix el telèfon pel seu compte, encara que més endavant el desactivis o l'eliminis a Private BLE Device. Demana primer permís al propietari del telèfon.",
             "irk_or_mac": "La Identity Resolving Key d'un telèfon, com a {irk_hex_length} dígits hexadecimals o en base64, o una adreça MAC com AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "Temps addicional després del període normal de presència de {presence_window} segons abans de passar d’«A casa» a «Fora». Els temps normals no afegeixen cap retard. Un retard més llarg també endarrereix la detecció d’una sortida real. Si els escanejos no poden confirmar l’absència, el rastrejador pot passar a no disponible."
           }
@@ -284,6 +286,7 @@
       "error": {
         "name-empty": "Introdueix un nom.",
         "irk-or-mac": "Introdueix una IRK o una adreça MAC.",
+        "phone-not-copied": "És possible que aquest telèfon hagi canviat a Private BLE Device, així que no se'n pot copiar la IRK. Torna a triar un telèfon si n'hi ha algun a la llista, o introdueix la IRK.",
         "irk-invalid": "Això no és una IRK. Introdueix {irk_bytes} bytes com a {irk_hex_length} dígits hexadecimals o en base64.",
         "mac-invalid": "Això no és una adreça MAC. Introdueix sis parells de dígits hexadecimals separats per dos punts o guions, per exemple AA:BB:CC:DD:EE:FF.",
         "already-tracked": "Ja es fa el seguiment d'aquest dispositiu.",

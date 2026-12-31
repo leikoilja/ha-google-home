@@ -259,11 +259,13 @@
           "description": "Introduza a IRK de um telemóvel ou o endereço MAC de um dispositivo cujo endereço nunca muda, como alguns relógios e etiquetas. Os telemóveis mudam de endereço de tempos a tempos, por isso localize-os pela IRK. Para saber como encontrar a IRK, consulte {docs_url}.",
           "data": {
             "name": "Nome",
+            "private_ble_device": "Telemóvel do Private BLE Device",
             "irk_or_mac": "IRK ou endereço MAC",
             "additional_departure_delay": "Atraso adicional de saída"
           },
           "data_description": {
             "name": "Nome do localizador, por exemplo Telemóvel do Alex.",
+            "private_ble_device": "Opcional. Escolha um telemóvel que já esteja na integração Private BLE Device do Home Assistant em vez de introduzir a respetiva IRK. A IRK é copiada uma única vez: depois disso, o Google Home localiza o telemóvel de forma autónoma, mesmo que mais tarde o desative ou elimine no Private BLE Device. Peça primeiro autorização ao proprietário do telemóvel.",
             "irk_or_mac": "A Identity Resolving Key de um telemóvel, como {irk_hex_length} dígitos hexadecimais ou em base64, ou um endereço MAC como AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "Tempo adicional após o período normal de presença de {presence_window} segundos antes de passar de «Casa» para «Ausente». Os tempos normais não adicionam atraso. Um atraso maior também atrasa a deteção de uma saída real. Se as pesquisas não conseguirem confirmar a ausência, o localizador poderá ficar indisponível."
           }
@@ -284,6 +286,7 @@
       "error": {
         "name-empty": "Introduza um nome.",
         "irk-or-mac": "Introduza uma IRK ou um endereço MAC.",
+        "phone-not-copied": "Este telemóvel pode ter sido alterado no Private BLE Device, pelo que não é possível copiar a respetiva IRK. Volte a escolher um telemóvel, se houver algum na lista, ou introduza a IRK.",
         "irk-invalid": "Isto não é uma IRK. Introduza {irk_bytes} bytes como {irk_hex_length} dígitos hexadecimais ou em base64.",
         "mac-invalid": "Isto não é um endereço MAC. Introduza seis pares de dígitos hexadecimais separados por dois pontos ou hífenes, por exemplo AA:BB:CC:DD:EE:FF.",
         "already-tracked": "Este dispositivo já está a ser localizado.",

@@ -259,11 +259,13 @@
           "description": "Masukkan IRK ponsel, atau alamat MAC perangkat yang alamatnya tidak pernah berubah, seperti beberapa jam tangan dan tag pelacak. Ponsel mengganti alamatnya dari waktu ke waktu, jadi lacak ponsel dengan IRK. Untuk cara menemukan IRK, lihat {docs_url}.",
           "data": {
             "name": "Nama",
+            "private_ble_device": "Ponsel dari Private BLE Device",
             "irk_or_mac": "IRK atau alamat MAC",
             "additional_departure_delay": "Penundaan tambahan saat pergi"
           },
           "data_description": {
             "name": "Nama pelacak, misalnya Ponsel Alex.",
+            "private_ble_device": "Opsional. Pilih ponsel yang sudah ada di integrasi Private BLE Device di Home Assistant, alih-alih memasukkan IRK-nya. IRK hanya disalin sekali: setelah itu, Google Home melacak ponsel secara mandiri, meskipun nanti Anda menonaktifkan atau menghapusnya di Private BLE Device. Minta izin pemilik ponsel terlebih dahulu.",
             "irk_or_mac": "Identity Resolving Key ponsel, sebagai {irk_hex_length} digit heksadesimal atau dalam base64, atau alamat MAC seperti AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "Waktu tambahan setelah periode kehadiran normal selama {presence_window} detik sebelum berubah dari “Di Rumah” menjadi “Keluar”. Waktu normal tidak menambahkan penundaan. Penundaan yang lebih lama juga menunda deteksi kepergian yang sebenarnya. Jika pemindaian tidak dapat memastikan ketidakhadiran, pelacak dapat menjadi tidak tersedia."
           }
@@ -284,6 +286,7 @@
       "error": {
         "name-empty": "Masukkan nama.",
         "irk-or-mac": "Masukkan IRK atau alamat MAC.",
+        "phone-not-copied": "Ponsel ini mungkin telah berubah di Private BLE Device, sehingga IRK-nya tidak dapat disalin. Pilih ponsel lagi jika ada yang tercantum, atau masukkan IRK.",
         "irk-invalid": "Ini bukan IRK. Masukkan {irk_bytes} byte sebagai {irk_hex_length} digit heksadesimal atau dalam base64.",
         "mac-invalid": "Ini bukan alamat MAC. Masukkan enam pasang digit heksadesimal yang dipisahkan titik dua atau tanda hubung, misalnya AA:BB:CC:DD:EE:FF.",
         "already-tracked": "Perangkat ini sudah dilacak.",

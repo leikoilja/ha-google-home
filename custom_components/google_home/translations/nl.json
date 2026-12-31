@@ -259,11 +259,13 @@
           "description": "Voer de IRK van een telefoon in, of het MAC-adres van een apparaat waarvan het adres nooit verandert, zoals sommige horloges en tags. Telefoons wijzigen hun adres van tijd tot tijd, dus volg ze via de IRK. Zie {docs_url} voor hoe je de IRK vindt.",
           "data": {
             "name": "Naam",
+            "private_ble_device": "Telefoon uit Private BLE Device",
             "irk_or_mac": "IRK of MAC-adres",
             "additional_departure_delay": "Extra vertraging bij vertrek"
           },
           "data_description": {
             "name": "Naam van de tracker, bijvoorbeeld Telefoon van Alex.",
+            "private_ble_device": "Optioneel. Kies een telefoon die al in de integratie Private BLE Device van Home Assistant staat, in plaats van de IRK in te voeren. De IRK wordt maar één keer gekopieerd: daarna volgt Google Home de telefoon zelfstandig, ook als je deze later in Private BLE Device uitschakelt of verwijdert. Vraag eerst toestemming aan de eigenaar van de telefoon.",
             "irk_or_mac": "De Identity Resolving Key van een telefoon, als {irk_hex_length} hexadecimale cijfers of in base64, of een MAC-adres zoals AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "Extra tijd na het normale aanwezigheidsvenster van {presence_window} seconden voordat de status van ‘Thuis’ naar ‘Afwezig’ verandert. Normale timing voegt geen vertraging toe. Een langere vertraging vertraagt ook de detectie van een daadwerkelijk vertrek. Als de scans afwezigheid niet kunnen bevestigen, kan de tracker de status ‘Niet beschikbaar’ krijgen."
           }
@@ -284,6 +286,7 @@
       "error": {
         "name-empty": "Voer een naam in.",
         "irk-or-mac": "Voer een IRK of een MAC-adres in.",
+        "phone-not-copied": "Deze telefoon is mogelijk gewijzigd in Private BLE Device, dus de IRK kan niet worden gekopieerd. Kies opnieuw een telefoon als er een in de lijst staat, of voer de IRK in.",
         "irk-invalid": "Dit is geen IRK. Voer {irk_bytes} bytes in als {irk_hex_length} hexadecimale cijfers of in base64.",
         "mac-invalid": "Dit is geen MAC-adres. Voer zes paren hexadecimale cijfers in, gescheiden door dubbele punten of koppeltekens, bijvoorbeeld AA:BB:CC:DD:EE:FF.",
         "already-tracked": "Dit apparaat wordt al gevolgd.",

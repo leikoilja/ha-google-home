@@ -259,11 +259,13 @@
           "description": "Inserisci l'IRK di un telefono oppure l'indirizzo MAC di un dispositivo il cui indirizzo non cambia mai, come alcuni orologi e tag. I telefoni cambiano indirizzo di tanto in tanto, quindi monitorali tramite IRK. Per sapere come trovare l'IRK, consulta {docs_url}.",
           "data": {
             "name": "Nome",
+            "private_ble_device": "Telefono da Private BLE Device",
             "irk_or_mac": "IRK o indirizzo MAC",
             "additional_departure_delay": "Ritardo aggiuntivo all’uscita"
           },
           "data_description": {
             "name": "Nome del tracker, ad esempio Telefono di Alex.",
+            "private_ble_device": "Facoltativo. Scegli un telefono già presente nell'integrazione Private BLE Device di Home Assistant invece di inserire il suo IRK. L'IRK viene copiato una sola volta: Google Home monitora poi il telefono in modo autonomo, anche se in seguito lo disabiliti o lo elimini in Private BLE Device. Chiedi prima il permesso al proprietario del telefono.",
             "irk_or_mac": "L'Identity Resolving Key di un telefono, come {irk_hex_length} cifre esadecimali o in base64, oppure un indirizzo MAC come AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "Tempo aggiuntivo dopo il normale intervallo di presenza di {presence_window} secondi prima di passare da «In casa» a «Fuori casa». Le tempistiche normali non aggiungono alcun ritardo. Un ritardo maggiore ritarda anche il rilevamento di un’uscita reale. Se le scansioni non riescono a confermare l’assenza, il tracker può diventare non disponibile."
           }
@@ -284,6 +286,7 @@
       "error": {
         "name-empty": "Inserisci un nome.",
         "irk-or-mac": "Inserisci un IRK o un indirizzo MAC.",
+        "phone-not-copied": "Questo telefono potrebbe essere stato modificato in Private BLE Device, quindi non è possibile copiarne l'IRK. Scegli di nuovo un telefono, se ce n'è uno nell'elenco, oppure inserisci l'IRK.",
         "irk-invalid": "Questo non è un IRK. Inserisci {irk_bytes} byte come {irk_hex_length} cifre esadecimali o in base64.",
         "mac-invalid": "Questo non è un indirizzo MAC. Inserisci sei coppie di cifre esadecimali separate da due punti o trattini, ad esempio AA:BB:CC:DD:EE:FF.",
         "already-tracked": "Questo dispositivo è già monitorato.",

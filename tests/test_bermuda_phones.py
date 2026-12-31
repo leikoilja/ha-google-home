@@ -271,6 +271,28 @@ async def test_phone_that_bermuda_finds_later(home: Home) -> None:
     assert shown(home) == {ADDRESS}
 
 
+async def test_phone_chosen_from_private_ble_is_not_shared(home: Home) -> None:
+    """Leave the switch off for a phone copied from Private BLE Device."""
+    hear(home, ADDRESS, TAG)
+    await share(home, tag={"mac": TAG})
+    (private_ble,) = home.hass.config_entries.async_entries("private_ble_device")
+    flow = home.hass.config_entries.subentries
+    form = await flow.async_init(
+        (home.entry.entry_id, "bluetooth_device"), context={"source": "user"}
+    )
+    await flow.async_configure(
+        form["flow_id"],
+        {"name": "Phone", "private_ble_device": private_ble.entry_id},
+    )
+    phone = next(
+        subentry_id
+        for subentry_id, tracked in home.entry.subentries.items()
+        if tracked.data.get("irk") == IRK.hex()
+    )
+    assert await ever_shown(home, 100) == {TAG}
+    assert refusal(home, phone) == "switch_off"
+
+
 async def test_switch_applies_at_once_and_keeps_the_tracker(home: Home) -> None:
     """Turn sharing of one phone off and on without a reload or a change of its state."""
     hear(home, ADDRESS, TAG)

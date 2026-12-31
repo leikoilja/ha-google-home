@@ -259,11 +259,13 @@
           "description": "Angiv en telefons IRK eller MAC-adressen på en enhed, hvis adresse aldrig ændres, f.eks. visse ure og tags. Telefoner skifter adresse fra tid til anden, så spor dem via IRK. Se {docs_url} for at finde ud af, hvordan du finder IRK'en.",
           "data": {
             "name": "Navn",
+            "private_ble_device": "Telefon fra Private BLE Device",
             "irk_or_mac": "IRK eller MAC-adresse",
             "additional_departure_delay": "Ekstra forsinkelse ved afgang"
           },
           "data_description": {
             "name": "Navnet på trackeren, f.eks. Alex' telefon.",
+            "private_ble_device": "Valgfrit. Vælg en telefon, der allerede findes i Home Assistants integration Private BLE Device, i stedet for at angive dens IRK. IRK'en kopieres kun én gang: Derefter sporer Google Home telefonen på egen hånd, også selvom du senere deaktiverer eller sletter den i Private BLE Device. Spørg først telefonens ejer om lov.",
             "irk_or_mac": "En telefons Identity Resolving Key som {irk_hex_length} hexcifre eller i base64, eller en MAC-adresse som f.eks. AA:BB:CC:DD:EE:FF.",
             "additional_departure_delay": "Ekstra tid efter det normale tilstedeværelsesvindue på {presence_window} sekunder, før tilstanden skifter fra »Hjemme« til »Ude«. Normal timing tilføjer ingen forsinkelse. En længere forsinkelse forsinker også registreringen af en reel afgang. Hvis scanningerne ikke kan bekræfte fravær, kan trackeren blive utilgængelig."
           }
@@ -284,6 +286,7 @@
       "error": {
         "name-empty": "Angiv et navn.",
         "irk-or-mac": "Angiv en IRK eller en MAC-adresse.",
+        "phone-not-copied": "Denne telefon er muligvis blevet ændret i Private BLE Device, så dens IRK kan ikke kopieres. Vælg en telefon igen, hvis der er en på listen, eller angiv IRK'en.",
         "irk-invalid": "Dette er ikke en IRK. Angiv {irk_bytes} bytes som {irk_hex_length} hexcifre eller i base64.",
         "mac-invalid": "Dette er ikke en MAC-adresse. Angiv seks par hexcifre adskilt af koloner eller bindestreger, f.eks. AA:BB:CC:DD:EE:FF.",
         "already-tracked": "Denne enhed spores allerede.",
