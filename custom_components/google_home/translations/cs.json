@@ -274,12 +274,10 @@
           "title": "Nastavení zařízení Bluetooth",
           "description": "Změňte způsob sledování tohoto zařízení. Jeho IRK ani MAC adresu nemusíte zadávat znovu.",
           "data": {
-            "additional_departure_delay": "Dodatečné zpoždění odchodu",
-            "share_with_bermuda": "Sdílet s integrací Bermuda (experimentální)"
+            "additional_departure_delay": "Dodatečné zpoždění odchodu"
           },
           "data_description": {
-            "additional_departure_delay": "Dodatečná doba po běžném {presence_window}sekundovém intervalu přítomnosti, než se stav změní z „Doma“ na „Pryč“. Běžné načasování nepřidává žádné zpoždění. Delší zpoždění oddálí i rozpoznání skutečného odchodu. Pokud skenování nedokáže potvrdit nepřítomnost, sledovač může být nedostupný.",
-            "share_with_bermuda": "Pro pokročilé uživatele: umožňuje integraci Bermuda pomocí vašich reproduktorů odhadnout, ve které místnosti se tento telefon nachází. Nejdříve požádejte majitele telefonu o souhlas. V možnostech Google Home musíte také zapnout „Sdílet lokalizační štítky s integrací Bermuda“ a přidat telefon se stejným IRK do integrace Private BLE Device. Jakmile tam telefon přidáte, jeho IRK si může přečíst každý přihlášený uživatel Home Assistantu, nejen správci. Když je tato možnost zapnutá, všechny sledovače mohou stav „Pryč“ zobrazit později než obvykle nebo ho častěji zobrazovat omylem. Vypnutím této možnosti nezabráníte integraci Bermuda ve sledování telefonu přes adaptéry Bluetooth nebo servery proxy Bluetooth. Před zapnutím si přečtěte {docs_url}."
+            "additional_departure_delay": "Dodatečná doba po běžném {presence_window}sekundovém intervalu přítomnosti, než se stav změní z „Doma“ na „Pryč“. Běžné načasování nepřidává žádné zpoždění. Delší zpoždění oddálí i rozpoznání skutečného odchodu. Pokud skenování nedokáže potvrdit nepřítomnost, sledovač může být nedostupný."
           }
         }
       },
@@ -316,13 +314,11 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Sledování přes Bluetooth",
-              "bluetooth_excluded_speakers": "Reproduktory nepoužívané ke sledování přes Bluetooth",
-              "bluetooth_bermuda": "Sdílet lokalizační štítky s integrací Bermuda (experimentální)"
+              "bluetooth_excluded_speakers": "Reproduktory nepoužívané ke sledování přes Bluetooth"
             },
             "data_description": {
               "bluetooth_tracking": "Pomocí reproduktorů zjistíte, zda je váš telefon nebo jiná zařízení Bluetooth doma. Po zapnutí vyberte na stránce integrace „Sledovat zařízení Bluetooth“ pro každé zařízení, které chcete sledovat. Dokud je sledování vypnuté, integrace reproduktorům neposílá žádné požadavky Bluetooth.",
-              "bluetooth_excluded_speakers": "Reproduktory, které nevyhledávají zařízení Bluetooth. Přidejte reproduktor, který je odpojený nebo mimo provoz.",
-              "bluetooth_bermuda": "Pro pokročilé uživatele: umožňuje integraci Bermuda odhadnout, ve které místnosti se lokalizační štítek nachází. Vyžaduje integraci Bermuda ve verzi 0.9.0-pre1 nebo novější. Sdílejí se všechna zařízení, která sledujete podle MAC adresy, nejen štítky. Telefon, který sledujete podle IRK, se sdílí jen tehdy, když pro něj v nabídce „Přenastavit“ zapnete také možnost „Sdílet s integrací Bermuda“. Reproduktory dostávají přibližně 14krát více požadavků Bluetooth a všechny sledovače, včetně sledovačů telefonů, mohou stav „Pryč“ zobrazit později než obvykle nebo ho častěji zobrazovat omylem."
+              "bluetooth_excluded_speakers": "Reproduktory, které nevyhledávají zařízení Bluetooth. Přidejte reproduktor, který je odpojený nebo mimo provoz."
             }
           }
         }

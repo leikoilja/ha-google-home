@@ -1,4 +1,4 @@
-"""Tests for the short scans that speakers run while they share with Bermuda.
+"""Tests for the short scans that speakers run while a tracked device has a room sensor.
 
 They run in simulated time with Home Assistant's own scheduling; see speaker_home.py. The
 expected times follow from that schedule and the rules in const.py: an update every 30
@@ -6,9 +6,14 @@ seconds at half past the second, a scan of 2 seconds with two requests, and cove
 75 of the last 90 seconds were listened to.
 """
 
+# The entry's storage has no public way to look inside
+# ruff: noqa: SLF001
+# pylint: disable=protected-access
+
 from collections import deque
 from itertools import pairwise
 import json
+import logging
 from unittest.mock import Mock, patch
 
 import pytest
@@ -18,7 +23,9 @@ from custom_components.google_home.bluetooth import (
     BluetoothScanUnsupported,
     ShortScans,
 )
+from custom_components.google_home.bluetooth_storage import async_history
 from custom_components.google_home.const import DOMAIN
+from custom_components.google_home.diagnostics import async_get_config_entry_diagnostics
 
 # ruff sorts homeassistant as first-party, pylint as third-party
 # pylint: disable=wrong-import-order
@@ -33,8 +40,10 @@ from .speaker_home import (
     KITCHEN,
     NEW_ADDRESS,
     QUICK,
-    SHARING,
+    SILENT,
+    TAG,
     TRACKER,
+    TRACKING,
     WALL,
     Home,
     Reply,
@@ -44,6 +53,7 @@ from .speaker_home import (
     leases,
     tag,
 )
+from .test_bluetooth import IRK, rpa, subentry
 from .test_coordinators import runtime
 from .test_missing_devices import found
 from .test_unsupported_devices import SUPPORTED
@@ -112,7 +122,6 @@ def test_coverage_of_short_scans(short: ShortScans, now: float, covers: bool) ->
 
 async def test_scan_covers_only_once_read(home: Home) -> None:
     """Count a scan as listening when its results arrive, not while they're awaited."""
-    await home.add_bermuda()
     await home.start()
     # The short scans begin at 30.53. Eight refused requests, 2 seconds apart, put off the
     # first one to 46.53. Each of the next takes 2.06 seconds, so the speaker asks for the
@@ -135,7 +144,6 @@ async def test_first_away_waits_for_full_window(home: Home) -> None:
     The speaker answers its first normal scan at 30.53, so its short scans began 89.97
     seconds before the update at 120.5.
     """
-    await home.add_bermuda()
     await home.start()
     await home.until(150.4)
     assert home.state == "unknown"
@@ -147,7 +155,6 @@ async def test_first_away_waits_for_full_window(home: Home) -> None:
 
 async def test_requests_of_short_scans(home: Home) -> None:
     """Read each scan 2 seconds after the speaker started it, and start the next at once."""
-    await home.add_bermuda()
     await home.start()
     await home.until(35)
     assert home.radio.sent(KITCHEN) == [
@@ -161,17 +168,21 @@ async def test_requests_of_short_scans(home: Home) -> None:
         (34.65, 2),
     ]
     assert home.status(KITCHEN) == {
-        "sharing": True,
-        "not_sharing_because": None,
-        "short_scans": True,
+        "running": True,
+        "not_running_because": None,
         "listened_in_presence_window": 4.0,
     }
 
 
-async def test_same_requests_while_not_sharing(home: Home) -> None:
-    """Send only the normal requests with the option off, though Bermuda is there."""
-    await home.add_bermuda()
-    await home.start({**SHARING, "bluetooth_bermuda": False})
+async def test_same_requests_without_a_room_sensor(home: Home) -> None:
+    """Send only the normal requests while no device has a room sensor.
+
+    What the unreleased link with Bermuda saved changes nothing.
+    """
+    home.hass.config_entries.async_add_subentry(
+        home.entry, subentry({"mac": TAG, "share_with_bermuda": True}, "tag", "Tag")
+    )
+    await home.start({**TRACKING, "bluetooth_bermuda": True})
     await home.until(95)
     assert home.radio.sent(KITCHEN) == [
         (0.5, 30),
@@ -181,8 +192,7 @@ async def test_same_requests_while_not_sharing(home: Home) -> None:
             for at, what in ((t, None), (t + 0.03, 30))
         ),
     ]
-    assert home.shown(KITCHEN) is None
-    assert "bermuda" not in home.scanner.diagnostics()[KITCHEN]
+    assert "short_scans" not in home.scanner.diagnostics()[KITCHEN]
 
 
 @pytest.mark.usefixtures("two_speakers")
@@ -198,7 +208,6 @@ async def test_slow_speaker_is_never_left_out(
 
     It answers after 3 seconds: in time for a normal scan's request, not a short one's.
     """
-    await home.add_bermuda()
     home.radio.hear(BEDROOM, every(5, 300))
     if not slow_from:
         home.radio.delays[slow] = 3
@@ -210,38 +219,36 @@ async def test_slow_speaker_is_never_left_out(
 
     assert [state for _, state in home.changes if state != "unknown"] == ["home"]
     assert home.state == "home"
-    assert home.status(KITCHEN)["short_scans"] is True
+    assert home.status(KITCHEN)["running"] is True
     if not slow_from:
         # It never finished a short scan, so it isn't asked for one again
-        reason = home.status(BEDROOM)["not_sharing_because"]
+        reason = home.status(BEDROOM)["not_running_because"]
         assert reason == "short_scans_not_answered"
         assert {what for _, what in home.radio.sent(BEDROOM, 400)} == {None, 30}
         assert home.covers(BEDROOM) is True
 
 
 @pytest.mark.usefixtures("two_speakers")
-async def test_unplugged_speaker_shares_again(home: Home) -> None:
-    """Return a silent speaker to normal scans after 90 seconds, and share when it's back.
+async def test_unplugged_speaker_runs_short_scans_again(home: Home) -> None:
+    """Return a silent speaker to normal scans after 90 seconds, until it's back.
 
     Meanwhile the other speaker keeps its short scans: one unplugged speaker, which
     blocks away for up to 5 minutes, isn't a reason to stop them.
     """
-    await home.add_bermuda()
     await home.start()
     await home.until(200)
     home.radio.offline.add(BEDROOM)
     # The updates run at 210.5, 240.5, 270.5 and 300.5, and the last scan ended before 200
     await home.until(300)
-    assert home.status(BEDROOM)["short_scans"] is True
+    assert home.status(BEDROOM)["running"] is True
     await home.until(310)
-    assert home.status(BEDROOM)["short_scans"] is False
-    assert home.shown(BEDROOM) is None
+    assert home.status(BEDROOM)["running"] is False
     await home.until(380)
     assert home.state == "not_home"
     home.radio.offline.clear()
     await home.until(480)
-    assert home.status(BEDROOM)["sharing"] is True
-    assert home.status(KITCHEN)["sharing"] is True
+    assert home.status(BEDROOM)["running"] is True
+    assert home.status(KITCHEN)["running"] is True
 
 
 @pytest.mark.usefixtures("two_speakers")
@@ -249,19 +256,18 @@ async def test_unplugged_speaker_shares_again(home: Home) -> None:
 # After 250 seconds a speaker still counts when it's back, so away stays blocked until it
 # has covered again: for more than 6 minutes, but for most of them it didn't answer
 @pytest.mark.parametrize("seconds", [60, 250, 800])
-async def test_outage_does_not_end_sharing(
+async def test_outage_does_not_end_short_scans(
     home: Home, offline: set[str], seconds: int
 ) -> None:
-    """Share again after an outage of any length, as it isn't short scans that fail."""
-    await home.add_bermuda()
+    """Go on after an outage of any length, as it isn't short scans that fail."""
     await home.start()
     await home.until(200)
     home.radio.offline |= offline
     await home.until(200 + seconds)
     home.radio.offline.clear()
     await home.until(200 + seconds + 200)
-    assert home.status(KITCHEN)["sharing"] is True
-    assert home.status(BEDROOM)["sharing"] is True
+    assert home.status(KITCHEN)["running"] is True
+    assert home.status(BEDROOM)["running"] is True
 
 
 @pytest.mark.usefixtures("two_speakers")
@@ -273,17 +279,15 @@ async def test_all_return_when_away_stays_blocked(
     With 0.3 seconds for each answer, a speaker listens for 2 of every 2.6 seconds, so
     69 of 90: too little to cover, though it finishes every scan.
     """
-    await home.add_bermuda()
     home.radio.delays = {KITCHEN: 0.3, BEDROOM: 0.3}
     await home.start()
     # The first update ended at 0.8, when no speaker had answered a scan yet, so nothing
     # blocked away. The first update 6 minutes after that runs at 390.5.
     await home.until(390)
-    assert home.status(KITCHEN)["short_scans"] is True
+    assert home.status(KITCHEN)["running"] is True
     await home.until(396)
     for speaker in (KITCHEN, BEDROOM):
-        assert home.status(speaker)["not_sharing_because"] == "away_not_confirmed"
-        assert home.shown(speaker) is None
+        assert home.status(speaker)["not_running_because"] == "away_not_confirmed"
     # Normal scans cover from their second read on
     await home.until(560)
     assert home.state == "not_home"
@@ -293,27 +297,26 @@ async def test_all_return_when_away_stays_blocked(
 
 
 @pytest.mark.usefixtures("two_speakers")
-async def test_speaker_that_keeps_dropping_out_ends_sharing(home: Home) -> None:
-    """Return all speakers in the end when one shares again and again, but never for long.
+async def test_speaker_that_keeps_dropping_out_ends_short_scans(home: Home) -> None:
+    """Return all speakers in the end when one starts again and again, but never for long.
 
     The time in which it's silent only adds nothing to the 6 minutes. If they started over
     each time, the speakers would return only after 10 minutes.
     """
-    await home.add_bermuda()
     await home.start()
     quick_until, returned = 0, 0
     for now in range(1, 800):
         await home.until(now)
-        if not home.status(BEDROOM)["short_scans"]:
+        if not home.status(BEDROOM)["running"]:
             quick_until = now + 6
         home.radio.delays[BEDROOM] = QUICK if now < quick_until else 3
-        if home.status(KITCHEN)["not_sharing_because"] == "away_not_confirmed":
+        if home.status(KITCHEN)["not_running_because"] == "away_not_confirmed":
             returned = returned or now
     assert 6 * 60 < returned < 10 * 60
     assert home.state == "not_home"
 
 
-async def test_speakers_that_drop_out_in_turn_end_sharing(
+async def test_speakers_that_drop_out_in_turn_end_short_scans(
     home: Home,
     google: Mock,
     replies: dict[str, object],
@@ -331,14 +334,13 @@ async def test_speakers_that_drop_out_in_turn_end_sharing(
     for index in range(1, 11):
         replies[f"10.0.1.{index}"] = dict(SUPPORTED)
     home.radio.hear(names[0], every(1, 285))
-    await home.add_bermuda()
     await home.start()
     # The first fails from 300 seconds on, the next from 330, and so on
     quick_until = {name: 300 + 30 * index for index, name in enumerate(names)}
     for now in range(1, 901):
         await home.until(now)
         for name in names:
-            if now >= quick_until[name] and not home.status(name)["short_scans"]:
+            if now >= quick_until[name] and not home.status(name)["running"]:
                 quick_until[name] = now + 6
             home.radio.delays[name, 2] = QUICK if now < quick_until[name] else 3
     # The speakers last covered at the update at 300.5, so 10 minutes end with this one
@@ -350,7 +352,7 @@ async def test_speakers_that_drop_out_in_turn_end_sharing(
     # 90 seconds from there at the update at 1020.5.
     await home.until(910)
     for name in names:
-        assert home.status(name)["not_sharing_because"] == "away_not_confirmed"
+        assert home.status(name)["not_running_because"] == "away_not_confirmed"
     await home.until(1021)
     assert home.state == "not_home"
     await home.until(1500)
@@ -369,7 +371,6 @@ async def test_sighting_counts_before_the_next_update(
     The kitchen hears the tag until 195 seconds, which counts from the first scan that
     finished after the update at 180.5. That one started at 178.85.
     """
-    await home.add_bermuda()
     home.radio.hear(KITCHEN, every(5, 40))
     # Away is due 90 + 60 seconds after 178.85, before the update at 330.5
     due = 328.85
@@ -394,7 +395,6 @@ async def test_sighting_counts_before_the_next_update(
 
 async def test_lease_counts_from_the_last_short_scan(home: Home) -> None:
     """Let a speaker count for 5 minutes from its own last answer, not from an update."""
-    await home.add_bermuda()
     await home.start()
     await home.until(153)
     home.radio.offline.add(KITCHEN)
@@ -412,7 +412,6 @@ async def test_lease_counts_from_the_last_short_scan(home: Home) -> None:
 
 async def test_update_uses_short_scans_once(home: Home) -> None:
     """Confirm home at an update that read no normal scan, and only with new scans."""
-    await home.add_bermuda()
     home.radio.hear(KITCHEN, every(1, 72))
     await home.start()
     await home.until(61)
@@ -431,7 +430,6 @@ async def test_update_uses_short_scans_once(home: Home) -> None:
 
 async def test_one_signal_reading_per_update(home: Home) -> None:
     """Give the speakers attribute the strongest reading between updates, as one of a scan."""
-    await home.add_bermuda()
     # Two scans between updates: the median of -50, -50, ... isn't pulled to -70
     home.radio.hear(KITCHEN, every(30, 30, 35), rssi=-70)
     home.radio.hear(KITCHEN, every(30, 12, 45), rssi=-50)
@@ -451,53 +449,15 @@ async def test_one_signal_reading_per_update(home: Home) -> None:
 
 async def test_weak_sighting_is_not_home(home: Home) -> None:
     """Ignore sightings below -80 dBm for home, as with normal scans."""
-    await home.add_bermuda()
     home.radio.hear(KITCHEN, every(1, 200, 32), rssi=-81)
     await home.start()
     await home.until(200)
     assert home.state == "not_home"
 
 
-async def test_speaker_enters_only_if_bermuda_is_still_there(home: Home) -> None:
-    """Keep normal scans if Bermuda unloads while a speaker answers its normal scan."""
-    bermuda = await home.add_bermuda()
-    await home.start()
-    home.radio.script[KITCHEN] = [1.0]
-    await home.until(31)
-    assert await home.hass.config_entries.async_unload(bermuda.entry_id)
-    await home.until(60)
-    assert home.radio.sent(KITCHEN) == [(0.5, 30), (30.5, None), (31.5, 30)]
-    assert home.status(KITCHEN)["not_sharing_because"] == "bermuda_not_loaded"
-
-
-async def test_unload_of_bermuda_hands_over(home: Home) -> None:
-    """Return to normal scans at the next update once Bermuda is gone, and share again later."""
-    bermuda = await home.add_bermuda()
-    home.radio.hear(KITCHEN, every(1, 400))
-    await home.start()
-    await home.until(100)
-    shown = home.shown(KITCHEN)
-    assert shown is not None and shown.discovered_devices
-    assert await home.hass.config_entries.async_unload(bermuda.entry_id)
-    await home.until(104)
-    # Nothing new is shown, though the short scans go on until the update at 120.5
-    assert not shown.discovered_devices
-    assert home.status(KITCHEN)["short_scans"] is True
-    await home.until(126)
-    assert home.status(KITCHEN)["short_scans"] is False
-    # The loop itself starts the normal scan, so the update after can read it
-    *_, handed_over = home.radio.sent(KITCHEN)
-    assert handed_over[1] == 30
-    assert 120.5 < handed_over[0] < 125
-    assert await home.hass.config_entries.async_setup(bermuda.entry_id)
-    await home.until(152)
-    assert home.status(KITCHEN)["sharing"] is True
-
-
 @pytest.mark.parametrize("before", [[], [QUICK]], ids=["start", "read"])
 async def test_missing_endpoint_in_short_scan(home: Home, before: list[Reply]) -> None:
-    """Stop sharing at once after a 404, and share again after normal scans that cover."""
-    await home.add_bermuda()
+    """Stop at once after a 404, and try again after normal scans that cover."""
     await home.start()
     # The short scan that starts at 38.77 is read at 40.8, and the next starts at 40.83
     await home.until(40.81 if not before else 38.76)
@@ -505,31 +465,27 @@ async def test_missing_endpoint_in_short_scan(home: Home, before: list[Reply]) -
     # The normal scan's request is still under way then
     home.radio.delays[KITCHEN, 30] = 3.5
     await home.until(43)
-    assert home.shown(KITCHEN) is None
-    assert home.status(KITCHEN)["not_sharing_because"] == "short_scans_not_supported"
+    assert home.status(KITCHEN)["not_running_because"] == "short_scans_not_supported"
     assert home.radio.sent(KITCHEN)[-1][1] == 30
     del home.radio.delays[KITCHEN, 30]
     # It needs 90 seconds of normal scans first
     await home.until(120)
     assert home.scanner.diagnostics()[KITCHEN]["unsupported"] is False
-    assert home.status(KITCHEN)["short_scans"] is False
+    assert home.status(KITCHEN)["running"] is False
     await home.until(200)
-    assert home.status(KITCHEN)["sharing"] is True
-    assert home.shown(KITCHEN) is not None
+    assert home.status(KITCHEN)["running"] is True
 
 
 async def test_error_in_short_scans(
     home: Home, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Log an unexpected error once, and go on with normal scans until reload."""
-    await home.add_bermuda()
     await home.start()
     await home.until(40)
     home.radio.script[KITCHEN] = [RuntimeError("unexpected")]
     await home.until(400)
     assert caplog.text.count("Short Bluetooth scans of Kitchen speaker failed") == 1
-    assert home.status(KITCHEN)["not_sharing_because"] == "failed"
-    assert home.shown(KITCHEN) is None
+    assert home.status(KITCHEN)["not_running_because"] == "failed"
     assert {what for _, what in home.radio.sent(KITCHEN, 60)} == {None, 30}
     assert home.state == "not_home"
 
@@ -537,7 +493,6 @@ async def test_error_in_short_scans(
 @pytest.mark.parametrize("field", ["ip_address", "auth_token"])
 async def test_late_reply_after_new_address_or_token(home: Home, field: str) -> None:
     """Drop the reply to a request at the old address or token, and start over."""
-    await home.add_bermuda()
     home.radio.hear(KITCHEN, [41.5])
     await home.start()
     # The scan that hears the tag starts at about 40.7 and is read at about 42.7
@@ -550,15 +505,13 @@ async def test_late_reply_after_new_address_or_token(home: Home, field: str) -> 
     await home.until(60)
     assert leases(home) == before
     assert home.scanner.tracked[0].last_sighted is None
-    assert home.shown(KITCHEN) is None
-    # The next update starts a normal scan, and the one after shares again
+    # The next update starts a normal scan, and the one after short scans
     await home.until(92)
     assert home.radio.sent(KITCHEN, 45)[:3] == [(60.5, 30), (90.5, None), (90.53, 2)]
 
 
 async def test_clock_jump_ends_short_scans(home: Home) -> None:
     """Start over after a clock jump: no scan from before it counts."""
-    await home.add_bermuda()
     await home.start()
     await home.until(100)
     with patch(
@@ -566,17 +519,15 @@ async def test_clock_jump_ends_short_scans(home: Home) -> None:
         lambda: WALL + 3600 + home.hass.loop.time(),
     ):
         await home.until(121)
-        assert home.status(KITCHEN)["short_scans"] is False
-        assert home.shown(KITCHEN) is None
+        assert home.status(KITCHEN)["running"] is False
         assert home.radio.sent(KITCHEN)[-1] == (120.5, 30)
         # A request of the loop was under way then. It may still replace this scan.
         await home.until(152)
-        assert home.status(KITCHEN)["sharing"] is True
+        assert home.status(KITCHEN)["running"] is True
 
 
 async def test_short_scans_end_without_updates(home: Home) -> None:
     """Stop scanning 45 seconds after the last update, such as with the tracker disabled."""
-    await home.add_bermuda()
     await home.start()
     await home.until(91)
     er.async_get(home.hass).async_update_entity(
@@ -584,7 +535,6 @@ async def test_short_scans_end_without_updates(home: Home) -> None:
     )
     await home.until(200)
     assert 90.5 + 40 < home.radio.sent(KITCHEN)[-1][0] <= 90.5 + 45
-    assert home.shown(KITCHEN) is None
 
 
 @pytest.mark.usefixtures("two_speakers")
@@ -594,7 +544,6 @@ async def test_late_update_ends_short_scans(home: Home, seconds: int) -> None:
 
     Its loop would otherwise go on with a scan from before, whose results count no more.
     """
-    await home.add_bermuda()
     home.radio.hear(KITCHEN, every(1, 119))
     await home.start()
     # An update is due at 120.5, and each speaker's 44th short scan ends at 121.14
@@ -608,20 +557,18 @@ async def test_late_update_ends_short_scans(home: Home, seconds: int) -> None:
     await home.until(late + 20)
     for speaker in (KITCHEN, BEDROOM):
         assert home.radio.sent(speaker, 119.2) == [(late, 30)]
-        assert home.shown(speaker) is None
     assert leases(home) == before
     # The next update reads that scan
     await home.until(late + 35)
-    assert home.status(KITCHEN)["sharing"] is True
-    assert home.status(BEDROOM)["sharing"] is True
+    assert home.status(KITCHEN)["running"] is True
+    assert home.status(BEDROOM)["running"] is True
     await home.until(late + 200)
-    assert home.status(KITCHEN)["sharing"] is True
+    assert home.status(KITCHEN)["running"] is True
     assert home.state == "not_home"
 
 
 async def test_short_scan_read_too_late(home: Home) -> None:
     """Drop a short scan read over 45 seconds after its start, like a normal one."""
-    await home.add_bermuda()
     await home.start()
     # An update lets the loop go on at 120.5, during a scan that started at 119.11
     await home.until(120.6)
@@ -638,7 +585,6 @@ async def test_short_scan_read_too_late(home: Home) -> None:
 
 async def test_refused_requests_are_spaced(home: Home) -> None:
     """Wait 2 seconds before asking a speaker again that refuses at once."""
-    await home.add_bermuda()
     await home.start()
     await home.until(130)
     assert home.covers(KITCHEN) is True
@@ -656,25 +602,10 @@ async def test_refused_requests_are_spaced(home: Home) -> None:
     assert {what for _, what in home.radio.sent(KITCHEN, 31)} == {None, 2}
 
 
-async def test_time_without_bermuda_does_not_end_sharing(home: Home) -> None:
-    """Share once Bermuda loads, though normal scans couldn't confirm away for long."""
-    # The first start, then every other update fails to read its scan
-    replies: list[Reply] = [BluetoothScanError("lost"), QUICK, QUICK, QUICK]
-    home.radio.script[KITCHEN] = [QUICK, *replies * 11]
-    await home.start()
-    # Longer than both limits, 6 and 10 minutes
-    await home.until(640)
-    assert home.state == "unknown"
-    await home.add_bermuda()
-    await home.until(740)
-    assert home.status(KITCHEN)["sharing"] is True
-
-
 async def test_answers_are_saved_before_any_decision(
     home: Home, hass_storage: dict[str, object]
 ) -> None:
     """Save when a speaker last answered at each update, for a restart after a crash."""
-    await home.add_bermuda()
     await home.start()
     # Updates at 60.5, 90.5 and 120.5, and the first decision only at 150.5
     await home.until(140)
@@ -686,9 +617,8 @@ async def test_answers_are_saved_before_any_decision(
 
 async def test_failing_update_leaves_short_scans(home: Home, google: Mock) -> None:
     """Keep a speaker's short scans when another speaker's request fails the update."""
-    home.hass.config_entries.async_update_entry(home.entry, options=SHARING)
+    home.hass.config_entries.async_update_entry(home.entry, options=TRACKING)
     google.return_value = [kitchen_speaker(), found("office", None, name="Office")]
-    await home.add_bermuda()
     await home.start()
     await home.until(40)
     office = runtime(home.entry).account.data["office"]
@@ -697,7 +627,7 @@ async def test_failing_update_leaves_short_scans(home: Home, google: Mock) -> No
     before = len(home.radio.sent(KITCHEN))
     await home.until(70)
     assert coordinator_of(home).last_exception is not None
-    assert home.status(KITCHEN)["short_scans"] is True
+    assert home.status(KITCHEN)["running"] is True
     assert len(home.radio.sent(KITCHEN)) > before + 20
 
 
@@ -706,7 +636,8 @@ async def test_many_speakers_hand_over_together(
 ) -> None:
     """Let five slow speakers return at once without waiting or losing the scan they start.
 
-    Each answers after 1.9 seconds, so each short scan takes 5.8 seconds.
+    Each answers after 1.9 seconds, so each short scan takes 5.8 seconds. That's too little
+    listening, so all return after 6 minutes in which none could confirm away.
     """
     names = [f"room{index}" for index in range(5)]
     google.return_value = [
@@ -714,25 +645,25 @@ async def test_many_speakers_hand_over_together(
     ]
     for index in range(1, 6):
         replies[f"10.0.1.{index}"] = dict(SUPPORTED)
-    bermuda = await home.add_bermuda()
     await home.start()
     # Late enough that the update at 270.5 still confirms away
     await home.until(258)
     home.radio.delays = dict.fromkeys(names, 1.9)
-    await home.until(268)
-    assert await home.hass.config_entries.async_unload(bermuda.entry_id)
-    # That update has nothing to wait for
-    await home.until(270.6)
+    await home.until(620)
     assert confirmed(home) == 270.5
-    await home.until(310)
+    assert {home.status(name)["running"] for name in names} == {True}
+    # The update 6 minutes later has nothing to wait for
+    await home.until(630.6)
+    assert coordinator_of(home).data["tag"].state == "unavailable"
+    await home.until(670)
     for name in names:
-        started, read, again = home.radio.sent(name, 271)[-3:]
+        started, read, again = home.radio.sent(name, 631)[-3:]
         assert (started[1], read[1], again[1]) == (30, None, 30)
         # At most the open scan of 5.8 seconds came first
-        assert started[0] < 277
-        assert read[0] == 300.5
+        assert started[0] < 637
+        assert read[0] == 660.5
         # An accepted read renews the lease
-        assert leases(home)[name] == round(300.5 + 1.9 + 300, 2)
+        assert leases(home)[name] == round(660.5 + 1.9 + 300, 2)
 
 
 @pytest.mark.usefixtures("two_speakers")
@@ -746,21 +677,20 @@ async def test_handed_over_scan_read_late(
 ) -> None:
     """Use a handed-over scan only if it's read within 45 seconds, like any normal scan.
 
-    A manual refresh comes just before the speaker answers the loop's last request, so it
-    skips this speaker. The bedroom delays it, so the next update comes late too.
+    The loop hands over after a 404. A manual refresh comes just before the speaker answers
+    the loop's last request, so it skips this speaker. The bedroom delays it, so the next
+    update comes late too.
     """
-    bermuda = await home.add_bermuda()
     await home.start()
     await home.until(40)
     # Leaves the bedroom with normal scans, so that it's the one to delay the refresh
     home.radio.script[BEDROOM] = [BluetoothScanUnsupported("404")]
-    await home.until(119)
-    assert await home.hass.config_entries.async_unload(bermuda.entry_id)
+    await home.until(120.6)
+    home.radio.script[KITCHEN] = [BluetoothScanUnsupported("404")]
     home.radio.delays[KITCHEN, 30] = 3.95
     await home.until(123)
     start, duration = home.radio.sent(KITCHEN)[-1]
     assert (duration, 120.5 < start < 122.6) == (30, True)
-    assert await home.hass.config_entries.async_setup(bermuda.entry_id)
     # Only this scan hears the tag
     home.radio.hear(KITCHEN, [start + 10])
     lease = leases(home)[KITCHEN]
@@ -782,7 +712,6 @@ async def test_handed_over_scan_read_late(
     del home.radio.delays[KITCHEN, 30], home.radio.delays[KITCHEN, None]
     await home.until(update + 5)
 
-    assert home.status(KITCHEN)["sharing"] is accepted
     if accepted:
         assert leases(home)[KITCHEN] == round(update + answer + 300, 2)
         assert home.state == "home"
@@ -793,7 +722,7 @@ async def test_handed_over_scan_read_late(
     # The same update started a normal scan, which the next one accepts
     assert home.radio.sent(KITCHEN)[-1][1] == 30
     await home.until(update + 36)
-    assert home.status(KITCHEN)["sharing"] is True
+    assert leases(home)[KITCHEN] > update + 30 + 300
 
 
 @pytest.mark.parametrize("answered", [True, False])
@@ -802,14 +731,14 @@ async def test_unanswered_short_start_may_replace_the_next_scan(
 ) -> None:
     """Don't count a scan as coverage that an earlier, unanswered request may have replaced.
 
-    What it heard counts all the same.
+    What it heard counts all the same. The loop hands over after a 404 to a read, or to the
+    start after one that got no answer.
     """
-    bermuda = await home.add_bermuda()
     await home.start()
-    await home.until(118)
-    assert await home.hass.config_entries.async_unload(bermuda.entry_id)
-    if not answered:
-        home.radio.delays[KITCHEN, 2] = 5
+    await home.until(120.6)
+    # Its open scan is read first, at 121.11
+    refused = BluetoothScanUnsupported("404")
+    home.radio.script[KITCHEN] = [QUICK, QUICK if answered else SILENT, refused]
     await home.until(125)
     start = home.radio.sent(KITCHEN)[-1][0]
     home.radio.hear(KITCHEN, [140])
@@ -824,3 +753,123 @@ async def test_unanswered_short_start_may_replace_the_next_scan(
     assert home.covers(KITCHEN) is answered
     await home.until(242)
     assert home.covers(KITCHEN) is True
+
+
+@pytest.mark.usefixtures("two_speakers")
+async def test_one_device_changes_the_scans_of_all_speakers(home: Home) -> None:
+    """Run short scans everywhere for one phone, and still tell when another one leaves."""
+    home.hass.config_entries.async_add_subentry(
+        home.entry, subentry({"irk": IRK.hex(), "room_sensor": True}, "phone", "Phone")
+    )
+    home.hass.config_entries.async_add_subentry(home.entry, tag(room=False))
+    home.radio.hear(KITCHEN, every(1, 100))
+    await home.start()
+    await home.until(100)
+    assert home.state == "home"
+    for speaker in (KITCHEN, BEDROOM):
+        assert {what for _, what in home.radio.sent(speaker, 31)} == {None, 2}
+    # The next decision after 90 seconds in which nobody heard it
+    await home.until(220)
+    assert home.state == "not_home"
+
+
+async def test_no_short_scans_with_polling_off(home: Home) -> None:
+    """Scan only at setup and when the user refreshes, and say why there's no more."""
+    home.hass.config_entries.async_update_entry(home.entry, pref_disable_polling=True)
+    await home.start()
+    for now in (100, 130, 160):
+        await home.until(now)
+        await coordinator_of(home).async_refresh()
+    await home.until(300)
+    assert home.radio.sent(KITCHEN) == [
+        (0.5, 30),
+        # The scan from setup is too old, but it's read and discarded
+        *((100, None), (100.03, 30), (130, None), (130.03, 30)),
+        *((160, None), (160.03, 30)),
+    ]
+    assert home.status(KITCHEN)["not_running_because"] == "polling_off"
+
+
+async def saves_per_10_minutes(home: Home) -> int:
+    """Return how often the integration saves its Bluetooth state from 200 to 800 seconds."""
+    await home.until(200)
+    store = async_history(home.hass, home.entry)._store
+    with patch.object(store, "async_save", wraps=store.async_save) as save:
+        await home.until(800)
+    return save.call_count
+
+
+async def test_saves_no_more_than_with_normal_scans(
+    home: Home, hass_storage: dict[str, object]
+) -> None:
+    """Save once per update, yet keep the last answer's time over a clean shutdown."""
+    home.radio.hear(KITCHEN, range(0, 1000, 5))
+    await home.start()
+    # An update every 30 seconds
+    assert 19 <= await saves_per_10_minutes(home) <= 21
+    await home.until(807)
+    last = max(
+        request.done
+        for request in home.radio.requests
+        if request.duration is None and request.done is not None
+    )
+    assert 804 < last < 807
+    await async_history(home.hass, home.entry)._async_stop(None)
+    saved = json.dumps(hass_storage[f"{DOMAIN}.bluetooth.{home.entry.entry_id}"])
+    (source,) = json.loads(saved)["data"]["sources"].values()
+    assert source["last"] == pytest.approx(WALL + last, abs=0.01)
+    assert TAG not in saved.upper()
+
+
+async def test_no_key_or_address_in_logs_or_diagnostics(
+    home: Home, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Keep keys and addresses to the scanner, also when things fail or devices change."""
+    caplog.set_level(logging.DEBUG)
+    address = rpa(IRK)
+    for key, field, value in (("phone", "irk", IRK.hex()), ("tag", "mac", TAG)):
+        home.hass.config_entries.async_add_subentry(
+            home.entry, subentry({field: value, "room_sensor": True}, key, key)
+        )
+    home.radio.hear(KITCHEN, range(200))
+    home.radio.hear(KITCHEN, range(200), address=address)
+    await home.start()
+    await home.until(100)
+    home.radio.script[KITCHEN] = [BluetoothScanUnsupported("404")]
+    await home.until(130)
+    diagnostics = await async_get_config_entry_diagnostics(home.hass, home.entry)
+    home.hass.config_entries.async_remove_subentry(home.entry, "phone")
+    await home.until(200)
+    ours = "\n".join(
+        record.getMessage()
+        for record in caplog.records
+        if record.name.startswith("custom_components.google_home")
+    )
+    assert "starts short Bluetooth scans" in ours
+    assert "Bluetooth device removed from tracking" in ours
+    for text in (json.dumps(diagnostics), ours):
+        for private in (IRK.hex(), address, TAG):
+            assert private.lower() not in text.lower()
+
+
+@pytest.mark.usefixtures("two_speakers")
+async def test_excluded_speaker_does_not_scan(home: Home) -> None:
+    """Send an excluded speaker nothing, while the other one runs short scans."""
+    await home.start({**TRACKING, "bluetooth_excluded_speakers": [KITCHEN]})
+    await home.until(33)
+    assert home.radio.sent(KITCHEN) == []
+    assert home.status(KITCHEN)["running"] is False
+    assert home.status(BEDROOM)["running"] is True
+
+
+async def test_removed_speaker_stops_at_once(home: Home) -> None:
+    """Send a speaker nothing more once Google no longer lists it."""
+    await home.start()
+    await home.until(33)
+    client = runtime(home.entry).client
+    with patch.object(client, "bluetooth_source_ids", set()):
+        home.scanner.evaluate()
+        assert home.status(KITCHEN)["running"] is False
+        since = home.hass.loop.time()
+        await home.until(60)
+        assert home.radio.sent(KITCHEN, since) == []

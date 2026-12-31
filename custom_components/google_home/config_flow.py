@@ -43,7 +43,6 @@ from .const import (
     BROWSER_TITLE,
     CONF_ADDITIONAL_DEPARTURE_DELAY,
     CONF_ANDROID_ID,
-    CONF_BLUETOOTH_BERMUDA,
     CONF_BLUETOOTH_EXCLUDED,
     CONF_BLUETOOTH_TRACKING,
     CONF_EXCLUDED_HOMES,
@@ -55,7 +54,7 @@ from .const import (
     CONF_OAUTH_TOKEN,
     CONF_PASSWORD,
     CONF_PRIVATE_BLE_DEVICE,
-    CONF_SHARE_WITH_BERMUDA,
+    CONF_ROOM_SENSOR,
     CONF_UPDATE_INTERVAL,
     CONF_USERNAME,
     DEPARTURE_DELAY_VALUES,
@@ -96,7 +95,7 @@ DESCRIPTION_PLACEHOLDERS = {
     "embedded_setup_url": "https://accounts.google.com/EmbeddedSetup",
 }
 BLUETOOTH_DOCS_URL = "https://ha-google-home.pages.dev/bluetooth/"
-BERMUDA_DOCS_URL = f"{BLUETOOTH_DOCS_URL}#share-a-phone-with-bermuda"
+ROOM_SENSOR_DOCS_URL = f"{BLUETOOTH_DOCS_URL}#show-which-room-a-device-is-in"
 
 
 class GoogleHomeFlowHandler(ConfigFlow, domain=DOMAIN):
@@ -473,7 +472,6 @@ class GoogleHomeOptionsFlowHandler(OptionsFlow):
         bluetooth: dict[str, object] = {
             CONF_BLUETOOTH_TRACKING: options.get(CONF_BLUETOOTH_TRACKING, False),
             CONF_BLUETOOTH_EXCLUDED: options.get(CONF_BLUETOOTH_EXCLUDED, []),
-            CONF_BLUETOOTH_BERMUDA: options.get(CONF_BLUETOOTH_BERMUDA, False),
         }
         # Under a heading of their own, so they don't run on from the homes. The
         # frontend shows a section's default, not the defaults of its fields.
@@ -496,10 +494,6 @@ class GoogleHomeOptionsFlowHandler(OptionsFlow):
                                 multiple=True,
                             )
                         ),
-                        probatio.Optional(
-                            CONF_BLUETOOTH_BERMUDA,
-                            default=bluetooth[CONF_BLUETOOTH_BERMUDA],
-                        ): bool,
                     }
                 )
             )
@@ -544,10 +538,10 @@ class BluetoothDeviceInput(TypedDict):
 
 
 class BluetoothDeviceSettings(TypedDict):
-    """Submitted settings of a tracked device. Only a phone tracked by IRK has a switch."""
+    """Submitted settings of a tracked device."""
 
     additional_departure_delay: str
-    share_with_bermuda: NotRequired[bool]
+    room_sensor: bool
 
 
 class PrivateBlePhone(NamedTuple):
@@ -725,41 +719,40 @@ class BluetoothDeviceSubentryFlow(ConfigSubentryFlow):
     async def async_step_reconfigure(
         self, user_input: BluetoothDeviceSettings | None = None
     ) -> SubentryFlowResult:
-        """Change timing, and whether Bermuda gets a phone, retaining its identity."""
+        """Change timing, and whether it has a room sensor, retaining its identity."""
         entry = self._get_entry()
         try:
             subentry = self._get_reconfigure_subentry()
         except UnknownSubEntry:
             return self.async_abort(reason="device-removed")
         if user_input is not None:
-            settings: dict[str, int | bool] = {
-                CONF_ADDITIONAL_DEPARTURE_DELAY: int(
-                    user_input[CONF_ADDITIONAL_DEPARTURE_DELAY]
-                )
-            }
-            if CONF_SHARE_WITH_BERMUDA in user_input:
-                settings[CONF_SHARE_WITH_BERMUDA] = user_input[CONF_SHARE_WITH_BERMUDA]
-            return self.async_update_and_abort(entry, subentry, data_updates=settings)
+            return self.async_update_and_abort(
+                entry,
+                subentry,
+                data_updates={
+                    CONF_ADDITIONAL_DEPARTURE_DELAY: int(
+                        user_input[CONF_ADDITIONAL_DEPARTURE_DELAY]
+                    ),
+                    CONF_ROOM_SENSOR: user_input[CONF_ROOM_SENSOR],
+                },
+            )
         schema: dict[probatio.Marker, object] = {
             probatio.Required(
                 CONF_ADDITIONAL_DEPARTURE_DELAY,
                 default=str(subentry.data.get(CONF_ADDITIONAL_DEPARTURE_DELAY, 0)),
             ): _departure_delay_selector(),
+            probatio.Required(
+                CONF_ROOM_SENSOR,
+                default=subentry.data.get(CONF_ROOM_SENSOR) is True,
+            ): bool,
         }
-        if subentry.data.get(CONF_IRK):
-            schema[
-                probatio.Required(
-                    CONF_SHARE_WITH_BERMUDA,
-                    default=subentry.data.get(CONF_SHARE_WITH_BERMUDA) is True,
-                )
-            ] = bool
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
                 probatio.Schema(schema), user_input
             ),
             description_placeholders={
-                "docs_url": BERMUDA_DOCS_URL,
+                "docs_url": ROOM_SENSOR_DOCS_URL,
                 "presence_window": str(BLUETOOTH_PRESENCE_WINDOW),
             },
         )

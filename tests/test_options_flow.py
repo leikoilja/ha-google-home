@@ -153,6 +153,5 @@ async def test_options(hass: HomeAssistant, config_entry: MockConfigEntry) -> No
         "known_hosts": ["10.0.1.5", "fd00::5"],
         "bluetooth_tracking": False,
         "bluetooth_excluded_speakers": [],
-        "bluetooth_bermuda": False,
         "excluded_homes": ["flat-id"],
     }

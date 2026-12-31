@@ -21,13 +21,9 @@ CONF_HOMES: Final = "homes"
 CONF_BLUETOOTH_TRACKING: Final = "bluetooth_tracking"
 # Device IDs of speakers that don't scan for Bluetooth trackers
 CONF_BLUETOOTH_EXCLUDED: Final = "bluetooth_excluded_speakers"
-# Experimental: let Bermuda read which speakers hear the tags tracked by MAC address,
-# and the phones tracked by IRK that are turned on below
-CONF_BLUETOOTH_BERMUDA: Final = "bluetooth_bermuda"
 CONF_IRK: Final = "irk"
-# Whether Bermuda gets a device. One tracked by IRK is shared only if it's true. One
-# tracked by MAC address is, unless it's false: that marks an address of such a phone.
-CONF_SHARE_WITH_BERMUDA: Final = "share_with_bermuda"
+# Experimental: whether a tracked device has a sensor for the room it's probably in
+CONF_ROOM_SENSOR: Final = "room_sensor"
 CONF_ADDITIONAL_DEPARTURE_DELAY: Final = "additional_departure_delay"
 DEPARTURE_DELAY_VALUES: Final = (0, 30, 60, 90, 120)
 # The field that takes a tracked device's IRK or MAC address. It's saved as one of
@@ -247,8 +243,8 @@ BLUETOOTH_RSSI_MIN_SCANS: Final = 2
 # still does, and so on, then not until reload. Normal and short scans count separately.
 BLUETOOTH_RETRY_PAUSES: Final = (30, 90, 180, 300)
 
-# Short scans, which speakers run back to back while they share with Bermuda, as it
-# needs sightings a few seconds old. In seconds.
+# Short scans, which speakers run back to back while a tracked device has a room sensor.
+# In seconds.
 BLUETOOTH_SHORT_SCAN: Final = 2
 # Also how long after a request that failed the next scan starts, at the earliest
 BLUETOOTH_SHORT_TIMEOUT: Final = 2
@@ -267,12 +263,6 @@ BLUETOOTH_SHORT_RETURN: Final = 6 * 60
 # The same with that time, as speakers that fall silent in turn could leave it all out.
 # One outage and the time to cover again normally take less.
 BLUETOOTH_SHORT_RETURN_LIMIT: Final = 10 * 60
-# Bermuda sees a scan until this long after its start: older ones would look current
-BERMUDA_RECORD_AGE: Final = 4
-# Before it, one scanner without a network MAC address, as ours, keeps Bermuda from
-# adding the sensors of all other scanners. It's the first pre-release of 0.9.0, though
-# others, such as 0.9.0-beta1, sort before it.
-BERMUDA_MIN_VERSION: Final = "0.9.0-pre1"
 
 # JSON parameter values when retrieving information from devices
 JSON_ALARM: Final = local_api.JSON_ALARM

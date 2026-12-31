@@ -274,12 +274,10 @@
           "title": "Configurações do dispositivo Bluetooth",
           "description": "Altere a forma como este dispositivo é rastreado. Você não precisa inserir novamente a IRK ou o endereço MAC dele.",
           "data": {
-            "additional_departure_delay": "Atraso adicional de saída",
-            "share_with_bermuda": "Compartilhar com o Bermuda (experimental)"
+            "additional_departure_delay": "Atraso adicional de saída"
           },
           "data_description": {
-            "additional_departure_delay": "Tempo adicional após o período normal de presença de {presence_window} segundos antes de mudar de “Em casa” para “Ausente”. Os tempos normais não adicionam atraso. Um atraso maior também atrasa a detecção de uma saída real. Se as varreduras não puderem confirmar a ausência, o rastreador poderá ficar indisponível.",
-            "share_with_bermuda": "Para usuários avançados: permite que a integração Bermuda use seus alto-falantes para estimar em qual cômodo este celular está. Primeiro, peça permissão ao dono do celular. Você também precisa ativar “Compartilhar tags com o Bermuda” nas opções do Google Home e adicionar o celular à integração Private BLE Device com a mesma IRK. Depois que o celular for adicionado lá, todos os usuários conectados ao Home Assistant poderão ler a IRK dele, não apenas os administradores. Enquanto esta opção estiver ativada, todos os rastreadores podem mostrar “Ausente” mais tarde que o normal ou mostrá-lo por engano com mais frequência. Desativar esta opção não impede que o Bermuda continue rastreando o celular por meio de adaptadores ou proxies Bluetooth. Antes de ativá-la, consulte {docs_url}."
+            "additional_departure_delay": "Tempo adicional após o período normal de presença de {presence_window} segundos antes de mudar de “Em casa” para “Ausente”. Os tempos normais não adicionam atraso. Um atraso maior também atrasa a detecção de uma saída real. Se as varreduras não puderem confirmar a ausência, o rastreador poderá ficar indisponível."
           }
         }
       },
@@ -316,13 +314,11 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Rastreamento por Bluetooth",
-              "bluetooth_excluded_speakers": "Alto-falantes não usados para rastreamento por Bluetooth",
-              "bluetooth_bermuda": "Compartilhar tags com o Bermuda (experimental)"
+              "bluetooth_excluded_speakers": "Alto-falantes não usados para rastreamento por Bluetooth"
             },
             "data_description": {
               "bluetooth_tracking": "Use seus alto-falantes para saber se o seu celular ou outros dispositivos Bluetooth estão em casa. Depois de ativá-lo, selecione “Rastrear um dispositivo Bluetooth” na página da integração para cada dispositivo a rastrear. Enquanto estiver desativado, a integração não envia nenhuma solicitação Bluetooth aos seus alto-falantes.",
-              "bluetooth_excluded_speakers": "Alto-falantes que não procuram dispositivos Bluetooth. Adicione um alto-falante desconectado da tomada ou fora de serviço.",
-              "bluetooth_bermuda": "Para usuários avançados: permite que a integração Bermuda estime em qual cômodo uma tag está. Precisa do Bermuda 0.9.0-pre1 ou posterior. Todos os dispositivos que você rastreia pelo endereço MAC são compartilhados, não apenas as tags. Um celular que você rastreia pela IRK só é compartilhado se você também ativar “Compartilhar com o Bermuda” para ele em “Reconfigurar”. Seus alto-falantes recebem cerca de 14 vezes mais solicitações Bluetooth, e todos os rastreadores, inclusive os de celulares, podem mostrar “Ausente” mais tarde que o normal ou mostrá-lo por engano com mais frequência."
+              "bluetooth_excluded_speakers": "Alto-falantes que não procuram dispositivos Bluetooth. Adicione um alto-falante desconectado da tomada ou fora de serviço."
             }
           }
         }

@@ -274,12 +274,10 @@
           "title": "Pengaturan perangkat Bluetooth",
           "description": "Ubah cara perangkat ini dilacak. Anda tidak perlu memasukkan kembali IRK atau alamat MAC perangkat ini.",
           "data": {
-            "additional_departure_delay": "Penundaan tambahan saat pergi",
-            "share_with_bermuda": "Bagikan ke Bermuda (eksperimental)"
+            "additional_departure_delay": "Penundaan tambahan saat pergi"
           },
           "data_description": {
-            "additional_departure_delay": "Waktu tambahan setelah periode kehadiran normal selama {presence_window} detik sebelum berubah dari “Di Rumah” menjadi “Keluar”. Waktu normal tidak menambahkan penundaan. Penundaan yang lebih lama juga menunda deteksi kepergian yang sebenarnya. Jika pemindaian tidak dapat memastikan ketidakhadiran, pelacak dapat menjadi tidak tersedia.",
-            "share_with_bermuda": "Untuk pengguna tingkat lanjut: memungkinkan integrasi Bermuda menggunakan speaker Anda untuk memperkirakan di ruangan mana ponsel ini berada. Minta izin pemilik ponsel terlebih dahulu. Anda juga harus mengaktifkan “Bagikan tag pelacak ke Bermuda” di opsi Google Home dan menambahkan ponsel ke integrasi Private BLE Device dengan IRK yang sama. Setelah ponsel ditambahkan di sana, semua pengguna yang masuk ke Home Assistant dapat membaca IRK ponsel tersebut, bukan hanya administrator. Selama opsi ini aktif, semua pelacak dapat menampilkan “Keluar” lebih lambat dari biasanya atau lebih sering menampilkannya secara keliru. Menonaktifkan opsi ini tidak menghentikan Bermuda untuk terus melacak ponsel melalui adaptor atau proksi Bluetooth. Sebelum mengaktifkannya, lihat {docs_url}."
+            "additional_departure_delay": "Waktu tambahan setelah periode kehadiran normal selama {presence_window} detik sebelum berubah dari “Di Rumah” menjadi “Keluar”. Waktu normal tidak menambahkan penundaan. Penundaan yang lebih lama juga menunda deteksi kepergian yang sebenarnya. Jika pemindaian tidak dapat memastikan ketidakhadiran, pelacak dapat menjadi tidak tersedia."
           }
         }
       },
@@ -316,13 +314,11 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Pelacakan Bluetooth",
-              "bluetooth_excluded_speakers": "Speaker yang tidak digunakan untuk pelacakan Bluetooth",
-              "bluetooth_bermuda": "Bagikan tag pelacak ke Bermuda (eksperimental)"
+              "bluetooth_excluded_speakers": "Speaker yang tidak digunakan untuk pelacakan Bluetooth"
             },
             "data_description": {
               "bluetooth_tracking": "Gunakan speaker Anda untuk mengetahui apakah ponsel Anda atau perangkat Bluetooth lain ada di rumah. Setelah mengaktifkannya, pilih “Lacak perangkat Bluetooth” di halaman integrasi untuk setiap perangkat yang ingin dilacak. Selama nonaktif, integrasi tidak mengirim permintaan Bluetooth apa pun ke speaker Anda.",
-              "bluetooth_excluded_speakers": "Speaker yang tidak memindai perangkat Bluetooth. Tambahkan speaker yang dicabut atau tidak berfungsi.",
-              "bluetooth_bermuda": "Untuk pengguna tingkat lanjut: memungkinkan integrasi Bermuda memperkirakan di ruangan mana tag pelacak berada. Memerlukan Bermuda 0.9.0-pre1 atau yang lebih baru. Semua perangkat yang Anda lacak dengan alamat MAC dibagikan, bukan hanya tag. Ponsel yang Anda lacak dengan IRK hanya dibagikan jika Anda juga mengaktifkan “Bagikan ke Bermuda” untuk ponsel tersebut di “Konfigurasi ulang”. Speaker Anda menerima sekitar 14 kali lebih banyak permintaan Bluetooth, dan semua pelacak, termasuk pelacak ponsel, dapat menampilkan “Keluar” lebih lambat dari biasanya atau lebih sering menampilkannya secara keliru."
+              "bluetooth_excluded_speakers": "Speaker yang tidak memindai perangkat Bluetooth. Tambahkan speaker yang dicabut atau tidak berfungsi."
             }
           }
         }

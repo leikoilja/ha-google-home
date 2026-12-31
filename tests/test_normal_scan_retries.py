@@ -18,7 +18,6 @@ from .speaker_home import (
     KITCHEN,
     QUICK,
     REFUSED,
-    SHARING,
     Home,
     Reply,
     coordinator_of,
@@ -68,7 +67,7 @@ async def test_normal_window_needs_finished_scans(
     90 seconds.
     """
     home.radio.script[KITCHEN] = [REFUSED]
-    await home.start({**SHARING, "bluetooth_bermuda": False})
+    await home.start(room=False)
     await reply(home, 90.5, (0.1, BluetoothScanError("refused")))
     for at, replies in answers:
         await reply(home, at, *replies)
@@ -84,7 +83,7 @@ async def test_normal_window_full_before_coverage_starts_over(
 ) -> None:
     """Forget an earlier 404 once a read fills the window, though coverage then is lost."""
     home.radio.script[KITCHEN] = [REFUSED]
-    await home.start({**SHARING, "bluetooth_bermuda": False})
+    await home.start(room=False)
     # As above, the read at 210.5 fills the window
     await reply(home, 90.5, (0.45, BluetoothScanError("refused")))
     await home.until(215)
@@ -104,7 +103,7 @@ async def test_decisions_keep_limit(home: Home) -> None:
     """
     # Two scans work, and the results of the third are refused
     home.radio.script[KITCHEN] = [QUICK, QUICK, QUICK, QUICK, QUICK, REFUSED] * 20
-    await home.start({**SHARING, "bluetooth_bermuda": False})
+    await home.start(room=False)
     await home.until(31)
     home.radio.offline.add(BEDROOM)
     covered = 0
@@ -122,7 +121,7 @@ async def test_extra_updates_keep_limit(home: Home) -> None:
     """Stop after four retries that each worked for three scans of only 29 seconds."""
     # After the first refusal, the results of every fourth scan are refused
     home.radio.script[KITCHEN] = [REFUSED, *([QUICK] * 7 + [REFUSED]) * 20]
-    await home.start({**SHARING, "bluetooth_bermuda": False})
+    await home.start(room=False)
     coordinator_of(home).update_interval = timedelta(seconds=29)
     await home.until(3000)
     # One scan refused at once, and four in each of four retries
@@ -139,7 +138,7 @@ async def test_partial_recoveries_keep_limit(home: Home) -> None:
     late = (0.45, BluetoothScanError("refused"))
     attempt: list[Reply] = [QUICK, late, *[QUICK] * 6, REFUSED]
     home.radio.script[KITCHEN] = [REFUSED, *attempt * 30]
-    await home.start({**SHARING, "bluetooth_bermuda": False})
+    await home.start(room=False)
     await home.until(3600)
     # One scan refused at once, and five starts in each of four retries
     starts = [at for at, what in home.radio.sent(KITCHEN) if what == 30]
@@ -150,7 +149,7 @@ async def test_partial_recoveries_keep_limit(home: Home) -> None:
 async def test_normal_window_full_before_failed_read(home: Home) -> None:
     """Forget an earlier 404 once a read fills the window, though the next one fails."""
     home.radio.script[KITCHEN] = [REFUSED]
-    await home.start({**SHARING, "bluetooth_bermuda": False})
+    await home.start(room=False)
     # As above, the read at 210.5 fills the window
     await reply(home, 90.5, (0.45, BluetoothScanError("refused")))
     await reply(home, 240.5, BluetoothScanError("refused"), REFUSED)
@@ -166,7 +165,7 @@ async def test_normal_window_full_before_failed_read(home: Home) -> None:
 async def test_normal_window_full_before_results_expire(home: Home) -> None:
     """Forget an earlier 404 once a read fills the window, though its results expire."""
     home.radio.script[KITCHEN] = [REFUSED]
-    await home.start({**SHARING, "bluetooth_bermuda": False})
+    await home.start(room=False)
     # As above, the read at 210.5 fills the window
     await reply(home, 90.5, (0.45, BluetoothScanError("refused")))
     # That update is the last one for five minutes, and its results count until 510.53
@@ -184,7 +183,6 @@ async def test_no_retries_by_themselves_with_polling_off(home: Home) -> None:
     """Ask a speaker that refused at setup again only when the user refreshes."""
     home.hass.config_entries.async_update_entry(home.entry, pref_disable_polling=True)
     home.radio.delays[KITCHEN] = REFUSED
-    await home.add_bermuda()
     await home.start()
     home.radio.delays.clear()
     # The pause of 30 seconds isn't over yet
@@ -197,4 +195,4 @@ async def test_no_retries_by_themselves_with_polling_off(home: Home) -> None:
         await coordinator_of(home).async_refresh()
     assert home.radio.sent(KITCHEN, 1)[:2] == [(3600, 30), (3630, None)]
     assert {what for _, what in home.radio.sent(KITCHEN)} == {None, 30}
-    assert home.status(KITCHEN)["not_sharing_because"] == "polling_off"
+    assert home.status(KITCHEN)["not_running_because"] == "polling_off"

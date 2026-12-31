@@ -77,7 +77,6 @@ ALARM_SHOWN = "2023-11-14T14:13:20-08:00"
 BLUETOOTH_OFF = {
     "bluetooth_tracking": False,
     "bluetooth_excluded_speakers": [],
-    "bluetooth_bermuda": False,
 }
 
 

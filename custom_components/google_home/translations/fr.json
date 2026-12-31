@@ -274,12 +274,10 @@
           "title": "Paramètres de l’appareil Bluetooth",
           "description": "Modifiez la façon dont cet appareil est suivi. Vous n’avez pas besoin de saisir à nouveau son IRK ni son adresse MAC.",
           "data": {
-            "additional_departure_delay": "Délai de départ supplémentaire",
-            "share_with_bermuda": "Partager avec Bermuda (expérimental)"
+            "additional_departure_delay": "Délai de départ supplémentaire"
           },
           "data_description": {
-            "additional_departure_delay": "Temps supplémentaire après la période normale de présence de {presence_window} secondes avant de passer de « Maison » à « Absent ». Les délais habituels n’ajoutent aucun délai. Un délai plus long retarde aussi la détection d’un départ réel. Si les analyses ne peuvent pas confirmer l’absence, le traceur peut devenir indisponible.",
-            "share_with_bermuda": "Pour les utilisateurs avancés : permet à l’intégration Bermuda d’utiliser vos enceintes pour estimer dans quelle pièce se trouve ce téléphone. Demandez d’abord l’autorisation du propriétaire du téléphone. Vous devez aussi activer « Partager les balises avec Bermuda » dans les options de Google Home et ajouter le téléphone à l’intégration Private BLE Device avec le même IRK. Une fois le téléphone ajouté, tous les utilisateurs connectés à Home Assistant peuvent lire son IRK, pas seulement les administrateurs. Tant que cette option est activée, tous les traceurs peuvent afficher « Absent » plus tard que d’habitude ou l’afficher plus souvent par erreur. La désactivation de cette option n’empêche pas Bermuda de continuer à suivre le téléphone via des adaptateurs ou des proxys Bluetooth. Avant de l’activer, consultez {docs_url}."
+            "additional_departure_delay": "Temps supplémentaire après la période normale de présence de {presence_window} secondes avant de passer de « Maison » à « Absent ». Les délais habituels n’ajoutent aucun délai. Un délai plus long retarde aussi la détection d’un départ réel. Si les analyses ne peuvent pas confirmer l’absence, le traceur peut devenir indisponible."
           }
         }
       },
@@ -316,13 +314,11 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Suivi Bluetooth",
-              "bluetooth_excluded_speakers": "Enceintes non utilisées pour le suivi Bluetooth",
-              "bluetooth_bermuda": "Partager les balises avec Bermuda (expérimental)"
+              "bluetooth_excluded_speakers": "Enceintes non utilisées pour le suivi Bluetooth"
             },
             "data_description": {
               "bluetooth_tracking": "Utilisez vos enceintes pour savoir si votre téléphone ou d'autres appareils Bluetooth sont à la maison. Après l'avoir activé, sélectionnez « Suivre un appareil Bluetooth » sur la page de l'intégration pour chaque appareil à suivre. Tant qu'il est désactivé, l'intégration n'envoie aucune requête Bluetooth à vos enceintes.",
-              "bluetooth_excluded_speakers": "Enceintes qui ne recherchent pas d'appareils Bluetooth. Ajoutez une enceinte débranchée ou hors service.",
-              "bluetooth_bermuda": "Pour les utilisateurs avancés : permet à l'intégration Bermuda d'estimer dans quelle pièce se trouve une balise. Nécessite Bermuda 0.9.0-pre1 ou une version ultérieure. Tous les appareils que vous suivez par leur adresse MAC sont partagés, pas seulement les balises. Un téléphone que vous suivez à l'aide de son IRK n'est partagé que si vous activez aussi « Partager avec Bermuda » pour ce téléphone dans « Reconfigurer ». Vos enceintes reçoivent environ 14 fois plus de requêtes Bluetooth, et tous les traceurs, y compris ceux des téléphones, peuvent afficher « Absent » plus tard que d'habitude ou l'afficher plus souvent par erreur."
+              "bluetooth_excluded_speakers": "Enceintes qui ne recherchent pas d'appareils Bluetooth. Ajoutez une enceinte débranchée ou hors service."
             }
           }
         }

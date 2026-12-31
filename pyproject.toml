@@ -18,8 +18,8 @@ dependencies = [
 dev = [
     "codespell>=2.4.3",
     "dprint-py>=0.61.1.0",
-    # What Bermuda reads speakers through. Home Assistant's Bluetooth integration pins
-    # it: bump them together.
+    # For the Bluetooth proxy in the tests. Home Assistant's Bluetooth integration pins it:
+    # bump them together.
     "habluetooth==7.2.1",
     "mypy>=2.4.0",
     "PyGithub>=2.10.0",

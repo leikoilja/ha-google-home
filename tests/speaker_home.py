@@ -1,26 +1,18 @@
-"""A Home Assistant in simulated time, with speakers that scan and Bermuda to share with.
+"""A Home Assistant in simulated time, with speakers that scan for a tag.
 
 Home Assistant's scheduling, Bluetooth integration, storage and registries are the real
-ones. The speakers' replies are invented, and Bermuda is only an entry with a version.
+ones. The speakers' replies are invented.
 """
 
 import asyncio
 from collections.abc import AsyncIterator, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
-from pytest_homeassistant.common import (
-    MockConfigEntry,
-    MockModule,
-    mock_config_flow,
-    mock_integration,
-    mock_platform,
-)
+from pytest_homeassistant.common import MockConfigEntry, MockModule, mock_integration
 
-from custom_components.google_home.bermuda import scanner_id
-from custom_components.google_home.bermuda_scanner import SpeakerScanner
 from custom_components.google_home.bluetooth import (
     BluetoothScanError,
     BluetoothScanner,
@@ -32,8 +24,7 @@ from custom_components.google_home.types import BluetoothJsonDict
 
 # ruff sorts homeassistant as first-party, pylint as third-party
 # pylint: disable=wrong-import-order
-from homeassistant.components import bluetooth
-from homeassistant.config_entries import ConfigFlow, ConfigSubentry
+from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.setup import async_setup_component
@@ -47,7 +38,7 @@ from .test_unsupported_devices import SPEAKER
 
 TAG = "AA:BB:CC:DD:EE:01"
 TRACKER = "device_tracker.tag"
-SHARING = {"bluetooth_tracking": True, "bluetooth_bermuda": True}
+TRACKING = {"bluetooth_tracking": True}
 KITCHEN = "kitchen"
 BEDROOM = "bedroom"
 # Where a test may move the kitchen, which then answers there too
@@ -64,9 +55,13 @@ SILENT = 10.0
 CHANGES = ["ip_address", "auth_token", "clock"]
 
 
-def tag(delay: int = 0) -> ConfigSubentry:
-    """Return the tag as the user adds it, with an additional departure delay."""
-    return subentry({"mac": TAG, "additional_departure_delay": delay}, "tag", "Tag")
+def tag(delay: int = 0, *, room: bool = True) -> ConfigSubentry:
+    """Return the tag with an additional departure delay, and with a room sensor or not."""
+    return subentry(
+        {"mac": TAG, "additional_departure_delay": delay, "room_sensor": room},
+        "tag",
+        "Tag",
+    )
 
 
 @dataclass
@@ -175,13 +170,18 @@ class Home:
     # When the tag's tracker changed its state, and to what
     changes: list[tuple[float, str]] = field(default_factory=list)
 
-    async def start(self, options: dict[str, object] | None = None) -> None:
-        """Set up the entry with the tag, so that its first update runs at 0.5 seconds."""
+    async def start(
+        self, options: dict[str, object] | None = None, *, room: bool = True
+    ) -> None:
+        """Set up the entry, so that its first update runs at 0.5 seconds.
+
+        If a test added no device to track, it has the tag, with a room sensor or not.
+        """
         self.hass.config_entries.async_update_entry(
-            self.entry, options=SHARING if options is None else options
+            self.entry, options=TRACKING if options is None else options
         )
         if not self.entry.subentries:
-            self.hass.config_entries.async_add_subentry(self.entry, tag())
+            self.hass.config_entries.async_add_subentry(self.entry, tag(room=room))
         await self.until(0.5)
         await self.set_up()
 
@@ -193,24 +193,6 @@ class Home:
     async def until(self, time: float) -> None:
         """Let everything run until this time."""
         await asyncio.sleep(time - self.hass.loop.time())
-
-    async def add_bermuda(self, version: str | None = "0.9.0-pre1") -> MockConfigEntry:
-        """Load a Bermuda of this version."""
-        mock_integration(
-            self.hass,
-            MockModule(
-                "bermuda",
-                async_setup_entry=AsyncMock(return_value=True),
-                async_unload_entry=AsyncMock(return_value=True),
-                partial_manifest={"version": version} if version else {},
-            ),
-            built_in=False,
-        )
-        mock_platform(self.hass, "bermuda.config_flow", None)
-        entry = MockConfigEntry(domain="bermuda")
-        entry.add_to_hass(self.hass)
-        assert await self.hass.config_entries.async_setup(entry.entry_id)
-        return entry
 
     @property
     def scanner(self) -> BluetoothScanner:
@@ -227,20 +209,14 @@ class Home:
         return state.state
 
     def status(self, speaker: str) -> dict[str, object]:
-        """Return what the diagnostics say about sharing a speaker."""
-        status = self.scanner.diagnostics()[speaker]["bermuda"]
+        """Return what the diagnostics say about a speaker's short scans."""
+        status = self.scanner.diagnostics()[speaker]["short_scans"]
         assert isinstance(status, dict)
         return status
 
     def covers(self, speaker: str) -> object:
         """Return whether a speaker covers the presence window now."""
         return self.scanner.diagnostics()[speaker]["covers_presence_window"]
-
-    def shown(self, speaker: str) -> SpeakerScanner | None:
-        """Return the scanner that Bermuda finds for a speaker."""
-        found = bluetooth.async_scanner_by_source(self.hass, scanner_id(speaker))
-        assert found is None or isinstance(found, SpeakerScanner)
-        return found
 
 
 @pytest.fixture(name="home")
@@ -268,7 +244,6 @@ async def fixture_home(
     hass.bus.async_listen(EVENT_STATE_CHANGED, changed)
     mock_integration(hass, MockModule("usb"))
     with (
-        mock_config_flow("bermuda", ConfigFlow),
         patch("bluetooth_adapters.systems.linux.LinuxAdapters.adapters", {}),
         patch(
             "homeassistant.helpers.event.time_tracker_timestamp",

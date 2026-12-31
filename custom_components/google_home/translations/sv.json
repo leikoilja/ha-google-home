@@ -274,12 +274,10 @@
           "title": "Inställningar för Bluetooth-enhet",
           "description": "Ändra hur den här enheten spåras. Du behöver inte ange enhetens IRK eller MAC-adress igen.",
           "data": {
-            "additional_departure_delay": "Extra fördröjning vid avfärd",
-            "share_with_bermuda": "Dela med Bermuda (experimentellt)"
+            "additional_departure_delay": "Extra fördröjning vid avfärd"
           },
           "data_description": {
-            "additional_departure_delay": "Extra tid efter det vanliga närvarofönstret på {presence_window} sekunder innan tillståndet ändras från ”Hemma” till ”Borta”. Vanlig tidsinställning lägger inte till någon fördröjning. En längre fördröjning fördröjer också registreringen av en verklig avfärd. Om skanningarna inte kan bekräfta frånvaro kan spåraren bli otillgänglig.",
-            "share_with_bermuda": "För avancerade användare: låter Bermuda-integrationen använda dina högtalare för att gissa vilket rum den här telefonen är i. Fråga först telefonens ägare om lov. Du måste också aktivera ”Dela taggar med Bermuda” i alternativen för Google Home och lägga till telefonen i integrationen Private BLE Device med samma IRK. När telefonen har lagts till där kan alla användare som är inloggade i Home Assistant läsa telefonens IRK, inte bara administratörer. När alternativet är aktiverat kan alla spårare visa ”Borta” senare än vanligt eller oftare visa det av misstag. Även om du inaktiverar alternativet kan Bermuda fortsätta spåra telefonen via Bluetooth-adaptrar eller Bluetooth-proxyer. Se {docs_url} innan du aktiverar det."
+            "additional_departure_delay": "Extra tid efter det vanliga närvarofönstret på {presence_window} sekunder innan tillståndet ändras från ”Hemma” till ”Borta”. Vanlig tidsinställning lägger inte till någon fördröjning. En längre fördröjning fördröjer också registreringen av en verklig avfärd. Om skanningarna inte kan bekräfta frånvaro kan spåraren bli otillgänglig."
           }
         }
       },
@@ -316,13 +314,11 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Bluetooth-spårning",
-              "bluetooth_excluded_speakers": "Högtalare som inte används för Bluetooth-spårning",
-              "bluetooth_bermuda": "Dela taggar med Bermuda (experimentellt)"
+              "bluetooth_excluded_speakers": "Högtalare som inte används för Bluetooth-spårning"
             },
             "data_description": {
               "bluetooth_tracking": "Använd dina högtalare för att se om din telefon eller andra Bluetooth-enheter är hemma. När du har aktiverat spårningen väljer du ”Spåra en Bluetooth-enhet” på integrationens sida för varje enhet som ska spåras. Så länge den är avaktiverad skickar integrationen inga Bluetooth-förfrågningar till dina högtalare.",
-              "bluetooth_excluded_speakers": "Högtalare som inte söker efter Bluetooth-enheter. Lägg till en högtalare som är urkopplad eller ur drift.",
-              "bluetooth_bermuda": "För avancerade användare: låter Bermuda-integrationen gissa vilket rum en tagg är i. Kräver Bermuda 0.9.0-pre1 eller senare. Alla enheter som du spårar med MAC-adress delas, inte bara taggar. En telefon som du spårar med IRK delas bara om du även aktiverar ”Dela med Bermuda” för den under ”Konfigurera om”. Dina högtalare får ungefär 14 gånger så många Bluetooth-förfrågningar, och alla spårare, även de som spårar telefoner, kan visa ”Borta” senare än vanligt eller oftare visa det av misstag."
+              "bluetooth_excluded_speakers": "Högtalare som inte söker efter Bluetooth-enheter. Lägg till en högtalare som är urkopplad eller ur drift."
             }
           }
         }

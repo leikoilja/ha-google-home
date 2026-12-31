@@ -40,7 +40,7 @@ KITCHEN = GoogleHomeDevice("kitchen", "Kitchen", "token", ip_address="10.0.0.1")
 
 @pytest.mark.parametrize(
     ("options", "duration", "timeout"),
-    # The defaults, and what short scans for Bermuda ask for
+    # The defaults, and what short scans ask for
     [({}, 30, 4), ({"duration": 2, "timeout": 2}, 2, 2)],
 )
 def test_start_scan_request(

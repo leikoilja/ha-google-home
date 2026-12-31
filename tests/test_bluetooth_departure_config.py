@@ -97,7 +97,7 @@ async def test_reconfigure_only_departure_delay(
     )
     assert [field["name"] for field in fields] == [
         "additional_departure_delay",
-        "share_with_bermuda",
+        "room_sensor",
     ]
     assert fields[0]["selector"] == RADIO_SELECTOR
     assert fields[0]["default"] == str(stored_delay or 0)
@@ -111,7 +111,7 @@ async def test_reconfigure_only_departure_delay(
         "irk": IRK.hex(),
         "other": "keep",
         "additional_departure_delay": 30,
-        "share_with_bermuda": False,
+        "room_sensor": False,
     }
     assert isinstance(tracked.data["additional_departure_delay"], int)
     assert dict(config_entry.options) == options
@@ -290,17 +290,25 @@ async def test_duplicate_identity_ignores_departure_delay(
     assert list(config_entry.subentries) == [PHONE]
 
 
+@pytest.mark.parametrize("identity", [{"irk": IRK.hex()}, {"mac": "AA:BB:CC:DD:EE:FF"}])
 @pytest.mark.parametrize(
-    ("saved", "default"), [({}, False), ({"share_with_bermuda": True}, True)]
+    ("saved", "default"),
+    [
+        ({}, False),
+        # What the user allowed the unreleased link with Bermuda isn't this
+        ({"share_with_bermuda": True}, False),
+        ({"room_sensor": True}, True),
+    ],
 )
-async def test_bermuda_switch_of_a_phone(
+async def test_room_sensor_switch(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
+    identity: dict[str, str],
     saved: dict[str, bool],
     default: bool,
 ) -> None:
-    """Offer the switch as it's saved, off for a phone that never had it, and save it."""
-    tracked = subentry({"irk": IRK.hex(), **saved})
+    """Offer the switch as it's saved, off for a device that never had it, and save it."""
+    tracked = subentry({**identity, **saved})
     hass.config_entries.async_add_subentry(config_entry, tracked)
     result = await hass.config_entries.subentries.async_init(
         (config_entry.entry_id, "bluetooth_device"),
@@ -309,49 +317,28 @@ async def test_bermuda_switch_of_a_phone(
     placeholders = result["description_placeholders"]
     assert placeholders is not None
     assert placeholders["docs_url"] == (
-        "https://ha-google-home.pages.dev/bluetooth/#share-a-phone-with-bermuda"
+        "https://ha-google-home.pages.dev/bluetooth/#show-which-room-a-device-is-in"
     )
     schema = result["data_schema"]
     assert schema is not None
-    assert schema({}) == {
-        "additional_departure_delay": "0",
-        "share_with_bermuda": default,
-    }
+    assert schema({}) == {"additional_departure_delay": "0", "room_sensor": default}
     await hass.config_entries.subentries.async_configure(
         result["flow_id"],
-        {"additional_departure_delay": "60", "share_with_bermuda": not default},
+        {"additional_departure_delay": "60", "room_sensor": not default},
     )
     assert dict(tracked.data) == {
-        "irk": IRK.hex(),
+        **identity,
+        **saved,
         "additional_departure_delay": 60,
-        "share_with_bermuda": not default,
+        "room_sensor": not default,
     }
 
 
-async def test_no_bermuda_switch_for_a_mac_address(
-    hass: HomeAssistant, config_entry: MockConfigEntry
+@pytest.mark.parametrize("value", [IRK.hex(), "AA:BB:CC:DD:EE:FF"])
+async def test_new_device_has_no_room_sensor(
+    hass: HomeAssistant, config_entry: MockConfigEntry, value: str
 ) -> None:
-    """Keep what is saved for a MAC address, which is shared without a switch."""
-    saved = {"mac": "AA:BB:CC:DD:EE:FF", "share_with_bermuda": False}
-    tracked = subentry(saved)
-    hass.config_entries.async_add_subentry(config_entry, tracked)
-    result = await hass.config_entries.subentries.async_init(
-        (config_entry.entry_id, "bluetooth_device"),
-        context={"source": "reconfigure", "subentry_id": PHONE},
-    )
-    schema = result["data_schema"]
-    assert schema is not None
-    assert schema({}) == {"additional_departure_delay": "0"}
-    await hass.config_entries.subentries.async_configure(
-        result["flow_id"], {"additional_departure_delay": "30"}
-    )
-    assert dict(tracked.data) == {**saved, "additional_departure_delay": 30}
-
-
-async def test_new_phone_is_not_shared(
-    hass: HomeAssistant, config_entry: MockConfigEntry
-) -> None:
-    """Add a phone without a switch, so that it's off until the user reconfigures it."""
+    """Add a device without the switch, so that it's off until the user reconfigures it."""
     hass.config_entries.async_update_entry(
         config_entry, options={"bluetooth_tracking": True}
     )
@@ -359,10 +346,10 @@ async def test_new_phone_is_not_shared(
         (config_entry.entry_id, "bluetooth_device"), context={"source": "user"}
     )
     await hass.config_entries.subentries.async_configure(
-        result["flow_id"], {"name": "Phone", "irk_or_mac": IRK.hex()}
+        result["flow_id"], {"name": "Phone", "irk_or_mac": value}
     )
     (added,) = config_entry.subentries.values()
-    assert dict(added.data) == {"irk": IRK.hex()}
+    assert set(added.data) <= {"irk", "mac"}
 
 
 async def test_reconfigure_removed_tracker(
