@@ -382,6 +382,8 @@ class ShortScans:
     refused: bool = False
     # The loop ends after its open scan, and starts a normal scan for the next update
     stopping: bool = False
+    # The loop is over, and only waits for the speaker to start that normal scan
+    ended: bool = False
     task: asyncio.Task[None] | None = None
 
     def expired(self, now: float) -> bool:
@@ -731,7 +733,7 @@ class BluetoothScanner:
         speakers = {
             device_id: speaker.short.rooms
             for device_id, speaker in self._speakers.items()
-            if speaker.short is not None and not speaker.short.refused
+            if speaker.short is not None and not speaker.short.ended
         }
         places = {device_id: self._place(device_id) for device_id in speakers}
         areas = ar.async_get(self._account.hass)
@@ -831,7 +833,7 @@ class BluetoothScanner:
             }
             if self.has_rooms:
                 short = speaker.short if speaker is not None else None
-                running = short is not None and not short.refused
+                running = short is not None and not short.ended
                 counts = self._counts.get(device_id, SpeakerCounts())
                 speakers[device_id]["listed"] = device_id in listed
                 speakers[device_id]["short_scans"] = {
@@ -871,7 +873,7 @@ class BluetoothScanner:
         for device_id, counts in self._counts.items():
             if (speaker := self._speakers.get(device_id)) is None:
                 counts.checks["not_scanning"] += 1
-            elif speaker.short is None or speaker.short.trying:
+            elif speaker.short is None or speaker.short.trying or speaker.short.ended:
                 counts.checks["normal_scans"] += 1
             else:
                 counts.checks["short_scans"] += 1
@@ -1340,6 +1342,7 @@ class BluetoothScanner:
                     device_id, speaker, device, short, owns_request
                 )
                 short.stopping |= short.trying
+            short.ended = True
             if owns_request():
                 if (retries := self._short_refused.get(device_id)) is not None:
                     retries.pause(monotonic())

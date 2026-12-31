@@ -222,6 +222,17 @@ async def test_first_readings_of_an_arrival_count(home: Home) -> None:
     assert room(home) == "Kitchen"
 
 
+async def test_no_room_before_the_tracker_shows_home(home: Home) -> None:
+    """Wait for the tracker, though two scans already heard the device."""
+    # In the scans that are read at 217.75 and 222.81
+    home.radio.hear(KITCHEN, range(212, 400))
+    await start(home)
+    await home.until(239)
+    assert (home.state, room(home)) == ("not_home", "unknown")
+    await home.until(246)
+    assert (home.state, room(home)) == ("home", "Kitchen")
+
+
 async def test_room_ends_before_the_device_leaves(home: Home) -> None:
     """Show no room for a silent device while its tracker still waits to show it away."""
     home.hass.config_entries.async_add_subentry(home.entry, tag(60))
@@ -318,8 +329,8 @@ async def test_room_after_a_reload(home: Home) -> None:
     [
         ("disabled", 100, 110.5),
         ("no longer listed", 100, 105.5),
-        # It comes at 136.79, and the speaker is then asked for a normal scan for 4 seconds
-        ("404", 136.79, 140.5),
+        # It comes at 136.76, and the speaker is then asked for a normal scan for 4 seconds
+        ("404", 136.76, 140.5),
         # The last scan before it starts at 91.25
         ("silent", 151.25, 155.5),
     ],

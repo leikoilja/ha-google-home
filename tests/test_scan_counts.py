@@ -122,6 +122,39 @@ async def test_speaker_on_normal_scans(home: Home) -> None:
     assert checks(home, KITCHEN) == (0, 0, 80, 0)
 
 
+async def test_check_while_the_normal_scan_after_a_404_starts(home: Home) -> None:
+    """Count it as a normal scan, though the speaker listened enough until just now."""
+    await home.start()
+    await home.until(136)
+    # 27 checks: 6, then 21, of which the last 3 are from 125.5 on
+    assert checks(home, KITCHEN) == (21, 3, 6, 0)
+    # After one more result, it refuses the scan at 136.79. It doesn't answer the request for
+    # a normal one, which ends at 140.79.
+    home.radio.script[KITCHEN] = [QUICK, REFUSED]
+    home.radio.delays[KITCHEN, 30] = SILENT
+    await home.until(140.6)
+    status = home.status(KITCHEN)
+    assert status["running"] is False
+    # The 17 scans from 50.77 to 131.73, and the end of the one before, from 50.6 to 50.74
+    assert status["listened_in_presence_window"] == 85.1
+    assert checks(home, KITCHEN) == (21, 3, 7, 0)
+
+
+async def test_check_while_all_speakers_return_to_normal_scans(home: Home) -> None:
+    """Count a speaker as on normal scans once its last short one is over."""
+    # Too slow to listen for 75 of 90 seconds, so the update at 362.5 ends short scans
+    home.radio.delays[KITCHEN] = 0.6
+    await home.start()
+    await home.until(366)
+    # 73 checks: 6, then 67
+    assert checks(home, KITCHEN) == (67, 0, 6, 0)
+    # The scan that was open is read until 366.9, and the normal one gets no answer until 370.9
+    home.radio.delays[KITCHEN, 30] = SILENT
+    await home.until(370.6)
+    assert home.status(KITCHEN)["not_running_because"] == "away_not_confirmed"
+    assert checks(home, KITCHEN) == (67, 0, 7, 0)
+
+
 @pytest.mark.usefixtures("two_speakers")
 async def test_speaker_that_google_drops(home: Home, google: Mock, clock: Mock) -> None:
     """Keep counting a speaker that is gone, or it would look healthy for good."""
