@@ -282,7 +282,7 @@
           },
           "data_description": {
             "additional_departure_delay": "Zusätzliche Zeit nach dem normalen Anwesenheitszeitraum von {presence_window} Sekunden, bevor der Status von „Zuhause“ zu „Abwesend“ wechselt. Die normale Zeitsteuerung fügt keine Verzögerung hinzu. Eine längere Verzögerung verzögert auch die Erkennung eines tatsächlichen Verlassens des Hauses. Wenn die Scans die Abwesenheit nicht bestätigen können, kann der Tracker als „Nicht verfügbar“ angezeigt werden.",
-            "room_sensor": "Fügt einen Sensor hinzu, der anzeigt, in welchem Raum sich dieses Gerät wahrscheinlich befindet. Grundlage ist, wie stark die einzelnen Lautsprecher sein Signal empfangen. Der Raum kann falsch oder veraltet sein. Bitte zuerst den Besitzer des Smartphones um Erlaubnis. Solange diese Option für mindestens ein Gerät aktiviert ist, scannen deine Lautsprecher in kürzeren Schritten, und alle Tracker können „Abwesend“ später als üblich anzeigen oder diesen Status häufiger irrtümlich melden. Lies vor dem Aktivieren die Hinweise unter {docs_url}."
+            "room_sensor": "Fügt einen Sensor hinzu, der anzeigt, in welchem Raum sich dieses Gerät wahrscheinlich befindet. Grundlage ist, wie stark die einzelnen Lautsprecher sein Signal empfangen. Der Raum kann falsch oder veraltet sein. Bitte zuerst den Besitzer des Smartphones um Erlaubnis. Solange diese Option für mindestens ein Gerät aktiviert ist, führen deine Lautsprecher kürzere Scans durch, und alle Tracker können „Abwesend“ später als üblich anzeigen oder diesen Status häufiger irrtümlich melden. Lies vor dem Aktivieren die Hinweise unter {docs_url}."
           }
         }
       },

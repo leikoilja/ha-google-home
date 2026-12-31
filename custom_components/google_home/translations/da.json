@@ -282,7 +282,7 @@
           },
           "data_description": {
             "additional_departure_delay": "Ekstra tid efter det normale tilstedeværelsesvindue på {presence_window} sekunder, før tilstanden skifter fra »Hjemme« til »Ude«. Normal timing tilføjer ingen forsinkelse. En længere forsinkelse forsinker også registreringen af en reel afgang. Hvis scanningerne ikke kan bekræfte fravær, kan trackeren blive utilgængelig.",
-            "room_sensor": "Tilføjer en sensor, der viser, hvilket rum denne enhed sandsynligvis befinder sig i, ud fra hvor kraftigt hver højttaler registrerer den. Rummet kan være forkert eller forældet. Spørg først telefonens ejer om lov. Mens denne indstilling er slået til for mindst én enhed, scanner dine højttalere i kortere trin, og alle trackere kan vise »Ude« senere end normalt eller oftere vise det ved en fejl. Se {docs_url}, før du slår den til."
+            "room_sensor": "Tilføjer en sensor, der viser, hvilket rum denne enhed sandsynligvis befinder sig i, ud fra hvor kraftigt hver højttaler registrerer den. Rummet kan være forkert eller forældet. Spørg først telefonens ejer om lov. Mens denne indstilling er slået til for mindst én enhed, foretager dine højttalere kortere scanninger, og alle trackere kan vise »Ude« senere end normalt eller oftere vise det ved en fejl. Se {docs_url}, før du slår den til."
           }
         }
       },

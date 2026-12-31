@@ -282,7 +282,7 @@
           },
           "data_description": {
             "additional_departure_delay": "Tempo adicional após o período normal de presença de {presence_window} segundos antes de mudar de “Em casa” para “Ausente”. Os tempos normais não adicionam atraso. Um atraso maior também atrasa a detecção de uma saída real. Se as varreduras não puderem confirmar a ausência, o rastreador poderá ficar indisponível.",
-            "room_sensor": "Adiciona um sensor que mostra em qual cômodo este dispositivo provavelmente está, com base na intensidade com que cada alto-falante o detecta. O cômodo pode estar errado ou desatualizado. Primeiro, peça permissão ao dono do celular. Enquanto esta opção estiver ativada para algum dispositivo, seus alto-falantes fazem buscas mais curtas, e todos os rastreadores podem mostrar “Ausente” mais tarde que o normal ou mostrá-lo por engano com mais frequência. Antes de ativá-la, consulte {docs_url}."
+            "room_sensor": "Adiciona um sensor que mostra em qual cômodo este dispositivo provavelmente está, com base na intensidade com que cada alto-falante o detecta. O cômodo pode estar errado ou desatualizado. Primeiro, peça permissão ao dono do celular. Enquanto esta opção estiver ativada para algum dispositivo, seus alto-falantes fazem varreduras mais curtas, e todos os rastreadores podem mostrar “Ausente” mais tarde que o normal ou mostrá-lo por engano com mais frequência. Antes de ativá-la, consulte {docs_url}."
           }
         }
       },

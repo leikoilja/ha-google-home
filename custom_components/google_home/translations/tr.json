@@ -282,7 +282,7 @@
           },
           "data_description": {
             "additional_departure_delay": "Evde durumundan Dışarıda durumuna geçmeden önce normal {presence_window} saniyelik varlık penceresine eklenecek ek süre. Normal zamanlama gecikme eklemez. Daha uzun bir gecikme gerçek bir ayrılışı da geciktirir. Taramalar yokluğu doğrulayamazsa izleyici kullanılamaz hâle gelebilir.",
-            "room_sensor": "Her hoparlörün bu cihazı ne kadar güçlü algıladığına bakarak cihazın büyük olasılıkla hangi odada olduğunu gösteren bir sensör ekler. Gösterilen oda yanlış veya güncel olmayabilir. Önce telefonun sahibinden izin isteyin. Bu seçenek herhangi bir cihaz için açıkken hoparlörleriniz daha kısa taramalar yapar ve tüm izleyiciler Dışarıda durumunu normalden daha geç gösterebilir veya yanlışlıkla daha sık gösterebilir. Açmadan önce {docs_url} adresine bakın."
+            "room_sensor": "Her hoparlörün bu cihazı ne kadar güçlü algıladığına bakarak cihazın büyük olasılıkla hangi odada olduğunu gösteren bir sensör ekler. Oda bilgisi yanlış olabilir veya güncelliğini yitirmiş olabilir. Önce telefonun sahibinden izin isteyin. Bu seçenek herhangi bir cihaz için açıkken hoparlörleriniz daha kısa taramalar yapar ve tüm izleyiciler Dışarıda durumunu normalden daha geç gösterebilir veya yanlışlıkla daha sık gösterebilir. Açmadan önce {docs_url} adresine bakın."
           }
         }
       },

@@ -282,7 +282,7 @@
           },
           "data_description": {
             "additional_departure_delay": "Ekstra tid etter det vanlege nærværsvindauget på {presence_window} sekund før tilstanden blir endra frå «Heime» til «Borte». Vanleg tidsinnstilling legg ikkje til noka forseinking. Ei lengre forseinking forseinkar òg registreringa av ei faktisk avreise. Viss skanningane ikkje kan stadfeste fråvær, kan sporaren bli utilgjengeleg.",
-            "room_sensor": "Legg til ein sensor som viser kva rom denne eininga truleg er i, ut frå kor sterkt kvar høgtalar registrerer ho. Rommet kan vere feil eller utdatert. Spør først eigaren av telefonen om lov. Medan dette er slått på for minst éi eining, skannar høgtalarane dine i kortare steg, og alle sporarar kan vise «Borte» seinare enn vanleg eller oftare vise det ved ein feil. Sjå {docs_url} før du slår det på."
+            "room_sensor": "Legg til ein sensor som viser kva rom denne eininga truleg er i, ut frå kor sterkt kvar høgtalar registrerer ho. Rommet kan vere feil eller utdatert. Spør først eigaren av telefonen om lov. Medan dette er slått på for minst éi eining, utfører høgtalarane dine kortare skanningar, og alle sporarar kan vise «Borte» seinare enn vanleg eller oftare vise det ved ein feil. Sjå {docs_url} før du slår det på."
           }
         }
       },

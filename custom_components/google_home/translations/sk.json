@@ -278,11 +278,11 @@
           "description": "Zmeňte spôsob sledovania tohto zariadenia. Jeho IRK ani MAC adresu nemusíte zadávať znova.",
           "data": {
             "additional_departure_delay": "Dodatočné oneskorenie odchodu",
-            "room_sensor": "Senzor miestnosti (experimentálne)"
+            "room_sensor": "Senzor miestnosti (experimentálny)"
           },
           "data_description": {
             "additional_departure_delay": "Dodatočný čas po bežnom {presence_window}-sekundovom intervale prítomnosti pred zmenou stavu z „Doma“ na „Neprítomnosť“. Bežné načasovanie nepridáva žiadne oneskorenie. Dlhšie oneskorenie oddiali aj rozpoznanie skutočného odchodu. Ak skenovanie nedokáže potvrdiť neprítomnosť, sledovač môže byť nedostupný.",
-            "room_sensor": "Pridá senzor, ktorý ukazuje, v ktorej miestnosti sa toto zariadenie pravdepodobne nachádza, podľa toho, aký silný signál z neho jednotlivé reproduktory zachytia. Miestnosť môže byť nesprávna alebo neaktuálna. Najprv požiadajte majiteľa telefónu o súhlas. Kým je táto možnosť zapnutá pri ktoromkoľvek zariadení, reproduktory skenujú v kratších intervaloch a všetky sledovače môžu stav „Neprítomnosť“ zobraziť neskôr ako zvyčajne alebo ho častejšie zobrazovať omylom. Pred zapnutím si pozrite {docs_url}."
+            "room_sensor": "Pridá senzor, ktorý ukazuje, v ktorej miestnosti sa toto zariadenie pravdepodobne nachádza, podľa toho, aký silný signál z neho jednotlivé reproduktory zachytia. Miestnosť môže byť nesprávna alebo neaktuálna. Najprv požiadajte majiteľa telefónu o súhlas. Kým je táto možnosť zapnutá pri ktoromkoľvek zariadení, reproduktory vykonávajú kratšie skenovania a všetky sledovače môžu stav „Neprítomnosť“ zobraziť neskôr ako zvyčajne alebo ho častejšie zobrazovať omylom. Pred zapnutím si pozrite {docs_url}."
           }
         }
       },

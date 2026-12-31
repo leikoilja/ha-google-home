@@ -282,7 +282,7 @@
           },
           "data_description": {
             "additional_departure_delay": "Extra tijd na het normale aanwezigheidsvenster van {presence_window} seconden voordat de status van ‘Thuis’ naar ‘Afwezig’ verandert. Normale timing voegt geen vertraging toe. Een langere vertraging vertraagt ook de detectie van een daadwerkelijk vertrek. Als de scans afwezigheid niet kunnen bevestigen, kan de tracker de status ‘Niet beschikbaar’ krijgen.",
-            "room_sensor": "Voegt een sensor toe die laat zien in welke kamer dit apparaat waarschijnlijk is, op basis van hoe sterk elke speaker het signaal ontvangt. De kamer kan onjuist of verouderd zijn. Vraag eerst toestemming aan de eigenaar van de telefoon. Zolang deze optie voor een of meer apparaten is ingeschakeld, scannen je speakers in kortere stappen en kunnen alle trackers later dan normaal ‘Afwezig’ weergeven of dat vaker ten onrechte doen. Bekijk {docs_url} voordat je de optie inschakelt."
+            "room_sensor": "Voegt een sensor toe die laat zien in welke kamer dit apparaat waarschijnlijk is, op basis van hoe sterk elke speaker het signaal ontvangt. De kamer kan onjuist of verouderd zijn. Vraag eerst toestemming aan de eigenaar van de telefoon. Zolang deze optie voor een of meer apparaten is ingeschakeld, voeren je speakers kortere scans uit en kunnen alle trackers later dan normaal ‘Afwezig’ weergeven of dat vaker ten onrechte doen. Bekijk {docs_url} voordat je de optie inschakelt."
           }
         }
       },

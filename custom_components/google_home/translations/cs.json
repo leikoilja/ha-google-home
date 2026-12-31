@@ -282,7 +282,7 @@
           },
           "data_description": {
             "additional_departure_delay": "Dodatečná doba po běžném {presence_window}sekundovém intervalu přítomnosti, než se stav změní z „Doma“ na „Pryč“. Běžné načasování nepřidává žádné zpoždění. Delší zpoždění oddálí i rozpoznání skutečného odchodu. Pokud skenování nedokáže potvrdit nepřítomnost, sledovač může být nedostupný.",
-            "room_sensor": "Přidá senzor, který ukazuje, ve které místnosti se toto zařízení pravděpodobně nachází, podle toho, jak silný signál z něj jednotlivé reproduktory zachytí. Místnost může být nesprávná nebo neaktuální. Nejdříve požádejte majitele telefonu o souhlas. Když je tato možnost zapnutá u kteréhokoli zařízení, reproduktory skenují v kratších intervalech a všechny sledovače mohou stav „Pryč“ zobrazit později než obvykle nebo ho častěji zobrazovat omylem. Před zapnutím si přečtěte {docs_url}."
+            "room_sensor": "Přidá senzor, který ukazuje, ve které místnosti se toto zařízení pravděpodobně nachází, podle toho, jak silný signál z něj jednotlivé reproduktory zachytí. Místnost může být nesprávná nebo neaktuální. Nejdříve požádejte majitele telefonu o souhlas. Když je tato možnost zapnutá u kteréhokoli zařízení, reproduktory provádějí kratší skenování a všechny sledovače mohou stav „Pryč“ zobrazit později než obvykle nebo ho častěji zobrazovat omylem. Před zapnutím si přečtěte {docs_url}."
           }
         }
       },

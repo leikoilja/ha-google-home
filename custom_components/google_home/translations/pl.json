@@ -282,7 +282,7 @@
           },
           "data_description": {
             "additional_departure_delay": "Dodatkowy czas po standardowym {presence_window}-sekundowym okresie obecności, zanim stan zmieni się z „w domu” na „poza domem”. Standardowe czasy nie dodają opóźnienia. Dłuższe opóźnienie opóźnia również wykrycie rzeczywistego wyjścia. Jeśli skanowanie nie może potwierdzić nieobecności, tracker może stać się niedostępny.",
-            "room_sensor": "Dodaje czujnik, który pokazuje, w którym pomieszczeniu prawdopodobnie znajduje się to urządzenie, na podstawie siły sygnału odbieranego przez poszczególne głośniki. Pomieszczenie może być błędne lub nieaktualne. Najpierw poproś właściciela telefonu o zgodę. Gdy ta opcja jest włączona dla dowolnego urządzenia, głośniki skanują w krótszych odcinkach czasu, a wszystkie trackery mogą później niż zwykle pokazywać stan „poza domem” lub częściej pokazywać go błędnie. Przed włączeniem tej opcji zapoznaj się z {docs_url}."
+            "room_sensor": "Dodaje czujnik, który pokazuje, w którym pomieszczeniu prawdopodobnie znajduje się to urządzenie, na podstawie siły sygnału odbieranego przez poszczególne głośniki. Pomieszczenie może być błędne lub nieaktualne. Najpierw poproś właściciela telefonu o zgodę. Gdy ta opcja jest włączona dla dowolnego urządzenia, głośniki poświęcają mniej czasu na każde skanowanie, a wszystkie trackery mogą później niż zwykle pokazywać stan „poza domem” lub częściej pokazywać go błędnie. Przed włączeniem tej opcji zapoznaj się z {docs_url}."
           }
         }
       },

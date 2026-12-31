@@ -282,7 +282,7 @@
           },
           "data_description": {
             "additional_departure_delay": "Additional time after the normal {presence_window}-second presence window before changing from Home to Away. Normal timing adds no delay. A longer delay also delays a real departure. If scans cannot confirm absence, the tracker may become unavailable.",
-            "room_sensor": "Adds a sensor that shows which room this device is probably in, by how strongly each speaker hears it. The room can be wrong or out of date. Ask the phone's owner first. While this is on for any device, your speakers scan in shorter steps, and all trackers can show away later than usual, or by mistake more often. Before you turn it on, see {docs_url}."
+            "room_sensor": "Adds a sensor that shows which room this device is probably in, by how strongly each speaker hears it. The room can be wrong or out of date. Ask the phone's owner first. While this is on for any device, your speakers run shorter scans, and all trackers can show Away later than usual, or by mistake more often. Before you turn it on, see {docs_url}."
           }
         }
       },
