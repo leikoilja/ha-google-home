@@ -118,13 +118,13 @@ Each phone or tag you track can get a **Room** sensor. It shows the area of the 
 
 ### Turn on the room sensor
 
-1. Set an area on the device page of each speaker. A speaker without an area can still be the one that hears the device best. The sensor then shows `unknown`.
+1. Set an area on the device page of each speaker. A speaker without an area is compared with the others too. While it wins, the sensor shows `unknown`.
 2. Go to **Settings** > **Devices & services** > **Google Home** and select the cog (**Reconfigure**) next to the device.
 3. Turn on **Room sensor (experimental)** and select **Submit**. The integration reloads.
 
-The sensor is on the device's page, under **Diagnostic**. It shows `unknown` for at least the first 40 seconds after each reload or restart, and whenever the device's tracker doesn't show `home`. If you change a speaker's area, the sensor follows within a few seconds.
+The sensor is on the device's page, under **Diagnostic**. It shows `unknown` for at least the first 40 seconds after each reload or restart, and while the device's tracker doesn't show `home`. If a Bluetooth update fails as a whole, both show `unavailable`. If you change a speaker's area, the sensor follows within a few seconds.
 
-The integration compares what each speaker heard in the last 60 seconds. It ignores signals weaker than -80 dBm. A speaker needs two readings to show a new room, and one to keep it. To replace the room shown, another one must be at least 5 dB stronger.
+The integration compares what each speaker heard in the last 60 seconds. It ignores signals weaker than -80 dBm. A speaker needs two readings to show a new room, and one to keep it. While the room shown still has a reading, another one must be at least 5 dB stronger to replace it.
 
 To remove the sensor, turn the switch off in the same place. Disabling the sensor isn't enough: the speakers then keep their shorter scans. What Home Assistant has recorded stays until it's purged. Your speakers go back to normal scans once no device has a room sensor.
 
@@ -152,7 +152,7 @@ A speaker on normal scans still counts for your trackers, but not for the room. 
 
 One slow speaker can be enough to make them all go back: if it regularly takes more than about half a second to answer, it can't listen for 75 of 90 seconds. About a minute earlier, the log can warn that this speaker "has not provided continuous Bluetooth coverage". Improve its Wi-Fi connection, [stop using it for Bluetooth tracking](#tracker-is-unavailable) if your other speakers cover its room, or turn the room sensors off. After a reload alone, the same happens again.
 
-A speaker that takes between about a third and half a second listens for long enough only some of the time. Nothing goes back then, but `not_home` can come minutes later. In diagnostics, its `checks_with_enough_listening` is then clearly lower than the number of `short_scans` under `checks`.
+A speaker that takes between about a third and half a second listens for long enough only some of the time. `not_home` can then come minutes later. If your speakers don't manage it at the same time for 6 minutes, they all go back too. In diagnostics, such a speaker's `checks_with_enough_listening` is clearly lower than the number of `short_scans` under `checks`.
 
 To see how a speaker scans, [download diagnostics](troubleshooting.md#download-diagnostics). For each speaker, `short_scans` shows whether they're `running`, and otherwise why not, in `not_running_because`:
 
@@ -162,7 +162,7 @@ To see how a speaker scans, [download diagnostics](troubleshooting.md#download-d
 | `not_scanning`              | The speaker is excluded, disabled, no longer in your Google account's list, has no known address or doesn't support Bluetooth scans. |
 | `short_scans_not_supported` | The speaker answered with HTTP 404. Give it 15 minutes to try again, then reload the integration.            |
 | `short_scans_not_answered`  | The speaker is too slow for short scans, or answered each one with an error. [Debug logs](troubleshooting.md#collect-debug-logs) show which. If it's too slow, improve its Wi-Fi connection. Then reload the integration. |
-| `away_not_confirmed`        | All speakers went back. Reload the integration and download diagnostics again 3 to 5 minutes later. The speaker with the lowest `listened_in_presence_window` is the one that's too slow. |
+| `away_not_confirmed`        | All speakers went back. Reload the integration, then download diagnostics about 3 and 6 minutes later and compare them. The speaker whose `checks_with_enough_listening` rose least, or whose `failed_requests` rose most, is the likely cause. A single file can mislead, because the values vary from scan to scan. |
 | `polling_off`               | [Turn polling back on](configuration.md#turn-off-polling).                                                    |
 | `failed`                    | Something unexpected went wrong. [Collect debug logs](troubleshooting.md#collect-debug-logs) and open an issue. |
 
@@ -234,7 +234,7 @@ If no line names a speaker, the integration doesn't scan with it: it's excluded 
 - The IRKs and MAC addresses you enter, and the IRKs you copy from Private BLE Device, are stored in Home Assistant's configuration, like the master token. The integration doesn't send them to your speakers, log them, or show them in entity attributes or the [diagnostics file](troubleshooting.md#download-diagnostics).
 - The speakers hear every Bluetooth device nearby, including your neighbors'. The integration keeps only whether your tracked devices were heard, by which speakers and how strongly. It doesn't store or log other addresses.
 - The integration gets the scan results from your speakers over your local network and doesn't send them anywhere.
-- A [room sensor](#show-which-room-a-device-is-in) shows everyone who can sign in to your Home Assistant which room a device is probably in, and Home Assistant records it in its history unless you exclude it. The integration itself uses only the readings of the last minute and keeps them in memory only. The diagnostics file shows how your speakers scan, but neither rooms nor readings.
+- A [room sensor](#show-which-room-a-device-is-in) shows everyone who can sign in to your Home Assistant which room a device is probably in, and Home Assistant records it in its history unless you exclude it. To choose the room, the integration uses only the signal strengths of the last minute. It keeps them in memory, not in the history. The diagnostics file shows how your speakers scan, but neither rooms nor readings.
 - For restart continuity, it keeps one latest snapshot per integration entry in Home Assistant's local `.storage` directory. It contains tracker state and original evidence/expiry times, plus opaque scanner registry or random record IDs and reply/expiry times. It does not contain radio readings, addresses, IRKs, speaker names, local tokens or a history of movements. Its size depends on tracked devices and recent scanner records; it is replaced and pruned, not appended daily. The file is private local storage, not encryption.
 
 ## Known limitations
