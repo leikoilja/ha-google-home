@@ -20,7 +20,7 @@ Each Google Home device gets the entities below. The examples use a device named
 
 The device page also shows the device's [firmware version](#firmware-version).
 
-If you turn on [Bluetooth tracking](bluetooth.md), each phone or other Bluetooth device you track also gets a tracker entity.
+If you turn on [Bluetooth tracking](bluetooth.md), each phone or other Bluetooth device you track also gets a tracker entity, and a sensor for [the room it's probably in](bluetooth.md#show-which-room-a-device-is-in) if you turn that on.
 
 The alarms sensor, timers sensor, Timer list, event entities, switch and alarm volume are added once the device answers successfully. If a device has only a device sensor, a reboot button, an update sensor, and disabled Wi-Fi and uptime sensors, see [No alarms or timers sensors](troubleshooting.md#no-alarms-or-timers-sensors). A device without alarms and timers, such as a Chromecast Audio, doesn't get these entities.
 
