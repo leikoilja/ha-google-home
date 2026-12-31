@@ -124,12 +124,12 @@ class Radio:
         self._open[speaker] = request
         script = self.script.get(speaker)
         delay = self.delays.get((speaker, duration), self.delays.get(speaker, QUICK))
-        reply = script.pop(0) if script else delay
+        answer = script.pop(0) if script else delay
         try:
-            if isinstance(reply, Exception):
+            if isinstance(answer, Exception):
                 await asyncio.sleep(0)
-                raise reply
-            wait, error = reply if isinstance(reply, tuple) else (reply, None)
+                raise answer
+            wait, error = answer if isinstance(answer, tuple) else (answer, None)
             if speaker in self.offline or wait >= timeout:
                 await asyncio.sleep(timeout)
                 raise BluetoothScanError("timeout")

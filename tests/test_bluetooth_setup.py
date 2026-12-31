@@ -618,10 +618,7 @@ async def test_add_device_logs_no_irk_or_mac(
 async def test_options_save_bluetooth(
     hass: HomeAssistant, config_entry: MockConfigEntry
 ) -> None:
-    """Save the Bluetooth options from their section, with the other options.
-
-    That also drops what the unreleased link with Bermuda saved.
-    """
+    """Save the options, and drop what the unreleased link with Bermuda saved."""
     hass.config_entries.async_update_entry(
         config_entry, options={"bluetooth_bermuda": True}
     )
