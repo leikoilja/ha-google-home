@@ -5,6 +5,7 @@ ones. The speakers' replies are invented.
 """
 
 import asyncio
+from collections import Counter
 from collections.abc import AsyncIterator, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -38,6 +39,7 @@ from .test_unsupported_devices import SPEAKER
 
 TAG = "AA:BB:CC:DD:EE:01"
 TRACKER = "device_tracker.tag"
+ROOM = "sensor.tag_room"
 TRACKING = {"bluetooth_tracking": True}
 KITCHEN = "kitchen"
 BEDROOM = "bedroom"
@@ -88,12 +90,16 @@ class Radio:
     script: dict[str, list[Reply]] = field(default_factory=dict)
     # Speakers that never answer
     offline: set[str] = field(default_factory=set)
+    # Speakers that hear everything 1 dB weaker in every other scan that's read, as a real
+    # signal varies
+    varying: set[str] = field(default_factory=set)
     # When each speaker hears what: time, address and signal strength
     signals: dict[str, list[tuple[float, str, int]]] = field(default_factory=dict)
     # Pairs of requests to one speaker that overlapped, which must never happen
     overlaps: list[tuple[Request, Request]] = field(default_factory=list)
     _open: dict[str, Request] = field(default_factory=dict)
     _scans: dict[str, tuple[float, int]] = field(default_factory=dict)
+    _reads: Counter[str] = field(default_factory=Counter)
 
     def hear(
         self, speaker: str, times: Iterable[float], rssi: int = -60, address: str = TAG
@@ -155,8 +161,12 @@ class Radio:
         asked = asyncio.get_running_loop().time()
         await self._answer(device.device_id, timeout, None)
         begin, duration = self._scans[device.device_id]
+        self._reads[device.device_id] += 1
+        weaker = (
+            self._reads[device.device_id] % 2 if device.device_id in self.varying else 0
+        )
         return [
-            heard(address, rssi)
+            heard(address, rssi - weaker)
             for at, address, rssi in self.signals.get(device.device_id, [])
             if begin <= at < min(asked, begin + duration)
         ]
@@ -171,6 +181,8 @@ class Home:
     radio: Radio
     # When the tag's tracker changed its state, and to what
     changes: list[tuple[float, str]] = field(default_factory=list)
+    # The same of its room sensor
+    rooms: list[tuple[float, str]] = field(default_factory=list)
 
     async def start(
         self, options: dict[str, object] | None = None, *, room: bool = True
@@ -237,11 +249,12 @@ async def fixture_home(
     @callback
     def changed(event: Event[EventStateChangedData]) -> None:
         old, new = event.data["old_state"], event.data["new_state"]
-        if event.data["entity_id"] != TRACKER or new is None:
+        changes = {TRACKER: home.changes, ROOM: home.rooms}.get(event.data["entity_id"])
+        if changes is None or new is None:
             return
         # Not when only an attribute changed
         if old is None or old.state != new.state:
-            home.changes.append((round(loop.time(), 2), new.state))
+            changes.append((round(loop.time(), 2), new.state))
 
     hass.bus.async_listen(EVENT_STATE_CHANGED, changed)
     mock_integration(hass, MockModule("usb"))

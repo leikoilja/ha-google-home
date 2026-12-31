@@ -23,6 +23,9 @@
       },
       "wifi_network": {
         "default": "mdi:wifi"
+      },
+      "room": {
+        "default": "mdi:map-marker"
       }
     },
     "switch": {

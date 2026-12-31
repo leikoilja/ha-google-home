@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Wi-Fi network"
+      },
+      "room": {
+        "name": "Room"
       }
     },
     "switch": {

@@ -16,6 +16,7 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorStateClass,
 )
+from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     ENTITY_MATCH_ALL,
@@ -36,15 +37,19 @@ from homeassistant.helpers import (
     service,
     target,
 )
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import VolDictType, VolSchemaType
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
+from .bluetooth import TrackerUpdate
 from .const import (
     ALARM_AND_TIMER_ID_LENGTH,
+    CONF_ROOM_SENSOR,
     DOMAIN,
     GOOGLE_HOME_ALARM_DEFAULT_VALUE,
     LABEL_ALARMS,
     LABEL_DEVICE,
+    LABEL_ROOM,
     LABEL_TIMERS,
     LABEL_UPTIME,
     LABEL_WIFI_NETWORK,
@@ -59,10 +64,12 @@ from .const import (
     SERVICE_DELETE_TIMER,
     SERVICE_REBOOT,
     SERVICE_REFRESH,
+    SUBENTRY_BLUETOOTH_DEVICE,
 )
 from .entity import (
     GoogleHomeAddressedEntity,
     GoogleHomeBaseEntity,
+    GoogleHomeBluetoothEntity,
     GoogleHomeFeatureEntity,
     async_add_device_entities,
 )
@@ -123,9 +130,9 @@ def valid_id(kind: Literal["alarm", "timer"]) -> Callable[[str], str]:
 
 
 async def async_setup_entry(
-    _hass: HomeAssistant,
+    hass: HomeAssistant,
     entry: GoogleHomeConfigEntry,
-    async_add_devices: AddEntitiesCallback,
+    async_add_devices: AddConfigEntryEntitiesCallback,
 ) -> bool:
     """Set up sensor platform."""
     # Devices without alarms have diagnostic info too
@@ -141,7 +148,34 @@ async def async_setup_entry(
     async_add_device_entities(
         entry, async_add_devices, GoogleHomeAlarmsSensor, GoogleHomeTimersSensor
     )
+    _set_up_room_sensors(hass, entry, async_add_devices)
     return True
+
+
+def _set_up_room_sensors(
+    hass: HomeAssistant,
+    entry: GoogleHomeConfigEntry,
+    async_add_devices: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Add a room sensor for each tracked device with its switch on, and remove others."""
+    entities = er.async_get(hass)
+    for subentry in entry.get_subentries_of_type(SUBENTRY_BLUETOOTH_DEVICE):
+        if subentry.data.get(CONF_ROOM_SENSOR) is not True:
+            entity_id = entities.async_get_entity_id(
+                SENSOR, DOMAIN, room_unique_id(subentry)
+            )
+            if entity_id is not None:
+                entities.async_remove(entity_id)
+        elif (coordinator := entry.runtime_data.bluetooth) is not None:
+            async_add_devices(
+                [RoomSensor(coordinator, subentry)],
+                config_subentry_id=subentry.subentry_id,
+            )
+
+
+def room_unique_id(subentry: ConfigSubentry) -> str:
+    """Return the unique ID of a tracked device's room sensor."""
+    return f"{subentry.subentry_id}/{LABEL_ROOM}"
 
 
 @callback
@@ -682,3 +716,25 @@ class GoogleHomeTimersSensor(GoogleHomeFeatureEntity):
         device = await async_fetch_current(self)
         timer_ids = [timer.timer_id for timer in device.get_sorted_timers()]
         return await async_delete(self, device, timer_ids)
+
+
+class RoomSensor(GoogleHomeBluetoothEntity, SensorEntity):
+    """The area that a tracked Bluetooth device is probably in."""
+
+    _attr_translation_key = "room"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(
+        self,
+        coordinator: DataUpdateCoordinator[dict[str, TrackerUpdate]],
+        subentry: ConfigSubentry,
+    ) -> None:
+        """Create the room sensor of a tracked device."""
+        super().__init__(coordinator, subentry)
+        self._attr_unique_id = room_unique_id(subentry)
+
+    @property
+    @override
+    def native_value(self) -> str | None:
+        """Return the area's name, or None while it's unknown or the device isn't home."""
+        return self.tracker_update.room

@@ -28,9 +28,9 @@ returns to the normal scans when that doesn't work well enough.
 
 import asyncio
 import base64
-from collections import deque
+from collections import defaultdict, deque
 from collections.abc import Awaitable, Callable, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from enum import StrEnum
 import ipaddress
@@ -52,9 +52,11 @@ from ghome_local_api import (
 
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import CONF_MAC
+from homeassistant.helpers import area_registry as ar, device_registry as dr
 from homeassistant.util import dt as dt_util
 
 from . import bluetooth_storage
+from .bluetooth_room import Place, RoomReadings, choose_place
 from .bluetooth_storage import BluetoothHistory, SourceEvidence
 from .const import (
     BLUETOOTH_CONFIRMATION_LEASE,
@@ -80,6 +82,7 @@ from .const import (
     CONF_IRK,
     CONF_ROOM_SENSOR,
     DEPARTURE_DELAY_VALUES,
+    DOMAIN,
     SUBENTRY_BLUETOOTH_DEVICE,
 )
 from .coordinator import GoogleAccountCoordinator, async_device_disabled
@@ -206,6 +209,9 @@ class TrackerUpdate:
     # Median RSSI in dBm of each speaker over the latest completed window, by
     # speaker name, strongest first
     speakers: dict[str, int]
+    # Name of the area that the device is probably in, while it's home. None if unknown,
+    # or without a room sensor.
+    room: str | None = None
 
 
 def parse_irk(value: str) -> bytes | None:
@@ -298,6 +304,9 @@ class TrackedDevice:
         # The state of the latest update, and the window of RSSI readings by
         # device ID since it started or the last window completed
         self.shown_state: TrackerState | None = None
+        # Where the device probably is, and the name of that area
+        self.place: Place | None = None
+        self.room: str | None = None
         self.window_start = 0.0
         self.readings: dict[str, list[int]] = {}
         self.speakers: dict[str, int] = {}
@@ -343,6 +352,10 @@ class ShortScans:
     last_finished: float
     # When the speaker started to listen for each finished scan in the presence window
     scans: deque[float] = field(default_factory=deque)
+    # How strongly the speaker heard each device with a room sensor, by subentry ID
+    rooms: defaultdict[str, RoomReadings] = field(
+        default_factory=lambda: defaultdict(RoomReadings)
+    )
     # Start of the first scan that finished since the last update, whose sightings
     # share one time, as those of a normal scan do
     first_start: float | None = None
@@ -673,6 +686,54 @@ class BluetoothScanner:
             device.heard = {}
         self._updates = updates
         return updates
+
+    def choose_rooms(self) -> dict[str, TrackerUpdate] | None:
+        """Choose the room of each device with a room sensor again.
+
+        Return the updates with the new rooms, or None if no room changed.
+        """
+        now = monotonic()
+        speakers = {
+            device_id: speaker.short.rooms
+            for device_id, speaker in self._speakers.items()
+            if speaker.short is not None and not speaker.short.refused
+        }
+        places = {device_id: self._place(device_id) for device_id in speakers}
+        areas = ar.async_get(self._account.hass)
+        updates = {}
+        for device in self.tracked:
+            if not device.room_sensor or device.shown_state != TrackerState.HOME:
+                continue
+            device.place = choose_place(
+                {
+                    device_id: rooms[device.subentry_id].recent(now)
+                    for device_id, rooms in speakers.items()
+                },
+                places,
+                device.place,
+            )
+            area = None
+            if device.place is not None and device.place[0] == "area":
+                area = areas.async_get_area(device.place[1])
+            room = area.name if area is not None else None
+            if room != device.room:
+                device.room = room
+                updates[device.subentry_id] = replace(
+                    self._updates[device.subentry_id], room=room
+                )
+        if not updates:
+            return None
+        self._updates = {**self._updates, **updates}
+        return self._updates
+
+    def _place(self, device_id: str) -> Place:
+        """Return a speaker's area, or the speaker itself if it has none."""
+        speaker = dr.async_get(self._account.hass).async_get_device_by_identifier(
+            (DOMAIN, device_id), self._account.config_entry.entry_id
+        )
+        if speaker is not None and speaker.area_id is not None:
+            return ("area", speaker.area_id)
+        return ("speaker", device_id)
 
     def deadlines(self) -> list[float]:
         """Return only future deadlines; consumed expiry events cannot renew state."""
@@ -1079,8 +1140,11 @@ class BluetoothScanner:
         results: list[BluetoothJsonDict],
         *,
         short: bool = False,
-    ) -> None:
-        """Renew the speaker's lease and record what its scan heard."""
+    ) -> dict[str, int]:
+        """Renew the speaker's lease and record what its scan heard.
+
+        Return the strongest valid reading of each device heard, by subentry ID.
+        """
         self._expire_sources(read)
         self._answered.add(device_id)
         if self._history:
@@ -1095,6 +1159,7 @@ class BluetoothScanner:
                 wall,
                 wall + BLUETOOTH_MATCHED_SOURCE_TIMEOUT,
             )
+        strongest: dict[str, int] = {}
         # Only counts: the results include the neighbours' devices
         _LOGGER.debug("%s heard %d Bluetooth devices", speaker.name, len(results))
         for result in results:
@@ -1120,6 +1185,13 @@ class BluetoothScanner:
                 heard[device_id] = max(
                     result["rssi"], heard.get(device_id, result["rssi"])
                 )
+                # 127 stands for no value, and 0 or more isn't a real one either
+                if result["rssi"] < 0:
+                    strongest[device.subentry_id] = max(
+                        result["rssi"],
+                        strongest.get(device.subentry_id, result["rssi"]),
+                    )
+        return strongest
 
     def _start_short_scans(
         self, device_id: str, speaker: SpeakerScan, device: GoogleHomeDevice
@@ -1281,9 +1353,14 @@ class BluetoothScanner:
         if short.first_start is None:
             short.first_start = start
         self._short_accepted = True
-        self._apply_results(
+        strongest = self._apply_results(
             device_id, speaker, short.first_start, read, results, short=True
         )
+        for device in self.tracked:
+            if device.room_sensor:
+                short.rooms[device.subentry_id].add(
+                    start, strongest.get(device.subentry_id)
+                )
         short.last_finished = read
         since = read - BLUETOOTH_PRESENCE_WINDOW
         while short.scans and short.scans[0] + BLUETOOTH_SHORT_SCAN <= since:
@@ -1402,6 +1479,12 @@ class BluetoothScanner:
         completed window replaces the speakers, even with none that qualify.
         """
         if state != device.shown_state:
+            if device.shown_state == TrackerState.HOME:
+                # Else a late reply could bring back the room it was in before
+                device.place = device.room = None
+                for speaker in self._speakers.values():
+                    if speaker.short is not None:
+                        speaker.short.rooms[device.subentry_id].clear()
             device.shown_state, device.window_start = state, now
             device.readings, device.speakers = {}, {}
         for device_id, rssi in device.heard.items():
@@ -1414,12 +1497,12 @@ class BluetoothScanner:
             for device_id, readings in device.readings.items():
                 if (
                     len(readings) >= BLUETOOTH_RSSI_MIN_SCANS
-                    and (speaker := self._speakers.get(device_id)) is not None
+                    and (scan := self._speakers.get(device_id)) is not None
                 ):
                     rssi = round(median(readings))
-                    speakers[speaker.name] = max(rssi, speakers.get(speaker.name, rssi))
+                    speakers[scan.name] = max(rssi, speakers.get(scan.name, rssi))
             device.speakers = dict(
                 sorted(speakers.items(), key=lambda item: (-item[1], item[0]))
             )
             device.window_start, device.readings = now, {}
-        return TrackerUpdate(state, device.speakers)
+        return TrackerUpdate(state, device.speakers, device.room)

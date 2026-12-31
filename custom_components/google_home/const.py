@@ -122,6 +122,7 @@ LABEL_TIMER_LIST: Final = "timer list"
 LABEL_DEVICE: Final = "device"
 LABEL_DO_NOT_DISTURB: Final = "Do Not Disturb"
 LABEL_REBOOT: Final = "reboot"
+LABEL_ROOM: Final = "room"
 LABEL_FIRMWARE_UPDATE: Final = "firmware update"
 LABEL_UPTIME: Final = "uptime"
 LABEL_WIFI_NETWORK: Final = "Wi-Fi network"
@@ -265,6 +266,12 @@ BLUETOOTH_SHORT_RETURN: Final = 6 * 60
 # The same with that time, as speakers that fall silent in turn could leave it all out.
 # One outage and the time to cover again normally take less.
 BLUETOOTH_SHORT_RETURN_LIMIT: Final = 10 * 60
+# How often to choose the rooms again, and to count how the speakers scan
+BLUETOOTH_ROOM_INTERVAL: Final = 5
+# A room sensor compares what the speakers heard in scans that started this long ago or
+# less, and changes to another room only if it's this much stronger
+BLUETOOTH_ROOM_WINDOW: Final = 60
+BLUETOOTH_ROOM_LEAD: Final = 5  # dB
 
 # JSON parameter values when retrieving information from devices
 JSON_ALARM: Final = local_api.JSON_ALARM

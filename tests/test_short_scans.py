@@ -39,6 +39,7 @@ from .speaker_home import (
     KITCHEN,
     NEW_ADDRESS,
     QUICK,
+    ROOM,
     SHORT,
     SILENT,
     TAG,
@@ -530,12 +531,14 @@ async def test_clock_jump_ends_short_scans(home: Home) -> None:
 
 
 async def test_short_scans_end_without_updates(home: Home) -> None:
-    """Stop scanning 45 seconds after the last update, such as with the tracker disabled."""
+    """Stop scanning 45 seconds after the last update, such as with its entities disabled."""
     await home.start()
     await home.until(91)
-    er.async_get(home.hass).async_update_entity(
-        TRACKER, disabled_by=er.RegistryEntryDisabler.USER
-    )
+    # Either one alone keeps the updates going
+    for entity_id in (TRACKER, ROOM):
+        er.async_get(home.hass).async_update_entity(
+            entity_id, disabled_by=er.RegistryEntryDisabler.USER
+        )
     await home.until(200)
     assert 90.5 + 40 < home.radio.sent(KITCHEN)[-1][0] <= 90.5 + 45
 
