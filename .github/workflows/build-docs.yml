@@ -35,66 +35,36 @@ jobs:
           # The merge of the pull request and its first parent, the base.
           fetch-depth: 2
 
-      - name: Build docs
-        uses: ./.github/actions/build-docs
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          enable-cache: true
           python-version: ${{ env.PYTHON_VERSION }}
-          # Built like next.ha-google-home.pages.dev, so that their digests can be compared.
-          next: "true"
+          cache-suffix: docs
 
-      # preview-docs.yml compares this digest with master's, so it must describe
-      # the site before the changes are marked in it.
+      # Builds the pull request and its base like next.ha-google-home.pages.dev,
+      # and marks what changed. If the base fails to build or the comparison
+      # fails, it warns and returns the pull request's site without marks.
+      - name: Build the preview
+        id: preview
+        uses: KapJI/docs-preview/preview@93a39b66f7a2def410a47de067eb3e1c58b23c66 # v0.2.0
+        with:
+          build: .github/actions/build-docs/next.sh
+
+      # preview-docs.yml compares this digest with master's, so it describes the
+      # site before the changes are marked in it.
       - name: Upload docs digest
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docs-digest
-          path: digest.txt
+          path: ${{ steps.preview.outputs.digest }}
           if-no-files-found: error
           retention-days: 1
 
-      # The base replaces the pull request's files only after they are built and
-      # set aside. The cleaning removes .venv too, so that no file in it can
-      # change the key of the uv cache.
-      - name: Switch to the base
-        run: |
-          cp -r site "${RUNNER_TEMP}/marked"
-          mv site "${RUNNER_TEMP}/site"
-          git checkout --force --detach HEAD^1
-          git clean -ffdxq
-          cp -r .github/actions/build-docs base-build-docs
-
-      # When the job ends, the post step of each build reads its action from the
-      # workspace again, and can fail if it finds another version. So the base's
-      # action gets a folder of its own, and the pull request's is restored below.
-      - name: Build the base docs
-        id: base
-        continue-on-error: true
-        uses: ./base-build-docs
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-          next: "true"
-
-      - name: Mark the changes
-        id: compare
-        if: steps.base.outcome == 'success'
-        continue-on-error: true
-        uses: KapJI/docs-preview/compare@a9b04471e0b0d27a75e456e52355be959e4307a7 # v0.1.1
-        with:
-          old: site
-          new: ${{ runner.temp }}/marked
-
-      - name: Switch back to the pull request
-        run: git checkout --force --detach "${GITHUB_SHA}"
-
-      - name: Warn about missing marks
-        if: steps.compare.outcome != 'success'
-        run: echo "::warning title=Docs preview::The preview does not mark the changes, because building the base docs or comparing them failed."
-
-      # A comparison that failed may have marked only some of the pages.
       - name: Upload site artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
-          path: ${{ runner.temp }}/${{ steps.compare.outcome == 'success' && 'marked' || 'site' }}
+          path: ${{ steps.preview.outputs.site }}
           if-no-files-found: error
           retention-days: 1
