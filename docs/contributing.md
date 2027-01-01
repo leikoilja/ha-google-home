@@ -254,7 +254,7 @@ The pull request runs these checks. On your first pull request, they may wait fo
 - **HACS** and **Hassfest:** repository validation using `hacs/action` and Home Assistant's integration validator. The HACS action still checks repository metadata for this project, including `hacs.json`, which the Marketplace also reads. Both checks use images that change upstream, so a new rule can fail them without your change causing it.
 - **Build site:** the docs build, when your pull request changes `docs/`, `overrides/`, `zensical.toml`, `pyproject.toml` or `uv.lock`.
 
-To run the Pre-commit check's steps yourself, in its order:
+To run the Pre-commit check's steps yourself, in its order, apart from its docs builds:
 
 ```shell
 uvx prek run --all-files
@@ -263,7 +263,7 @@ uv run pytest --cov
 script/check_coverage
 ```
 
-The commands for the translation check and the docs build are in [Run the checks](#run-the-checks) and [Edit the docs](#edit-the-docs). HACS and Hassfest run on GitHub.
+The commands for the translation check and the docs build are in [Run the checks](#run-the-checks) and [Edit the docs](#edit-the-docs). HACS, Hassfest and the Pre-commit check's docs builds run on GitHub.
 
 The pull request also shows the **Coverage** status, with the tests' total coverage, and **Translation coverage**, with how many translations are complete.
 
