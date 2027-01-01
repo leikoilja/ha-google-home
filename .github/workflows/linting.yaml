@@ -21,7 +21,49 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # For PRs, the first parent is the target used in the merge checkout.
+          fetch-depth: 2
           persist-credentials: false
+
+      # docs.yml and release-docs.yml use this action only after a merge, so a
+      # PR that changes it tries it here, the way each of them calls it. These
+      # are steps of this job because Kodiak waits only for required checks, and
+      # they come first because those workflows also start without uv.
+      - name: Look for changes to the docs build action
+        id: docs-action
+        if: github.event_name == 'pull_request'
+        run: |
+          files=$(git diff --name-only HEAD^1 HEAD -- .github/actions/build-docs)
+          echo "changed=${files:+true}" >> "${GITHUB_OUTPUT}"
+
+      - name: Build the release docs
+        if: steps.docs-action.outputs.changed == 'true'
+        uses: ./.github/actions/build-docs
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      # The cleanup keeps each build's files out of the next build and the steps
+      # below.
+      - name: Check the release docs
+        if: steps.docs-action.outputs.changed == 'true'
+        run: |
+          grep -qF '<link rel="canonical" href="https://ha-google-home.pages.dev/">' site/index.html
+          test -s digest.txt
+          git clean -ffdxq
+
+      - name: Build the next docs
+        if: steps.docs-action.outputs.changed == 'true'
+        uses: ./.github/actions/build-docs
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          next: "true"
+
+      - name: Check the next docs
+        if: steps.docs-action.outputs.changed == 'true'
+        run: |
+          grep -qF '<link rel="canonical" href="https://next.ha-google-home.pages.dev/">' site/index.html
+          test -s digest.txt
+          git clean -ffdxq
 
       - name: Prepare and install deps
         uses: ./.github/actions/install-deps
