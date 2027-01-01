@@ -20,35 +20,18 @@ runs:
         python-version: ${{ inputs.python-version }}
         cache-suffix: docs
 
-    # The next site differs from a release only in its address and theme
-    # overrides. Zensical's TOML config has no includes or environment
-    # variables, so the build edits a copy, and stops if a line has moved.
-    - name: Configure the next site
+    - name: Build docs
+      if: inputs.next != 'true'
+      shell: bash
+      run: uv run --only-group docs zensical build --clean --strict -f zensical.toml
+
+    - name: Build the next site
       if: inputs.next == 'true'
       shell: bash
-      run: |
-        python3 - <<'EOF'
-        from pathlib import Path
-
-        text = Path("zensical.toml").read_text(encoding="utf-8")
-        for old, new in [
-            ('site_url = "https://ha-google-home.pages.dev/"\n', 'site_url = "https://next.ha-google-home.pages.dev/"\n'),
-            ("[project.theme]\n", '[project.theme]\ncustom_dir = "overrides/next"\n'),
-        ]:
-            if text.count(old) != 1:
-                raise SystemExit(f"zensical.toml must contain {old!r} exactly once")
-            text = text.replace(old, new)
-        Path("zensical-next.toml").write_text(text, encoding="utf-8")
-        EOF
-
-    - name: Build docs
-      shell: bash
-      env:
-        CONFIG_FILE: ${{ inputs.next == 'true' && 'zensical-next.toml' || 'zensical.toml' }}
-      run: uv run --only-group docs zensical build --clean --strict -f "${CONFIG_FILE}"
+      run: '"${GITHUB_ACTION_PATH}/next.sh"'
 
     # The build is reproducible, so an unchanged digest means the PR doesn't
     # change the rendered site and needs no preview.
     - name: Compute content digest
       shell: bash
-      run: find site -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1 > digest.txt
+      run: find site -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1 > digest.txt
