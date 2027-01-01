@@ -252,7 +252,7 @@ The pull request runs these checks. On your first pull request, they may wait fo
 - **Pre-commit:** prek, the [quality scale check](#keep-the-quality-scale-up-to-date), the tests and the coverage check. If your pull request changes `.github/actions/build-docs/`, the check first uses that action to build the docs for both ha-google-home.pages.dev and next.ha-google-home.pages.dev.
 - **Translations:** the translation check.
 - **HACS** and **Hassfest:** repository validation using `hacs/action` and Home Assistant's integration validator. The HACS action still checks repository metadata for this project, including `hacs.json`, which the Marketplace also reads. Both checks use images that change upstream, so a new rule can fail them without your change causing it.
-- **Build site:** the docs build, when your pull request changes `docs/`, `overrides/`, `zensical.toml`, `pyproject.toml` or `uv.lock`.
+- **Build site:** the docs build, when your pull request changes `docs/`, `overrides/`, `zensical.toml`, `pyproject.toml`, `uv.lock`, `.github/actions/build-docs/`, or the `build-docs.yml` or `preview-docs.yml` workflow in `.github/workflows/`.
 
 To run the Pre-commit check's steps yourself, in its order, apart from its docs builds:
 

@@ -62,7 +62,9 @@ jobs:
         if: steps.docs-action.outputs.changed == 'true'
         run: |
           grep -qF '<link rel="canonical" href="https://next.ha-google-home.pages.dev/">' site/index.html
-          test -s digest.txt
+          # Previews compare their digest with the one this action writes for
+          # master, so it has to be computed the way docs-preview does it.
+          find site -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1 | diff - digest.txt
           git clean -ffdxq
 
       - name: Prepare and install deps
