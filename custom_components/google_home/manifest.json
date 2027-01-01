@@ -2,7 +2,6 @@
   "domain": "google_home",
   "name": "Google Home",
   "after_dependencies": [
-    "bluetooth",
     "cloud",
     "http",
     "zeroconf"

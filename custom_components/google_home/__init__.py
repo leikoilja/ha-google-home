@@ -27,23 +27,18 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from . import const
 from .account import master_token_format_error
 from .api import GlocaltokensApiClient
-from .bermuda import (
-    BermudaSharing,
-    async_mark_addresses_of_phones,
-    async_remove_connections,
-)
 from .bluetooth import BluetoothScanner, TrackerUpdate, bluetooth_now
 from .bluetooth_coordinator import BluetoothCoordinator
 from .bluetooth_storage import async_history
 from .const import (
     BROWSER_TITLE,
     CONF_ANDROID_ID,
-    CONF_BLUETOOTH_BERMUDA,
     CONF_BLUETOOTH_EXCLUDED,
     CONF_BLUETOOTH_TRACKING,
     CONF_EXCLUDED_HOMES,
     CONF_KNOWN_HOSTS,
     CONF_MASTER_TOKEN,
+    CONF_ROOM_SENSOR,
     CONF_UPDATE_INTERVAL,
     DOMAIN,
     INTEGRATION_PAGE_URL,
@@ -148,10 +143,6 @@ async def async_migrate_entry(
 
 async def async_setup_entry(hass: HomeAssistant, entry: GoogleHomeConfigEntry) -> None:
     """Set up this integration using UI."""
-    if not entry.options.get(CONF_BLUETOOTH_BERMUDA, False):
-        # Before anything can fail, so that opting out also works while signed out
-        async_remove_connections(hass, entry)
-    async_mark_addresses_of_phones(hass, entry)
     username = cast(str | None, entry.data.get(CONF_USERNAME))
     password = cast(str | None, entry.data.get(CONF_PASSWORD))
     saved_token = entry.data.get(CONF_MASTER_TOKEN)
@@ -251,43 +242,45 @@ async def async_setup_entry(hass: HomeAssistant, entry: GoogleHomeConfigEntry) -
             "Look up the Google account of the master token",
         )
 
-    # Again, for a device added since the start of setup, which no listener saw
-    async_mark_addresses_of_phones(hass, entry)
     entry.async_on_unload(entry.add_update_listener(async_update_entry))
 
 
 def bluetooth_config(
     entry: GoogleHomeConfigEntry,
-) -> tuple[bool, frozenset[str], frozenset[str], bool]:
+) -> tuple[bool, frozenset[str], frozenset[str], frozenset[str]]:
     """Return the settings that Bluetooth tracking is set up with.
 
-    Adding or removing a tracked device only calls the entry's update listener,
-    so it compares these to reload when they change.
+    Adding or removing a tracked device, or turning its room sensor on or off, only
+    calls the entry's update listener, so it compares these to reload when they change.
     """
+    devices = list(entry.get_subentries_of_type(SUBENTRY_BLUETOOTH_DEVICE))
     return (
         bool(entry.options.get(CONF_BLUETOOTH_TRACKING, False)),
         frozenset(entry.options.get(CONF_BLUETOOTH_EXCLUDED, [])),
+        frozenset(device.subentry_id for device in devices),
         frozenset(
-            subentry.subentry_id
-            for subentry in entry.get_subentries_of_type(SUBENTRY_BLUETOOTH_DEVICE)
+            device.subentry_id
+            for device in devices
+            if device.data.get(CONF_ROOM_SENSOR) is True
         ),
-        bool(entry.options.get(CONF_BLUETOOTH_BERMUDA, False)),
     )
 
 
 def bluetooth_changes(entry: GoogleHomeConfigEntry) -> list[str]:
     """Return each change since Bluetooth tracking was set up, to log why it reloads."""
     assert entry.runtime_data.bluetooth_config is not None
-    old_tracking, old_excluded, old_subentry_ids, old_bermuda = (
+    old_tracking, old_excluded, old_subentry_ids, old_rooms = (
         entry.runtime_data.bluetooth_config
     )
-    tracking, excluded, subentry_ids, bermuda = bluetooth_config(entry)
+    tracking, excluded, subentry_ids, rooms = bluetooth_config(entry)
     changes = []
     if subentry_ids - old_subentry_ids:
         changes.append("Bluetooth device added to tracking")
     if old_subentry_ids - subentry_ids:
         changes.append("Bluetooth device removed from tracking")
-    if (tracking, excluded, bermuda) != (old_tracking, old_excluded, old_bermuda):
+    if (rooms ^ old_rooms) & subentry_ids & old_subentry_ids:
+        changes.append("Room sensor turned on or off")
+    if (tracking, excluded) != (old_tracking, old_excluded):
         changes.append("Bluetooth options changed")
     return changes
 
@@ -296,7 +289,7 @@ def async_create_bluetooth_coordinator(
     hass: HomeAssistant, entry: GoogleHomeConfigEntry, session: ClientSession
 ) -> DataUpdateCoordinator[dict[str, TrackerUpdate]] | None:
     """Create the Bluetooth coordinator, if tracking is on and has devices to track."""
-    tracking, excluded, subentry_ids, bermuda = bluetooth_config(entry)
+    tracking, excluded, subentry_ids, _ = bluetooth_config(entry)
     entry.runtime_data.bluetooth_scanner = None
     if not tracking or not subentry_ids:
         return None
@@ -306,7 +299,6 @@ def async_create_bluetooth_coordinator(
         entry.get_subentries_of_type(SUBENTRY_BLUETOOTH_DEVICE),
         excluded,
         async_history(hass, entry),
-        BermudaSharing(hass, entry) if bermuda else None,
     )
     entry.runtime_data.bluetooth_scanner = scanner
     return BluetoothCoordinator(hass, entry, scanner, async_history(hass, entry))
@@ -501,20 +493,7 @@ def configured_interval(entry: GoogleHomeConfigEntry) -> timedelta:
 def async_update_entry(
     hass: HomeAssistant, entry: GoogleHomeConfigEntry
 ) -> Coroutine[object, object, None]:
-    """Capture timing edits inline before HA schedules the options coroutine.
-
-    Opting out of sharing with Bermuda also takes effect here, before the reload, and
-    so does each change that keeps a device from being shared.
-    """
-    async_mark_addresses_of_phones(hass, entry)
-    config = entry.runtime_data.bluetooth_config
-    scanner = entry.runtime_data.bluetooth_scanner
-    if config is not None and config[3] and not bluetooth_config(entry)[3]:
-        if scanner is not None:
-            scanner.stop_sharing()
-        async_remove_connections(hass, entry)
-    elif scanner is not None:
-        scanner.recheck_sharing()
+    """Capture timing edits inline before HA schedules the options coroutine."""
     if isinstance(coordinator := entry.runtime_data.bluetooth, BluetoothCoordinator):
         coordinator.update_departure_delays()
     return _async_update_options(hass, entry)
@@ -536,8 +515,6 @@ async def _async_update_options(
         return
     if changes := bluetooth_changes(entry):
         _LOGGER.debug("%s, reloading...", " and ".join(changes))
-        # Once only: marking an address calls the listener again for the same change
-        entry.runtime_data.bluetooth_config = bluetooth_config(entry)
         hass.config_entries.async_schedule_reload(entry.entry_id)
         return
     _LOGGER.debug("Options updated, updating coordinator interval...")

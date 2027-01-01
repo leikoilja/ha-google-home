@@ -29,7 +29,8 @@ class _Selector(selectors.DefaultSelector):
         if self.threads or timeout is None:
             # Real time, in which the loop's clock stands still
             return super().select(1 if timeout is None else min(timeout, 0.01))
-        self.now += max(timeout, 0)
+        # Rounding errors would add up in timers that repeat, as each starts from the last
+        self.now = round(self.now + max(timeout, 0), 9)
         return super().select(0)
 
 

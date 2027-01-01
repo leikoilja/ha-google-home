@@ -1,6 +1,6 @@
 """Tests for tracking a phone by the IRK that Private BLE Device already has.
 
-They run in simulated time with invented keys; see bermuda_home.py. Private BLE Device is
+They run in simulated time with invented keys; see speaker_home.py. Private BLE Device is
 Home Assistant's own, with a Bluetooth proxy that hears the phones.
 """
 
@@ -37,7 +37,7 @@ from homeassistant.setup import async_setup_component
 
 # The home fixture is imported for pytest, which finds it here by its name
 # pylint: disable-next=unused-import
-from .bermuda_home import KITCHEN, Home, fixture_home  # noqa: F401
+from .speaker_home import KITCHEN, Home, fixture_home  # noqa: F401
 from .test_bluetooth import IRK, rpa, subentry
 
 # pylint: enable=wrong-import-order

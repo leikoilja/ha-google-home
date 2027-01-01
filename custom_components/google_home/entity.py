@@ -5,12 +5,17 @@ from functools import partial
 import logging
 from typing import override
 
+from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import (
+    CoordinatorEntity,
+    DataUpdateCoordinator,
+)
 
 from .api import GlocaltokensApiClient
+from .bluetooth import TrackerState, TrackerUpdate
 from .const import DOMAIN, MANUFACTURER, UNANSWERED_UPDATES
 from .coordinator import GoogleHomeDeviceCoordinator
 from .exceptions import DeviceRequestFailed
@@ -136,6 +141,42 @@ class GoogleHomeFeatureEntity(GoogleHomeBaseEntity):
                 or device.addressless_updates < UNANSWERED_UPDATES
             )
         )
+
+
+class GoogleHomeBluetoothEntity(
+    CoordinatorEntity[DataUpdateCoordinator[dict[str, TrackerUpdate]]]
+):
+    """Base entity of a tracked Bluetooth device."""
+
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        coordinator: DataUpdateCoordinator[dict[str, TrackerUpdate]],
+        subentry: ConfigSubentry,
+    ) -> None:
+        """Create an entity of a tracked device."""
+        super().__init__(coordinator)
+        self._subentry_id = subentry.subentry_id
+        self._subentry_title = subentry.title
+
+    @property
+    @override
+    def device_info(self) -> DeviceInfo:
+        """Return the tracked device, named as the user named it."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self._subentry_id)}, name=self._subentry_title
+        )
+
+    @property
+    def tracker_update(self) -> TrackerUpdate:
+        """Return the latest update.
+
+        Each update writes it, and Home Assistant adds no history row while the
+        state and attributes stay the same.
+        """
+        data = self.coordinator.data or {}
+        return data.get(self._subentry_id, TrackerUpdate(TrackerState.UNKNOWN, {}))
 
 
 def async_add_device_entities(

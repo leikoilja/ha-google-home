@@ -21,13 +21,9 @@ CONF_HOMES: Final = "homes"
 CONF_BLUETOOTH_TRACKING: Final = "bluetooth_tracking"
 # Device IDs of speakers that don't scan for Bluetooth trackers
 CONF_BLUETOOTH_EXCLUDED: Final = "bluetooth_excluded_speakers"
-# Experimental: let Bermuda read which speakers hear the tags tracked by MAC address,
-# and the phones tracked by IRK that are turned on below
-CONF_BLUETOOTH_BERMUDA: Final = "bluetooth_bermuda"
 CONF_IRK: Final = "irk"
-# Whether Bermuda gets a device. One tracked by IRK is shared only if it's true. One
-# tracked by MAC address is, unless it's false: that marks an address of such a phone.
-CONF_SHARE_WITH_BERMUDA: Final = "share_with_bermuda"
+# Experimental: whether a tracked device has a sensor for the room it's probably in
+CONF_ROOM_SENSOR: Final = "room_sensor"
 CONF_ADDITIONAL_DEPARTURE_DELAY: Final = "additional_departure_delay"
 DEPARTURE_DELAY_VALUES: Final = (0, 30, 60, 90, 120)
 # The field that takes a tracked device's IRK or MAC address. It's saved as one of
@@ -126,6 +122,7 @@ LABEL_TIMER_LIST: Final = "timer list"
 LABEL_DEVICE: Final = "device"
 LABEL_DO_NOT_DISTURB: Final = "Do Not Disturb"
 LABEL_REBOOT: Final = "reboot"
+LABEL_ROOM: Final = "room"
 LABEL_FIRMWARE_UPDATE: Final = "firmware update"
 LABEL_UPTIME: Final = "uptime"
 LABEL_WIFI_NETWORK: Final = "Wi-Fi network"
@@ -247,11 +244,13 @@ BLUETOOTH_RSSI_MIN_SCANS: Final = 2
 # still does, and so on, then not until reload. Normal and short scans count separately.
 BLUETOOTH_RETRY_PAUSES: Final = (30, 90, 180, 300)
 
-# Short scans, which speakers run back to back while they share with Bermuda, as it
-# needs sightings a few seconds old. In seconds.
-BLUETOOTH_SHORT_SCAN: Final = 2
-# Also how long after a request that failed the next scan starts, at the earliest
+# Short scans, which speakers run back to back while a tracked device has a room sensor.
+# In seconds.
+BLUETOOTH_SHORT_SCAN: Final = 5
 BLUETOOTH_SHORT_TIMEOUT: Final = 2
+# The least time from one request to start a scan to the next, for when one fails. A
+# speaker can refuse to start one for about 2 seconds after the scan before it.
+BLUETOOTH_SHORT_PAUSE: Final = 3
 # The longest that a retry of short scans puts off the next normal scan: a start and a
 # read that each take the timeout, and the scan. It must fit in BLUETOOTH_MAX_SCAN_GAP.
 BLUETOOTH_SHORT_RETRY: Final = BLUETOOTH_SHORT_SCAN + 2 * BLUETOOTH_SHORT_TIMEOUT
@@ -267,12 +266,12 @@ BLUETOOTH_SHORT_RETURN: Final = 6 * 60
 # The same with that time, as speakers that fall silent in turn could leave it all out.
 # One outage and the time to cover again normally take less.
 BLUETOOTH_SHORT_RETURN_LIMIT: Final = 10 * 60
-# Bermuda sees a scan until this long after its start: older ones would look current
-BERMUDA_RECORD_AGE: Final = 4
-# Before it, one scanner without a network MAC address, as ours, keeps Bermuda from
-# adding the sensors of all other scanners. It's the first pre-release of 0.9.0, though
-# others, such as 0.9.0-beta1, sort before it.
-BERMUDA_MIN_VERSION: Final = "0.9.0-pre1"
+# How often to choose the rooms again, and to count how the speakers scan
+BLUETOOTH_ROOM_INTERVAL: Final = 5
+# A room sensor compares what the speakers heard in scans that started this long ago or
+# less, and changes to another room only if it's this much stronger
+BLUETOOTH_ROOM_WINDOW: Final = 60
+BLUETOOTH_ROOM_LEAD: Final = 5  # dB
 
 # JSON parameter values when retrieving information from devices
 JSON_ALARM: Final = local_api.JSON_ALARM

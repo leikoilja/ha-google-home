@@ -101,7 +101,8 @@ class GoogleAccountCoordinator(DataUpdateCoordinator[dict[str, GoogleHomeDevice]
     def async_can_refresh_devices(self) -> bool:
         """Return whether an entity can request an account refresh.
 
-        Refresh devices needs an enabled registered sensor, even one not yet added.
+        Refresh devices needs an enabled registered sensor of a speaker, even one not
+        yet added.
         Home Assistant's update_entity can use any enabled, added device entity,
         including an unavailable one. An unlisted device keeps its entities too.
         """
@@ -113,7 +114,9 @@ class GoogleAccountCoordinator(DataUpdateCoordinator[dict[str, GoogleHomeDevice]
         if not coordinators:
             return False
         if any(
-            entity.domain == Platform.SENSOR and not entity.disabled
+            entity.domain == Platform.SENSOR
+            and not entity.disabled
+            and entity.config_subentry_id is None
             for entity in er.async_entries_for_config_entry(
                 er.async_get(self.hass), self.config_entry.entry_id
             )

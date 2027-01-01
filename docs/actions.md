@@ -154,7 +154,7 @@ target:
   entity_id: sensor.kitchen_device
 ```
 
-Target a Google Home sensor of the device, such as its device sensor, or the device itself; see [Targets](#targets). Its [update sensor](entities.md#update-sensor) doesn't work: it's a binary sensor, so naming it reboots nothing, and the log shows "Referenced entities binary_sensor.kitchen_update are missing or not currently available". To reboot from the device page or a dashboard, press the device's [reboot button](entities.md#reboot-button) instead.
+Target a Google Home sensor of the device, such as its device sensor, or the device itself; see [Targets](#targets). Its [update sensor](entities.md#update-sensor) doesn't work: it's a binary sensor, so naming it reboots nothing, and the log shows "Referenced entities binary_sensor.kitchen_update are missing or not currently available". To reboot from the device page or a dashboard, press the device's [reboot button](entities.md#reboot-button) instead. The [room sensor](bluetooth.md#show-which-room-a-device-is-in) of a phone or tag reboots nothing either, although you can select it.
 
 If a device doesn't confirm the reboot, for example because it has just gone offline, the action reboots every other device that answers, then fails with one error that names every device that didn't confirm. A device whose sensors are [unavailable](#unavailable-sensors) is skipped without an error. See [A setting or reboot fails](troubleshooting.md#a-setting-or-reboot-fails), and to let your automation carry on, [Continue after an error](#continue-after-an-error).
 
@@ -170,7 +170,7 @@ target:
   entity_id: sensor.kitchen_alarms
 ```
 
-Target a Google Home sensor, such as an alarms, timers or device sensor, or a device that has [alarms and timers sensors](troubleshooting.md#no-alarms-or-timers-sensors). The [update sensor](entities.md#update-sensor) doesn't work: it's a binary sensor. All devices are updated once, however many sensors the target covers. The action needs a target.
+Target a Google Home sensor, such as an alarms, timers or device sensor, or a device that has [alarms and timers sensors](troubleshooting.md#no-alarms-or-timers-sensors). The [update sensor](entities.md#update-sensor) doesn't work: it's a binary sensor. Neither does the [room sensor](bluetooth.md#show-which-room-a-device-is-in) of a phone or tag. All devices are updated once, however many sensors the target covers. The action needs a target.
 
 The action also runs when the sensors you target are [unavailable](#unavailable-sensors), for example while a device doesn't answer, so it can bring that device back: once the device answers, its entities are available again. A target that covers no Google Home sensor, such as only a light, updates nothing.
 

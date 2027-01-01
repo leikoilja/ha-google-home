@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Sieť Wi-Fi"
+      },
+      "room": {
+        "name": "Miestnosť"
       }
     },
     "switch": {
@@ -275,11 +278,11 @@
           "description": "Zmeňte spôsob sledovania tohto zariadenia. Jeho IRK ani MAC adresu nemusíte zadávať znova.",
           "data": {
             "additional_departure_delay": "Dodatočné oneskorenie odchodu",
-            "share_with_bermuda": "Zdieľať s integráciou Bermuda (experimentálne)"
+            "room_sensor": "Senzor miestnosti (experimentálny)"
           },
           "data_description": {
             "additional_departure_delay": "Dodatočný čas po bežnom {presence_window}-sekundovom intervale prítomnosti pred zmenou stavu z „Doma“ na „Neprítomnosť“. Bežné načasovanie nepridáva žiadne oneskorenie. Dlhšie oneskorenie oddiali aj rozpoznanie skutočného odchodu. Ak skenovanie nedokáže potvrdiť neprítomnosť, sledovač môže byť nedostupný.",
-            "share_with_bermuda": "Pre pokročilých používateľov: umožňuje integrácii Bermuda pomocou vašich reproduktorov odhadnúť, v ktorej miestnosti sa tento telefón nachádza. Najprv požiadajte majiteľa telefónu o súhlas. V možnostiach Google Home musíte tiež zapnúť „Zdieľať lokalizačné štítky s integráciou Bermuda“ a pridať telefón s rovnakým IRK do integrácie Private BLE Device. Po pridaní telefónu do tejto integrácie si jeho IRK môžu prečítať všetci používatelia prihlásení do Home Assistant, nielen správcovia. Kým je táto možnosť zapnutá, všetky sledovače môžu stav „Neprítomnosť“ zobraziť neskôr ako zvyčajne alebo ho častejšie zobrazovať omylom. Vypnutie tejto možnosti nezabráni integrácii Bermuda naďalej sledovať telefón cez adaptéry Bluetooth alebo servery proxy Bluetooth. Pred zapnutím si pozrite {docs_url}."
+            "room_sensor": "Pridá senzor, ktorý ukazuje, v ktorej miestnosti sa toto zariadenie pravdepodobne nachádza, podľa toho, aký silný signál z neho jednotlivé reproduktory zachytia. Miestnosť môže byť nesprávna alebo neaktuálna. Najprv požiadajte majiteľa telefónu o súhlas. Kým je táto možnosť zapnutá pri ktoromkoľvek zariadení, reproduktory vykonávajú kratšie skenovania a všetky sledovače môžu stav „Neprítomnosť“ zobraziť neskôr ako zvyčajne alebo ho častejšie zobrazovať omylom. Pred zapnutím si pozrite {docs_url}."
           }
         }
       },
@@ -316,13 +319,11 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Sledovanie cez Bluetooth",
-              "bluetooth_excluded_speakers": "Reproduktory nepoužívané na sledovanie cez Bluetooth",
-              "bluetooth_bermuda": "Zdieľať lokalizačné štítky s integráciou Bermuda (experimentálne)"
+              "bluetooth_excluded_speakers": "Reproduktory nepoužívané na sledovanie cez Bluetooth"
             },
             "data_description": {
               "bluetooth_tracking": "Pomocou reproduktorov zistíte, či je váš telefón alebo iné zariadenia Bluetooth doma. Po zapnutí vyberte na stránke integrácie „Sledovať zariadenie Bluetooth“ pre každé zariadenie, ktoré chcete sledovať. Kým je sledovanie vypnuté, integrácia neposiela reproduktorom žiadne požiadavky Bluetooth.",
-              "bluetooth_excluded_speakers": "Reproduktory, ktoré nevyhľadávajú zariadenia Bluetooth. Pridajte reproduktor, ktorý je odpojený alebo mimo prevádzky.",
-              "bluetooth_bermuda": "Pre pokročilých používateľov: umožňuje integrácii Bermuda odhadnúť, v ktorej miestnosti sa nachádza lokalizačný štítok. Vyžaduje integráciu Bermuda vo verzii 0.9.0-pre1 alebo novšej. Zdieľajú sa všetky zariadenia, ktoré sledujete podľa MAC adresy, nielen štítky. Telefón, ktorý sledujete podľa IRK, sa zdieľa len vtedy, keď preň v časti „Rekonfigurácia“ zapnete aj možnosť „Zdieľať s integráciou Bermuda“. Reproduktory dostávajú približne 14-krát viac požiadaviek Bluetooth a všetky sledovače vrátane sledovačov telefónov môžu stav „Neprítomnosť“ zobraziť neskôr ako zvyčajne alebo ho častejšie zobrazovať omylom."
+              "bluetooth_excluded_speakers": "Reproduktory, ktoré nevyhľadávajú zariadenia Bluetooth. Pridajte reproduktor, ktorý je odpojený alebo mimo prevádzky."
             }
           }
         }

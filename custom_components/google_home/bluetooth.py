@@ -17,10 +17,10 @@ over windows of a few minutes, as single readings swing by about 20 dB even
 when the device lies still. A window covers only time in one state, so it
 restarts whenever the tracker's state changes.
 
-While the user shares sightings with Bermuda, a speaker that answers these scans
-runs scans of 2 seconds back to back instead, from a background loop. Each is applied
-when its results arrive, and the next update decides with them. A speaker, or all of
-them, returns to the normal scans when that doesn't work well enough.
+While a tracked device has a room sensor, a speaker that answers these scans runs
+short scans back to back instead, from a background loop. Each is applied when its
+results arrive, and the next update decides with them. A speaker, or all of them,
+returns to the normal scans when that doesn't work well enough.
 """
 
 # Both kinds of scan share each speaker's state
@@ -28,9 +28,9 @@ them, returns to the normal scans when that doesn't work well enough.
 
 import asyncio
 import base64
-from collections import deque
+from collections import Counter, defaultdict, deque
 from collections.abc import Awaitable, Callable, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from enum import StrEnum
 import ipaddress
@@ -52,10 +52,11 @@ from ghome_local_api import (
 
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import CONF_MAC
+from homeassistant.helpers import area_registry as ar, device_registry as dr
 from homeassistant.util import dt as dt_util
 
 from . import bluetooth_storage
-from .bermuda import BermudaSharing
+from .bluetooth_room import Place, RoomReadings, choose_place
 from .bluetooth_storage import BluetoothHistory, SourceEvidence
 from .const import (
     BLUETOOTH_CONFIRMATION_LEASE,
@@ -69,6 +70,7 @@ from .const import (
     BLUETOOTH_RSSI_WINDOW,
     BLUETOOTH_SCAN_INTERVAL,
     BLUETOOTH_SHORT_LISTENING,
+    BLUETOOTH_SHORT_PAUSE,
     BLUETOOTH_SHORT_RETRY,
     BLUETOOTH_SHORT_RETURN,
     BLUETOOTH_SHORT_RETURN_LIMIT,
@@ -78,7 +80,9 @@ from .const import (
     BLUETOOTH_TIMEOUT,
     CONF_ADDITIONAL_DEPARTURE_DELAY,
     CONF_IRK,
+    CONF_ROOM_SENSOR,
     DEPARTURE_DELAY_VALUES,
+    DOMAIN,
     SUBENTRY_BLUETOOTH_DEVICE,
 )
 from .coordinator import GoogleAccountCoordinator, async_device_disabled
@@ -93,9 +97,18 @@ IRK_LENGTH = 16
 class BluetoothScanError(Exception):
     """Error to indicate a device didn't start a Bluetooth scan or return its results."""
 
+    def __init__(self, message: str, reason: str = "no_answer") -> None:
+        """Create the error with a reason to count it by, for diagnostics."""
+        super().__init__(message)
+        self.reason = reason
+
 
 class BluetoothScanUnsupported(BluetoothScanError):
     """Error to indicate a device has no Bluetooth scan endpoint."""
+
+    def __init__(self, message: str) -> None:
+        """Create the error of a 404."""
+        super().__init__(message, "404")
 
 
 async def async_start_bluetooth_scan(
@@ -136,7 +149,9 @@ async def async_get_bluetooth_scan_results(
             ),
         )
     except UnexpectedResponseError:
-        raise BluetoothScanError(f"{device.name} returned no list of results") from None
+        raise BluetoothScanError(
+            f"{device.name} returned no list of results", "invalid_reply"
+        ) from None
     return [
         {"mac_address": sighting.mac_address, "rssi": sighting.rssi}
         for sighting in sightings
@@ -166,7 +181,9 @@ async def _async_bluetooth_request[T](
     except NotFoundError:
         raise BluetoothScanUnsupported(f"{device.name} returned 404") from None
     except StatusError as err:
-        raise BluetoothScanError(f"{device.name} returned {err.status}") from None
+        raise BluetoothScanError(
+            f"{device.name} returned {err.status}", str(err.status)
+        ) from None
     except (InvalidJsonError, RequestError) as err:
         cause = err.__cause__
         # A reply that isn't valid JSON or UTF-8 is a ValueError. Another decoder
@@ -175,7 +192,10 @@ async def _async_bluetooth_request[T](
         if isinstance(err, InvalidJsonError) and not isinstance(cause, ValueError):
             assert cause is not None
             raise cause from None
-        raise BluetoothScanError(f"{device.name} didn't answer: {cause!r}") from cause
+        raise BluetoothScanError(
+            f"{device.name} didn't answer: {cause!r}",
+            "invalid_reply" if isinstance(err, InvalidJsonError) else "no_answer",
+        ) from cause
     # A request aiohttp won't send, such as with a control character in the token
     except ValueError as err:
         raise BluetoothScanError(f"{device.name} didn't answer: {err!r}") from err
@@ -205,6 +225,9 @@ class TrackerUpdate:
     # Median RSSI in dBm of each speaker over the latest completed window, by
     # speaker name, strongest first
     speakers: dict[str, int]
+    # Name of the area that the device is probably in, while it's home. None if unknown,
+    # or without a room sensor.
+    room: str | None = None
 
 
 def parse_irk(value: str) -> bytes | None:
@@ -277,6 +300,7 @@ class TrackedDevice:
         self._cipher = get_cipher_for_irk(bytes.fromhex(irk)) if irk else None
         self._mac: str | None = subentry.data.get(CONF_MAC)
         self.identity = (irk, self._mac)
+        self.room_sensor = subentry.data.get(CONF_ROOM_SENSOR) is True
         self.departure_delay = configured_departure_delay(subentry)
         self.policy_generation = 0
         self.pending_departure: DepartureToken | None = None
@@ -296,6 +320,9 @@ class TrackedDevice:
         # The state of the latest update, and the window of RSSI readings by
         # device ID since it started or the last window completed
         self.shown_state: TrackerState | None = None
+        # Where the device probably is, and the name of that area
+        self.place: Place | None = None
+        self.room: str | None = None
         self.window_start = 0.0
         self.readings: dict[str, list[int]] = {}
         self.speakers: dict[str, int] = {}
@@ -341,6 +368,10 @@ class ShortScans:
     last_finished: float
     # When the speaker started to listen for each finished scan in the presence window
     scans: deque[float] = field(default_factory=deque)
+    # How strongly the speaker heard each device with a room sensor, by subentry ID
+    rooms: defaultdict[str, RoomReadings] = field(
+        default_factory=lambda: defaultdict(RoomReadings)
+    )
     # Start of the first scan that finished since the last update, whose sightings
     # share one time, as those of a normal scan do
     first_start: float | None = None
@@ -351,6 +382,8 @@ class ShortScans:
     refused: bool = False
     # The loop ends after its open scan, and starts a normal scan for the next update
     stopping: bool = False
+    # The loop is over, and only waits for the speaker to start that normal scan
+    ended: bool = False
     task: asyncio.Task[None] | None = None
 
     def expired(self, now: float) -> bool:
@@ -364,10 +397,12 @@ class ShortScans:
         listens while a request is under way isn't known.
         """
         since = now - BLUETOOTH_PRESENCE_WINDOW
-        return sum(
+        listened = sum(
             max(0.0, min(start + BLUETOOTH_SHORT_SCAN, now) - max(start, since))
             for start in self.scans
         )
+        # Whole scans can add up to just the time that's needed
+        return round(listened, 3)
 
     def covers(self, now: float) -> bool:
         """Return whether the speaker listened enough over the whole window."""
@@ -387,6 +422,20 @@ class ShortScans:
 
 
 @dataclass
+class SpeakerCounts:
+    """How a speaker's short scans went since the last reload, for diagnostics."""
+
+    # Checks, one every few seconds, by how the speaker scanned then: with short scans,
+    # normal ones or not at all
+    checks: Counter[str] = field(default_factory=Counter)
+    # Those with short scans in which it had listened enough
+    enough_listening: int = 0
+    # Requests for short scans, and those that failed by reason
+    requests: int = 0
+    failed: Counter[str] = field(default_factory=Counter)
+
+
+@dataclass
 class SpeakerScan:
     """Bluetooth scan state of one speaker. Times are monotonic, in seconds."""
 
@@ -399,7 +448,7 @@ class SpeakerScan:
     # no answer may still have replaced it.
     pending_counts: bool = True
     short_unanswered: bool = False
-    # The short scans that this speaker runs instead, while it shares with Bermuda
+    # The short scans that this speaker runs instead, for room sensors
     short: ShortScans | None = None
     # Start of the unbroken run of read scans; None while broken
     run_start: float | None = None
@@ -446,13 +495,8 @@ class BluetoothScanner:
         subentries: Iterable[ConfigSubentry],
         excluded: Iterable[str],
         history: BluetoothHistory | None = None,
-        sharing: BermudaSharing | None = None,
     ) -> None:
-        """Create a scanner for the tracked devices, using the devices Google lists.
-
-        Without sharing, the speakers run only normal scans.
-        """
-        self._sharing = sharing
+        """Create a scanner for the tracked devices, using the devices Google lists."""
         # Whether a short scan was accepted since the last update
         self._short_accepted = False
         # Why a speaker keeps its normal scans until reload, by device ID, and whether
@@ -473,6 +517,17 @@ class BluetoothScanner:
         self._session = session
         self._account = account
         self.tracked = [TrackedDevice(subentry) for subentry in subentries]
+        # Whether a device has a room sensor, and the speakers may run short scans for it.
+        # Home Assistant reloads the entry when either changes.
+        self.has_rooms = any(device.room_sensor for device in self.tracked)
+        self.runs_short_scans = (
+            self.has_rooms and not account.config_entry.pref_disable_polling
+        )
+        # By device ID, also of speakers that Google has stopped listing since
+        self._counts: defaultdict[str, SpeakerCounts] = defaultdict(SpeakerCounts)
+        self._counting_since = dt_util.utc_from_timestamp(
+            bluetooth_storage.utc_timestamp()
+        )
         self._excluded = set(excluded)
         # Speakers that scan, by device ID
         self._speakers: dict[str, SpeakerScan] = {}
@@ -669,6 +724,54 @@ class BluetoothScanner:
         self._updates = updates
         return updates
 
+    def choose_rooms(self) -> dict[str, TrackerUpdate] | None:
+        """Choose the room of each device with a room sensor again.
+
+        Return the updates with the new rooms, or None if no room changed.
+        """
+        now = monotonic()
+        speakers = {
+            device_id: speaker.short.rooms
+            for device_id, speaker in self._speakers.items()
+            if speaker.short is not None and not speaker.short.ended
+        }
+        places = {device_id: self._place(device_id) for device_id in speakers}
+        areas = ar.async_get(self._account.hass)
+        updates = {}
+        for device in self.tracked:
+            if not device.room_sensor or device.shown_state != TrackerState.HOME:
+                continue
+            device.place = choose_place(
+                {
+                    device_id: rooms[device.subentry_id].recent(now)
+                    for device_id, rooms in speakers.items()
+                },
+                places,
+                device.place,
+            )
+            area = None
+            if device.place is not None and device.place[0] == "area":
+                area = areas.async_get_area(device.place[1])
+            room = area.name if area is not None else None
+            if room != device.room:
+                device.room = room
+                updates[device.subentry_id] = replace(
+                    self._updates[device.subentry_id], room=room
+                )
+        if not updates:
+            return None
+        self._updates = {**self._updates, **updates}
+        return self._updates
+
+    def _place(self, device_id: str) -> Place:
+        """Return a speaker's area, or the speaker itself if it has none."""
+        speaker = dr.async_get(self._account.hass).async_get_device_by_identifier(
+            (DOMAIN, device_id), self._account.config_entry.entry_id
+        )
+        if speaker is not None and speaker.area_id is not None:
+            return ("area", speaker.area_id)
+        return ("speaker", device_id)
+
     def deadlines(self) -> list[float]:
         """Return only future deadlines; consumed expiry events cannot renew state."""
         if not self.current():
@@ -691,7 +794,8 @@ class BluetoothScanner:
         now = monotonic()
         wall_now = dt_util.utcnow()
         speakers: dict[str, dict[str, object]] = {}
-        for device_id in self._account.data or {}:
+        listed = self._account.data or {}
+        for device_id in dict.fromkeys([*listed, *self._counts]):
             excluded = device_id in self._excluded or async_device_disabled(
                 self._account.hass, self._account.config_entry, device_id
             )
@@ -727,34 +831,67 @@ class BluetoothScanner:
                     else None
                 ),
             }
-            if self._sharing is not None:
+            if self.has_rooms:
                 short = speaker.short if speaker is not None else None
-                shared = self._sharing.is_sharing(device_id)
-                speakers[device_id]["bermuda"] = {
-                    "sharing": shared,
-                    "not_sharing_because": None
-                    if shared
-                    else self._not_sharing_because(self._sharing, device_id),
-                    "short_scans": short is not None,
+                running = short is not None and not short.ended
+                counts = self._counts.get(device_id, SpeakerCounts())
+                speakers[device_id]["listed"] = device_id in listed
+                speakers[device_id]["short_scans"] = {
+                    "running": running,
+                    "not_running_because": None
+                    if running
+                    else self._not_running_because(device_id),
                     "listened_in_presence_window": round(short.listened(now), 1)
                     if short is not None
                     else None,
+                    # Tells the counts since one reload from those since the next
+                    "counting_since": dt_util.as_local(
+                        self._counting_since
+                    ).isoformat(),
+                    "checks": {
+                        kind: counts.checks[kind]
+                        for kind in ("short_scans", "normal_scans", "not_scanning")
+                    },
+                    "checks_with_enough_listening": counts.enough_listening,
+                    "requests": counts.requests,
+                    "failed_requests": dict(counts.failed),
                 }
         return speakers
 
-    def _not_sharing_because(self, sharing: BermudaSharing, device_id: str) -> str:
-        """Return why a speaker isn't shown to Bermuda, for diagnostics."""
-        return (
-            sharing.blocked_by()
-            or ("away_not_confirmed" if self._all_normal else None)
-            or self._normal_only.get(device_id)
-            or sharing.refusals.get(device_id)
-            or (
-                "short_scans_not_supported"
-                if device_id in self._short_refused
-                else "no_normal_scan_yet"
-            )
-        )
+    def count_checks(self) -> None:
+        """Count how each speaker scans now, for diagnostics.
+
+        A speaker that Google lists, and that isn't excluded or disabled, counts from now
+        on, also after that changes. Else one that dropped out would look healthy.
+        """
+        account, now = self._account, monotonic()
+        for device_id in account.data or {}:
+            if device_id not in self._excluded and not async_device_disabled(
+                account.hass, account.config_entry, device_id
+            ):
+                self._counts.setdefault(device_id, SpeakerCounts())
+        for device_id, counts in self._counts.items():
+            if (speaker := self._speakers.get(device_id)) is None:
+                counts.checks["not_scanning"] += 1
+            elif speaker.short is None or speaker.short.trying or speaker.short.ended:
+                counts.checks["normal_scans"] += 1
+            else:
+                counts.checks["short_scans"] += 1
+                counts.enough_listening += speaker.short.covers(now)
+
+    def _not_running_because(self, device_id: str) -> str:
+        """Return why a speaker runs no short scans, for diagnostics."""
+        if not self.runs_short_scans:
+            return "polling_off"
+        if device_id not in self._speakers:
+            return "not_scanning"
+        if self._all_normal:
+            return "away_not_confirmed"
+        if device_id in self._normal_only:
+            return self._normal_only[device_id]
+        if device_id in self._short_refused:
+            return "short_scans_not_supported"
+        return "no_normal_scan_yet"
 
     async def async_update(self) -> dict[str, TrackerUpdate]:
         """Read the scans of the previous update, start new ones, and return the updates."""
@@ -764,8 +901,8 @@ class BluetoothScanner:
         self._expire_sources(monotonic())
         self._accepted = False
         devices = self._update_speakers()
-        if self._sharing is not None:
-            self._renew_short_scans(self._sharing)
+        if self.runs_short_scans:
+            self._renew_short_scans()
         for device in self.tracked:
             device.heard = {}
         tasks = [
@@ -790,20 +927,19 @@ class BluetoothScanner:
             raise
         if not self.current() or generation != self._generation:
             return self._updates
-        if self._sharing is None:
+        if not self.runs_short_scans:
             return self.evaluate(scan=True)
         self._take_short_evidence()
         updates = self.evaluate(scan=True)
-        self._return_if_away_blocked(self._sharing)
+        self._return_if_away_blocked()
         return updates
 
-    def _renew_short_scans(self, sharing: BermudaSharing) -> None:
+    def _renew_short_scans(self) -> None:
         """Let the speakers' loops go on until the next update, or tell them to stop.
 
         Before an update's first request, so that no loop waits for slow speakers.
         """
         now = monotonic()
-        blocked = sharing.blocked_by() is not None
         for device_id, speaker in self._speakers.items():
             if (short := speaker.short) is None:
                 continue
@@ -816,7 +952,7 @@ class BluetoothScanner:
             if silent and short.last_finished == short.began:
                 # It answers normal scans, which have a longer timeout, but not these
                 self._normal_only[device_id] = "short_scans_not_answered"
-            if silent or blocked:
+            if silent:
                 short.stopping = True
 
     def _take_short_evidence(self) -> None:
@@ -839,11 +975,11 @@ class BluetoothScanner:
         """Count from now how long short scans block away."""
         self._confirmable_at, self._away_blocked = now, 0.0
 
-    def _return_if_away_blocked(self, sharing: BermudaSharing) -> None:
+    def _return_if_away_blocked(self) -> None:
         """Return all speakers to normal scans if short ones block away for too long."""
         now = monotonic()
         blocked = now - self._confirmable_at
-        if self._all_normal or sharing.blocked_by() is not None:
+        if self._all_normal:
             self._restart_return(now)
         elif (
             self._away_blocked >= BLUETOOTH_SHORT_RETURN
@@ -852,7 +988,7 @@ class BluetoothScanner:
             self._all_normal = True
             _LOGGER.warning(
                 "The speakers could not confirm that a Bluetooth device is away for %d "
-                "minutes, so they return to normal scans and stop sharing with Bermuda "
+                "minutes, so they return to normal scans, and room sensors stay unknown "
                 "until the integration reloads",
                 blocked // 60,
             )
@@ -1078,8 +1214,11 @@ class BluetoothScanner:
         results: list[BluetoothJsonDict],
         *,
         short: bool = False,
-    ) -> None:
-        """Renew the speaker's lease and record what its scan heard."""
+    ) -> dict[str, int]:
+        """Renew the speaker's lease and record what its scan heard.
+
+        Return the strongest valid reading of each device heard, by subentry ID.
+        """
         self._expire_sources(read)
         self._answered.add(device_id)
         if self._history:
@@ -1094,6 +1233,7 @@ class BluetoothScanner:
                 wall,
                 wall + BLUETOOTH_MATCHED_SOURCE_TIMEOUT,
             )
+        strongest: dict[str, int] = {}
         # Only counts: the results include the neighbours' devices
         _LOGGER.debug("%s heard %d Bluetooth devices", speaker.name, len(results))
         for result in results:
@@ -1119,24 +1259,28 @@ class BluetoothScanner:
                 heard[device_id] = max(
                     result["rssi"], heard.get(device_id, result["rssi"])
                 )
+                # 127 stands for no value, and 0 or more isn't a real one either
+                if result["rssi"] < 0:
+                    strongest[device.subentry_id] = max(
+                        result["rssi"],
+                        strongest.get(device.subentry_id, result["rssi"]),
+                    )
+        return strongest
 
     def _start_short_scans(
         self, device_id: str, speaker: SpeakerScan, device: GoogleHomeDevice
     ) -> bool:
-        """Switch a speaker to short scans, if Bermuda can have them.
+        """Switch a speaker to short scans, if a device has a room sensor.
 
         Only right after it answered a normal scan. So a speaker that's too slow for
         short scans still counts, and can't be left out of an away decision.
         """
         now = monotonic()
-        if (
-            self._sharing is None
-            or not self._may_run_short_scans(device_id, speaker, now)
-            or self._sharing.blocked_by() is not None
-            or not self._sharing.start(device_id)
+        if not self.runs_short_scans or not self._may_run_short_scans(
+            device_id, speaker, now
         ):
             return False
-        _LOGGER.debug("%s starts short Bluetooth scans for Bermuda", speaker.name)
+        _LOGGER.debug("%s starts short Bluetooth scans", speaker.name)
         if (retries := self._short_refused.get(device_id)) is None:
             speaker.run_start = None
         else:
@@ -1145,7 +1289,7 @@ class BluetoothScanner:
         speaker.short.task = self._account.config_entry.async_create_background_task(
             self._account.hass,
             self._async_short_scans(device_id, speaker, device, speaker.short),
-            "Scan for Bermuda",
+            "Run short Bluetooth scans",
             # Not before it's known as the speaker's task
             eager_start=False,
         )
@@ -1171,14 +1315,12 @@ class BluetoothScanner:
         )
 
     def _end_short_scans(self, device_id: str, speaker: SpeakerScan) -> None:
-        """Stop a speaker's short scans and its sharing now, if it has them."""
+        """Stop a speaker's short scans now, if it has them."""
         if (short := speaker.short) is None:
             return
         self._forget_refusals(device_id, speaker)
         _LOGGER.debug("%s ended its short Bluetooth scans", speaker.name)
         speaker.short = None
-        if self._sharing is not None:
-            self._sharing.stop(device_id)
         if short.task is not None and short.task is not asyncio.current_task():
             short.task.cancel()
 
@@ -1200,6 +1342,7 @@ class BluetoothScanner:
                     device_id, speaker, device, short, owns_request
                 )
                 short.stopping |= short.trying
+            short.ended = True
             if owns_request():
                 if (retries := self._short_refused.get(device_id)) is not None:
                     retries.pause(monotonic())
@@ -1223,8 +1366,10 @@ class BluetoothScanner:
         owns_request: Callable[[], bool],
     ) -> None:
         """Run one short scan and apply it."""
-        sent = start = monotonic()
+        start = monotonic()
         speaker.short_unanswered = True
+        counts = self._counts[device_id]
+        counts.requests += 1
         try:
             await async_start_bluetooth_scan(
                 self._session,
@@ -1243,11 +1388,12 @@ class BluetoothScanner:
             await asyncio.sleep(BLUETOOTH_SHORT_SCAN)
             if not owns_request():
                 return
-            sent = monotonic()
+            counts.requests += 1
             results = await async_get_bluetooth_scan_results(
                 self._session, device, timeout=BLUETOOTH_SHORT_TIMEOUT
             )
-        except BluetoothScanUnsupported:
+        except BluetoothScanUnsupported as err:
+            counts.failed[err.reason] += 1
             if owns_request():
                 self._forget_refusals(device_id, speaker)
                 self._short_refused.setdefault(device_id, Retries())
@@ -1256,12 +1402,12 @@ class BluetoothScanner:
                 if short.trying:
                     # It refused to start one, so nothing can replace the normal scan
                     speaker.short_unanswered = False
-                assert self._sharing is not None
-                self._sharing.stop(device_id)
                 short.stopping = True
         except BluetoothScanError as err:
+            counts.failed[err.reason] += 1
             _LOGGER.debug("Short Bluetooth scan failed: %s", err)
-            await asyncio.sleep(max(0.0, sent + BLUETOOTH_SHORT_TIMEOUT - monotonic()))
+            # Not from a failed read, which would make a retry take too long
+            await asyncio.sleep(max(0.0, start + BLUETOOTH_SHORT_PAUSE - monotonic()))
         else:
             if owns_request():
                 self._read_short_scan(
@@ -1277,7 +1423,7 @@ class BluetoothScanner:
         listening: float,
         results: list[BluetoothJsonDict],
     ) -> None:
-        """Record a finished short scan now, and show it to Bermuda."""
+        """Record a finished short scan now."""
         read = monotonic()
         if self._too_old(speaker, start, read):
             return
@@ -1287,39 +1433,20 @@ class BluetoothScanner:
         if short.first_start is None:
             short.first_start = start
         self._short_accepted = True
-        self._apply_results(
+        strongest = self._apply_results(
             device_id, speaker, short.first_start, read, results, short=True
         )
+        for device in self.tracked:
+            if device.room_sensor:
+                short.rooms[device.subentry_id].add(
+                    start, strongest.get(device.subentry_id)
+                )
         short.last_finished = read
         since = read - BLUETOOTH_PRESENCE_WINDOW
         while short.scans and short.scans[0] + BLUETOOTH_SHORT_SCAN <= since:
             short.scans.popleft()
         short.scans.append(listening)
         speaker.covered_until = listening + BLUETOOTH_SHORT_SCAN
-        assert self._sharing is not None
-        self._sharing.publish(
-            device_id,
-            start,
-            [
-                (address, result["rssi"])
-                for result in results
-                if (address := normalize_mac(result["mac_address"])) is not None
-            ],
-        )
-
-    def recheck_sharing(self) -> None:
-        """Hide at once what the entry no longer lets Bermuda have."""
-        if self._sharing is not None:
-            self._sharing.recheck()
-
-    def not_shared_because(self) -> dict[str, str | None]:
-        """Return why Bermuda can't get each tracked device, while sharing is on."""
-        return self._sharing.device_refusals() if self._sharing is not None else {}
-
-    def stop_sharing(self) -> None:
-        """Stop showing the speakers to Bermuda at once, before the reload."""
-        if self._sharing is not None:
-            self._sharing.stop_all()
 
     def _leave_out(self, device_id: str, speaker: SpeakerScan) -> None:
         """Stop scanning with a speaker that answered 404, until its next retry if any."""
@@ -1432,6 +1559,12 @@ class BluetoothScanner:
         completed window replaces the speakers, even with none that qualify.
         """
         if state != device.shown_state:
+            if device.shown_state == TrackerState.HOME:
+                # Else a late reply could bring back the room it was in before
+                device.place = device.room = None
+                for speaker in self._speakers.values():
+                    if speaker.short is not None:
+                        speaker.short.rooms[device.subentry_id].clear()
             device.shown_state, device.window_start = state, now
             device.readings, device.speakers = {}, {}
         for device_id, rssi in device.heard.items():
@@ -1444,12 +1577,12 @@ class BluetoothScanner:
             for device_id, readings in device.readings.items():
                 if (
                     len(readings) >= BLUETOOTH_RSSI_MIN_SCANS
-                    and (speaker := self._speakers.get(device_id)) is not None
+                    and (scan := self._speakers.get(device_id)) is not None
                 ):
                     rssi = round(median(readings))
-                    speakers[speaker.name] = max(rssi, speakers.get(speaker.name, rssi))
+                    speakers[scan.name] = max(rssi, speakers.get(scan.name, rssi))
             device.speakers = dict(
                 sorted(speakers.items(), key=lambda item: (-item[1], item[0]))
             )
             device.window_start, device.readings = now, {}
-        return TrackerUpdate(state, device.speakers)
+        return TrackerUpdate(state, device.speakers, device.room)

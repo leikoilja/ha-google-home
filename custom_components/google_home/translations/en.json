@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Wi-Fi network"
+      },
+      "room": {
+        "name": "Room"
       }
     },
     "switch": {
@@ -275,11 +278,11 @@
           "description": "Change how this device is tracked. You don't need to enter its IRK or MAC address again.",
           "data": {
             "additional_departure_delay": "Additional departure delay",
-            "share_with_bermuda": "Share with Bermuda (experimental)"
+            "room_sensor": "Room sensor (experimental)"
           },
           "data_description": {
             "additional_departure_delay": "Additional time after the normal {presence_window}-second presence window before changing from Home to Away. Normal timing adds no delay. A longer delay also delays a real departure. If scans cannot confirm absence, the tracker may become unavailable.",
-            "share_with_bermuda": "For advanced users: lets the Bermuda integration use your speakers to guess which room this phone is in. Ask the phone's owner first. Also needs Share tags with Bermuda in Google Home's options, and the phone in the Private BLE Device integration with the same IRK. Once the phone is there, every signed-in Home Assistant user can read its IRK, not only administrators. While this is on, all trackers can show away later than usual, or by mistake more often. Turning it off doesn't stop Bermuda from following the phone through Bluetooth adapters or proxies. Before you turn it on, see {docs_url}."
+            "room_sensor": "Adds a sensor that shows which room this device is probably in, by how strongly each speaker hears it. The room can be wrong or out of date. Ask the phone's owner first. While this is on for any device, your speakers run shorter scans, and all trackers can show Away later than usual, or by mistake more often. Before you turn it on, see {docs_url}."
           }
         }
       },
@@ -316,13 +319,11 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Bluetooth tracking",
-              "bluetooth_excluded_speakers": "Speakers not used for Bluetooth tracking",
-              "bluetooth_bermuda": "Share tags with Bermuda (experimental)"
+              "bluetooth_excluded_speakers": "Speakers not used for Bluetooth tracking"
             },
             "data_description": {
               "bluetooth_tracking": "Use your speakers to tell whether your phone or other Bluetooth devices are home. After turning it on, select Track a Bluetooth device on the integration's page for each device to track. While it's off, the integration sends no Bluetooth requests to your speakers.",
-              "bluetooth_excluded_speakers": "Speakers that don't scan for Bluetooth devices. Add a speaker that's unplugged or out of service.",
-              "bluetooth_bermuda": "For advanced users: lets the Bermuda integration guess which room a tag is in. Needs Bermuda 0.9.0-pre1 or later. All devices you track by MAC address are shared, not only tags. A phone you track by IRK is shared only if you also turn on Share with Bermuda for it, under Reconfigure. Your speakers get about 14 times as many Bluetooth requests, and all trackers, including those of phones, can show away later than usual, or by mistake more often."
+              "bluetooth_excluded_speakers": "Speakers that don't scan for Bluetooth devices. Add a speaker that's unplugged or out of service."
             }
           }
         }

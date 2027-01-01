@@ -40,8 +40,8 @@ KITCHEN = GoogleHomeDevice("kitchen", "Kitchen", "token", ip_address="10.0.0.1")
 
 @pytest.mark.parametrize(
     ("options", "duration", "timeout"),
-    # The defaults, and what short scans for Bermuda ask for
-    [({}, 30, 4), ({"duration": 2, "timeout": 2}, 2, 2)],
+    # The defaults, and what short scans ask for
+    [({}, 30, 4), ({"duration": 5, "timeout": 2}, 5, 2)],
 )
 def test_start_scan_request(
     options: dict[str, int], duration: int, timeout: int
@@ -101,41 +101,49 @@ TOO_DEEP = RecursionError("maximum recursion depth exceeded")
 
 
 @pytest.mark.parametrize(
-    ("status", "body", "error", "message"),
+    ("status", "body", "error", "message", "reason"),
     [
-        (404, None, BluetoothScanUnsupported, "Kitchen returned 404"),
-        (401, None, BluetoothScanError, "Kitchen returned 401"),
-        (500, None, BluetoothScanError, "Kitchen returned 500"),
+        (404, None, BluetoothScanUnsupported, "Kitchen returned 404", "404"),
+        (401, None, BluetoothScanError, "Kitchen returned 401", "401"),
+        (500, None, BluetoothScanError, "Kitchen returned 500", "500"),
         (
             200,
             {"error": "no list"},
             BluetoothScanError,
             "Kitchen returned no list of results",
+            "invalid_reply",
         ),
         (
             200,
             INVALID_JSON,
             BluetoothScanError,
             f"Kitchen didn't answer: {INVALID_JSON!r}",
+            "invalid_reply",
         ),
         (
             200,
             TimeoutError(),
             BluetoothScanError,
             "Kitchen didn't answer: TimeoutError()",
+            "no_answer",
         ),
         (
             200,
             TOO_LONG,
             BluetoothScanError,
             f"Kitchen didn't answer: {TOO_LONG!r}",
+            "invalid_reply",
         ),
-        (200, NOT_TEXT, LookupError, str(NOT_TEXT)),
-        (200, TOO_DEEP, RecursionError, str(TOO_DEEP)),
+        (200, NOT_TEXT, LookupError, str(NOT_TEXT), None),
+        (200, TOO_DEEP, RecursionError, str(TOO_DEEP), None),
     ],
 )
 def test_scan_results_errors(
-    status: int, body: object, error: type[Exception], message: str
+    status: int,
+    body: object,
+    error: type[Exception],
+    message: str,
+    reason: str | None,
 ) -> None:
     """Raise for 404 as unsupported, and for other failures as errors.
 
@@ -147,7 +155,8 @@ def test_scan_results_errors(
         asyncio.run(async_get_bluetooth_scan_results(session, KITCHEN))
     assert raised.type is error
     assert str(raised.value) == message
-    if issubclass(error, BluetoothScanError):
+    if isinstance(raised.value, BluetoothScanError):
+        assert raised.value.reason == reason
         # A failed answer is chained from the error that caused it, if any
         assert raised.value.__cause__ is (
             body if isinstance(body, BaseException) else None

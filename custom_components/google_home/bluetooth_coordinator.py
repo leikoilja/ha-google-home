@@ -1,11 +1,12 @@
 """Bluetooth polling plus evidence expiry independent of the polling schedule."""
 
 import asyncio
-from datetime import timedelta
+from datetime import datetime, timedelta
 import logging
 from typing import override
 
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .bluetooth import (
@@ -16,7 +17,7 @@ from .bluetooth import (
     bluetooth_now,
 )
 from .bluetooth_storage import BluetoothHistory
-from .const import BLUETOOTH_SCAN_INTERVAL, DOMAIN
+from .const import BLUETOOTH_ROOM_INTERVAL, BLUETOOTH_SCAN_INTERVAL, DOMAIN
 from .types import GoogleHomeConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
@@ -51,6 +52,16 @@ class BluetoothCoordinator(DataUpdateCoordinator[dict[str, TrackerUpdate]]):
         self.data = scanner.evaluate()
         self._schedule_expiry()
         entry.async_on_unload(self.stop)
+        if scanner.runs_short_scans:
+            entry.async_on_unload(
+                async_track_time_interval(
+                    hass,
+                    self._check_rooms,
+                    timedelta(seconds=BLUETOOTH_ROOM_INTERVAL),
+                    name=f"{entry.title} rooms",
+                    cancel_on_shutdown=True,
+                )
+            )
         client = entry.runtime_data.client
         client.bluetooth_graph_answered = self.graph_changed
         entry.async_on_unload(lambda: setattr(client, "bluetooth_graph_answered", None))
@@ -90,6 +101,19 @@ class BluetoothCoordinator(DataUpdateCoordinator[dict[str, TrackerUpdate]]):
             )
             self.async_update_listeners()
             self._schedule_expiry()
+
+    @callback
+    def _check_rooms(self, _now: datetime) -> None:
+        """Count how the speakers scan, and show the rooms again if one changed.
+
+        Also between updates, which are too rare for that.
+        """
+        if self._stopped or not self.scanner.current():
+            return
+        self.scanner.count_checks()
+        if (updates := self.scanner.choose_rooms()) is not None:
+            self.data = updates
+            self.async_update_listeners()
 
     @callback
     def _expire(self) -> None:

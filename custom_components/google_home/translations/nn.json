@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Wi-Fi-nettverk"
+      },
+      "room": {
+        "name": "Rom"
       }
     },
     "switch": {
@@ -275,11 +278,11 @@
           "description": "Endre korleis denne eininga blir spora. Du treng ikkje å skrive inn IRK-en eller MAC-adressa til eininga på nytt.",
           "data": {
             "additional_departure_delay": "Ekstra forseinking ved avreise",
-            "share_with_bermuda": "Del med Bermuda (eksperimentelt)"
+            "room_sensor": "Romsensor (eksperimentell)"
           },
           "data_description": {
             "additional_departure_delay": "Ekstra tid etter det vanlege nærværsvindauget på {presence_window} sekund før tilstanden blir endra frå «Heime» til «Borte». Vanleg tidsinnstilling legg ikkje til noka forseinking. Ei lengre forseinking forseinkar òg registreringa av ei faktisk avreise. Viss skanningane ikkje kan stadfeste fråvær, kan sporaren bli utilgjengeleg.",
-            "share_with_bermuda": "For avanserte brukarar: lèt Bermuda-integrasjonen bruke høgtalarane dine til å gjette kva rom denne telefonen er i. Spør først eigaren av telefonen om lov. Du må òg slå på «Del sporingsbrikker med Bermuda» i innstillingane for Google Home og leggje til telefonen i integrasjonen Private BLE Device med same IRK. Når telefonen er lagd til der, kan alle brukarar som er logga inn i Home Assistant, lese IRK-en til telefonen, ikkje berre administratorar. Medan dette er slått på, kan alle sporarar vise «Borte» seinare enn vanleg eller oftare vise det ved ein feil. Sjølv om du slår det av, kan Bermuda framleis spore telefonen via Bluetooth-adapterar eller Bluetooth-proxyar. Sjå {docs_url} før du slår det på."
+            "room_sensor": "Legg til ein sensor som viser kva rom denne eininga truleg er i, ut frå kor sterkt kvar høgtalar registrerer ho. Rommet kan vere feil eller utdatert. Spør først eigaren av telefonen om lov. Medan dette er slått på for minst éi eining, utfører høgtalarane dine kortare skanningar, og alle sporarar kan vise «Borte» seinare enn vanleg eller oftare vise det ved ein feil. Sjå {docs_url} før du slår det på."
           }
         }
       },
@@ -316,13 +319,11 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Bluetooth-sporing",
-              "bluetooth_excluded_speakers": "Høgtalarar som ikkje blir brukte til Bluetooth-sporing",
-              "bluetooth_bermuda": "Del sporingsbrikker med Bermuda (eksperimentelt)"
+              "bluetooth_excluded_speakers": "Høgtalarar som ikkje blir brukte til Bluetooth-sporing"
             },
             "data_description": {
               "bluetooth_tracking": "Bruk høgtalarane til å sjå om telefonen din eller andre Bluetooth-einingar er heime. Når sporinga er slått på, vel du «Spor ei Bluetooth-eining» på sida til integrasjonen for kvar eining som skal sporast. Når sporinga er slått av, sender ikkje integrasjonen nokon Bluetooth-førespurnader til høgtalarane.",
-              "bluetooth_excluded_speakers": "Høgtalarar som ikkje søkjer etter Bluetooth-einingar. Legg til ein høgtalar som er kopla frå straumen eller ute av drift.",
-              "bluetooth_bermuda": "For avanserte brukarar: lèt Bermuda-integrasjonen gjette kva rom ei sporingsbrikke er i. Krev Bermuda 0.9.0-pre1 eller nyare. Alle einingar du sporar med MAC-adresse, blir delte, ikkje berre sporingsbrikker. Ein telefon du sporar med IRK, blir berre delt dersom du òg slår på «Del med Bermuda» for han under «Rekonfigurer». Høgtalarane får omtrent 14 gonger så mange Bluetooth-førespurnader, og alle sporarar, òg dei som sporar telefonar, kan vise «Borte» seinare enn vanleg eller oftare vise det ved ein feil."
+              "bluetooth_excluded_speakers": "Høgtalarar som ikkje søkjer etter Bluetooth-einingar. Legg til ein høgtalar som er kopla frå straumen eller ute av drift."
             }
           }
         }

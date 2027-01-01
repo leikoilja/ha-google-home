@@ -4,7 +4,7 @@ Your Google speakers can tell Home Assistant whether your phone, or another Blue
 
 Bluetooth tracking is off until you turn it on. While it's off, the integration sends no Bluetooth requests to your speakers.
 
-It tells home from away, not which room you're in. Bluetooth signal strength changes a lot even when a phone doesn't move, so the integration doesn't use it to place you in a room. Each tracker does show [which speakers hear the device, and how strongly](#see-which-speakers-hear-a-device). If you use the Bermuda integration, it can [guess the room of a tag](#show-a-tags-room-with-bermuda-experimental), or of [a phone you choose](#share-a-phone-with-bermuda), from what your speakers hear.
+Each tracker also shows [which speakers hear the device, and how strongly](#see-which-speakers-hear-a-device). For a device you choose, an experimental sensor can [guess the room it's in](#show-which-room-a-device-is-in). Bluetooth signal strength changes a lot even when a phone doesn't move, so don't rely on the room.
 
 ## Turn on Bluetooth tracking
 
@@ -45,13 +45,13 @@ If a device briefly shows away while it is still home, you can add a departure d
 
 The default, **0 seconds (normal timing)**, adds no delay. A longer delay can suppress brief away transitions, but also slows detection of a real departure. It applies only to this tracker and doesn't delay arrival. Your tracker and its links to people stay in place, and you do not need to enter its IRK or MAC address again.
 
-The delay extends the normal 90-second presence window, measured from the start of the last scan that heard the device. For example, 60 seconds makes the departure threshold 150 seconds from that scan start. While you share tags or phones with Bermuda, [several short scans count as one](#what-changes-for-your-trackers) here. The tracker still shows away only once the speakers can confirm `not_home`, as described in [How the tracker works](#how-the-tracker-works). If they can't until after the threshold, it may show away as soon as they can, without waiting another full delay.
+The delay extends the normal 90-second presence window, measured from the start of the last scan that heard the device. For example, 60 seconds makes the departure threshold 150 seconds from that scan start. While a device has a room sensor, [several short scans count as one](#what-changes-for-your-trackers) here. The tracker still shows away only once the speakers can confirm `not_home`, as described in [How the tracker works](#how-the-tracker-works). If they can't until after the threshold, it may show away as soon as they can, without waiting another full delay.
 
 Changes apply without reloading the integration or restarting the absence clock. Increasing the delay does not turn an already-away tracker home. Waiting does not refresh the last confirmed state: if scans cannot confirm absence, the tracker can still become unavailable. A delay does not fix missed Bluetooth advertisements or guarantee that every short away transition will disappear.
 
 ## How the tracker works
 
-About every 30 seconds, whatever the [update interval](configuration.md#change-the-update-interval), each speaker reports what it heard since the last check and starts a new scan. Bluetooth devices that are weaker than -80 dBm are ignored, so a phone heard faintly from outside doesn't count. While you [share tags or phones with Bermuda](#show-a-tags-room-with-bermuda-experimental), speakers scan in another way, and may pause briefly: what this page says about scanning without a break then means [listening for long enough](#what-changes-for-your-trackers).
+About every 30 seconds, whatever the [update interval](configuration.md#change-the-update-interval), each speaker reports what it heard since the last check and starts a new scan. Bluetooth devices that are weaker than -80 dBm are ignored, so a phone heard faintly from outside doesn't count. While a device has a [room sensor](#show-which-room-a-device-is-in), speakers scan in another way, and may pause briefly: what this page says about scanning without a break then means [listening for long enough](#what-changes-for-your-trackers).
 
 A speaker is _active_ if it has returned usable scan results in the last 5 minutes, counting results from before a restart or reload, and you haven't excluded or disabled it since. Only active speakers can confirm that a device is away. [Tracker is unavailable](#tracker-is-unavailable) explains this and the other ways a speaker stops being active.
 
@@ -96,177 +96,79 @@ Treat the values as a rough guide. In testing, one speaker's readings varied by 
 
 Home Assistant doesn't keep the attribute's values in its history, so only the current value is available.
 
-## Show a tag's room with Bermuda (experimental)
+## Show which room a device is in
 
-[Bermuda](https://github.com/agittins/bermuda) is a separate custom integration that guesses which room a Bluetooth device is in, by comparing how strongly different scanners hear it. Your speakers can act as scanners for it, so that it can guess the room of a tag you track here.
+!!! warning "Experimental"
 
-!!! warning "Before you turn this on"
+    The room is a guess. It can be wrong, out of date or missing.
 
-    - **It's for advanced users, and has had only limited testing.** On a real Home Assistant installation, Bermuda guessed the room from what the speakers heard: mostly the right one in some places, and mostly the wrong one elsewhere. How often it's right in other homes isn't known. Don't use it for anything that matters for safety or security, such as unlocking a door.
-    - **The room can be out of date.** A speaker might report a signal that it picked up before its scan started, so Bermuda can show the room where the tag was as the one where it is. In testing, one speaker kept reporting the same signal strength for almost a minute after the tag was switched off. How old such signals can be hasn't been measured.
-    - **Every device you track by MAC address is shared**, not only tags: also a phone or someone else's device, if you entered its MAC address. A phone you track by IRK is shared only if you [turn that on for it](#share-a-phone-with-bermuda). See [Privacy](#privacy).
-    - **Bermuda can also show which room a person's phone is in.** It adds sensors such as **Area** on its own for every phone or other device in Home Assistant's [Private BLE Device](https://www.home-assistant.io/integrations/private_ble_device/) integration. They don't need your speakers or this option. See [Privacy](#privacy) for how to avoid them.
-    - **It needs a pre-release of Bermuda**, 0.9.0-pre1 or later.
-    - **It changes when every tracker shows `home` and `not_home`**, including those of devices that aren't shared. See [What changes for your trackers](#what-changes-for-your-trackers).
-    - **Each speaker gets about 14 times as many Bluetooth requests.** What that does to your Wi-Fi, to the speaker and to audio it plays isn't known.
+Each phone or tag you track can get a **Room** sensor. It shows the area of the speaker that hears the device best, or `unknown`. It's useful for finding a device that lies still, such as keys with a tag. Don't use it for lights that follow someone, or for anything about safety.
 
-### Set up Bermuda with your speakers
+- **A speaker behind a wall can hear the device best.** The sensor then shows the wrong room for as long as the device lies there.
+- **It can't show a room without a working speaker,** or notice someone who only passes through.
+- **It's usually about a minute behind.** In simulations, the room usually changed 40 to 60 seconds after the device moved.
+- **It can change to a wrong room while the device lies still.** A speaker can report an old signal strength again and again, so a repeated value counts only once. If the nearest speaker really hears the device at exactly the same strength for more than a minute, it stops counting, and another room can show.
+- **A device that rarely sends Bluetooth signals,** such as some watches or a phone that's asleep, often shows a wrong room or `unknown`.
 
-1. Install Bermuda 0.9.0-pre1 or later from the Marketplace. A copy of its source code doesn't work, as it doesn't say which version it is.
-    1. [Open Bermuda in the Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=agittins&repository=bermuda&category=integration), or go to **Settings** > **Marketplace**, search for **Bermuda** and open it. The first time you open the Marketplace, accept its notice, as in [Install the integration](installation.md#install-the-integration).
-    2. Select **⋮** > **Install another version**. The **Install** button can give you an older version that doesn't work with your speakers.
-    3. Under **Version**, choose `v0.9.0-pre1` or later. The list marks versions like this one as **Pre-release**. Then select **Install**, or **Update** if you already have Bermuda.
-    4. If the Marketplace says that Home Assistant needs a restart, select **Restart Home Assistant**. Then add Bermuda if you haven't yet. Home Assistant may open its setup by itself.
-2. Set an area on the device page of each speaker. Bermuda shows that area as the tag's room.
-3. Go to **Settings** > **Devices & services** > **Google Home** and select **Configure**. Under **Bluetooth**, turn on **Bluetooth tracking** and **Share tags with Bermuda (experimental)**, then select **Submit**.
-4. [Track the tag](#add-a-device-to-track) by its MAC address, if you don't yet. It must keep the same address and send Bluetooth signals often. Phones usually change their address, so don't enter a phone's MAC address here: it's shared until the phone changes it. To show a phone's room, see [Share a phone with Bermuda](#share-a-phone-with-bermuda).
-5. Wait about two minutes, until Bermuda has seen the tag. Then open Bermuda's **Configure** menu, choose **Select Devices** and select the tag.
+### Before you turn it on
 
-Bermuda then adds sensors for the tag, such as **Area** and **Distance**. If you also have Bluetooth proxies, Bermuda compares them with your speakers, which may hear the same tag more or less strongly at the same distance. Bermuda's own settings can correct that.
+- **Ask the phone's owner.** Everyone who can sign in to your Home Assistant can see the room.
+- **Home Assistant records the room in its history,** for 10 days by default. If you don't want that, [exclude the sensor](https://www.home-assistant.io/integrations/recorder/#configure-filter) and restart Home Assistant before you turn it on. Its entity ID is normally `sensor.`, the area of the phone or tag if you've set one, its name and the word for _room_, such as `sensor.alex_s_phone_room`. That word is translated in some languages and English in others, see [Entity names in other languages](entities.md#entity-names-in-other-languages). Check the ID once the sensor is there. If it's different, correct the filter and restart again.
+- **It affects all your Bluetooth trackers,** not only this device's. See [What changes for your trackers](#what-changes-for-your-trackers).
 
-Bermuda gets only the MAC address and signal strength from your speakers. It doesn't get a tag's name or sensor data from them, and can't recognize an iBeacon by its ID. It also doesn't add a distance sensor or maximum radius setting for each speaker, as it does for Bluetooth proxies.
+### Turn on the room sensor
 
-While the option is off, or no device can be shared, your speakers scan as described in [How the tracker works](#how-the-tracker-works), and nothing is shared.
+1. Set an area on the device page of each speaker. A speaker without an area is compared with the others too. While it wins, the sensor shows `unknown`.
+2. Go to **Settings** > **Devices & services** > **Google Home** and select the cog (**Reconfigure**) next to the device.
+3. Turn on **Room sensor (experimental)** and select **Submit**. The integration reloads.
 
-### Share a phone with Bermuda
+The sensor is on the device's page, under **Diagnostic**. It shows `unknown` for at least the first 40 seconds after each reload or restart, and while the device's tracker doesn't show `home`. If a Bluetooth update fails as a whole, both show `unavailable`. If you change a speaker's area, the sensor follows within a few seconds.
 
-Your speakers can also help Bermuda guess the room of a phone that you track by IRK. This is off for every phone until you turn it on for that phone.
+The integration compares what each speaker heard in the last 60 seconds. It ignores signals weaker than -80 dBm. A speaker needs two readings to show a new room, and one to keep it. While the room shown still has a reading, another one must be at least 5 dB stronger to replace it.
 
-!!! warning "Before you turn this on"
-
-    - **Ask the phone's owner.** Everyone who can see Bermuda's sensors or its tracker can see which room the phone is in. Home Assistant also keeps a history of it, which can start as soon as Bermuda finds the phone, before you turn on anything here. If you don't want that, [keep the phone's rooms out of the history](#keep-a-phones-rooms-out-of-the-history) before you follow these steps.
-    - **Every Home Assistant user can then read the phone's IRK.** You must add the phone to Home Assistant's Private BLE Device integration, which uses the full IRK to identify the phone's device and entities. Home Assistant gives these identifiers to every signed-in user who asks for the list of devices or entities, not only to administrators. Whoever has the IRK can recognize the phone by Bluetooth, even after it changes its address. This comes from Private BLE Device, with or without the switch here. Google Home doesn't use the IRK to identify anything in Home Assistant, and doesn't give it to Bermuda.
-    - **Turning it off again doesn't stop Bermuda.** Bermuda also follows the phone on its own, through your Bluetooth adapters and proxies. See [Stop showing a phone's room](#stop-showing-a-phones-room).
-    - **It needs a Bluetooth adapter or a Bluetooth proxy in Home Assistant**, which must hear the phone when you add it to Private BLE Device. Your speakers don't count for that.
-    - **It can make the room worse.** If a speaker keeps reporting an old signal, Bermuda can show the room that the phone has left, even if a Bluetooth proxy hears it in the right one. In a simulation in which a speaker did that for 55 seconds, the room was wrong or empty for 84 of the 110 seconds after the phone had moved. Another Bluetooth proxy in the room that you're missing can be the better choice.
-    - **The room can disappear while the phone is there.** Phones don't send Bluetooth signals all the time, and Bermuda shows no room once nothing has heard the phone for 30 seconds. In a simulation in which a phone was heard every 45 seconds, it had no room for 38% of the time.
-    - **It changes when all your trackers show `home` and `not_home`**, once the first phone or tag is shared. See [What changes for your trackers](#what-changes-for-your-trackers).
-
-1. Follow steps 1 to 3 of [Set up Bermuda with your speakers](#set-up-bermuda-with-your-speakers).
-2. Add the phone to Home Assistant's [Private BLE Device](https://www.home-assistant.io/integrations/private_ble_device/) integration, if you haven't yet.
-3. If you added it after Bermuda started, reload Bermuda, which usually doesn't notice the phone until then: go to **Settings** > **Devices & services** > **Bermuda** and select **⋮** > **Reload**. Bermuda then adds sensors for the phone, such as **Area**. You don't need to select the phone in Bermuda.
-4. [Track the phone](#add-a-device-to-track) in Google Home with the same IRK, if you don't yet.
-5. On the **Google Home** page, select the cog (**Reconfigure**) next to the phone. Turn on **Share with Bermuda (experimental)** and select **Submit**.
-
-The speakers start sharing the phone within about a minute. They also stop sharing it if you disable its **Area** sensor in Bermuda, or disable or delete it in Private BLE Device.
-
-The phone now has up to three trackers: from Google Home, Private BLE Device and Bermuda. They can disagree. Someone in Home Assistant is home if any Bluetooth tracker linked to them says so, so link only one, such as the one from Google Home.
-
-Bermuda also uses signals that are too weak for the trackers here, so a phone just outside your home can get a room while its tracker shows `not_home`.
-
-### Stop showing a phone's room
-
-To stop your speakers from sharing a phone, turn off **Share with Bermuda (experimental)** for it, in the same place. Their readings of it are hidden at once. If nothing else hears the phone, Bermuda clears its room after about 30 seconds. Some of its sensors still show older values then: the `current_mac` attribute has the phone's last address, and **Area Last Seen**, if you enabled it, has the last room. They don't mean that Bermuda still hears the phone.
-
-That doesn't stop Bermuda itself. While a Bluetooth adapter or proxy hears the phone, Bermuda goes on showing its room, even if you delete the phone from Google Home. To stop that too:
-
-1. On the **Private BLE Device** integration page, select **⋮** > **Disable** or **Delete** for the phone. This also stops its tracker in that integration. Disabling only its tracker entity isn't enough.
-2. Reload Bermuda: go to **Settings** > **Devices & services** > **Bermuda** and select **⋮** > **Reload**. Until you do, Bermuda can go on following the phone, even after the phone changes its address.
-3. The phone's sensors in Bermuda are now `unavailable`. To remove them, delete the phone's device in Bermuda.
-
-Home Assistant users can read the phone's IRK until you delete the phone in Private BLE Device and also delete its device in Bermuda. Disabling isn't enough for that.
-
-What Home Assistant recorded before stays in its history. See [Privacy](#privacy).
-
-### Keep a phone's rooms out of the history
-
-Home Assistant records the phone's room from Bermuda's sensors, and from the `area` and `scanner` attributes of Bermuda's tracker. Private BLE Device's tracker also says which adapter or proxy hears the phone, in its `source` attribute.
-
-To keep them out of the history, add this filter to your `configuration.yaml` and restart Home Assistant, before you add the phone to Private BLE Device:
-
-```yaml
-recorder:
-  exclude:
-    entity_globs:
-      - "*private_ble_device_*"
-```
-
-If you already have a `recorder:` section, add the filter there. It covers every entity whose ID contains the name that Private BLE Device gives a phone at first: `Private BLE Device` and six characters. In these cases it isn't enough, or does harm:
-
-- **The phone has another name when Bermuda finds it**, for example because you named it right after you added it. Bermuda's entity IDs then contain that name. So name the phone only after Bermuda has added its sensors, and keep the entity IDs. If the phone already has another name, add a line for it, such as `- "*sample_phone*"` for a phone named Sample Phone. That line also stops the history of any other entity with this name in its ID, such as those from the phone's Home Assistant app.
-- **Your `recorder:` section has `include:` rules.** Don't add this filter as it is: your rules can win over it, and with some of them it makes Home Assistant record entities that it didn't record before. Instead, change your own rules so that they leave out the phone's entities. Don't remove the last `include:` rule: without any, Home Assistant records everything that you don't exclude. If you exclude domains or patterns, removing the last included domain or pattern can have the same effect even when individual entities are still on your include list. Home Assistant's [guide to these filters](https://www.home-assistant.io/integrations/recorder/#configure-filter) says which rule wins.
-
-Once Bermuda has added its sensors, compare the entity IDs of the phone in Private BLE Device and in Bermuda with your filter, and exclude those that it misses. What was recorded before stays. See [Home Assistant's guide to these filters](https://www.home-assistant.io/integrations/recorder/#configure-filter).
+To remove the sensor, turn the switch off in the same place. Disabling the sensor isn't enough: the speakers then keep their shorter scans. What Home Assistant has recorded stays until it's purged. Your speakers go back to normal scans once no device has a room sensor.
 
 ### What changes for your trackers
 
-While a speaker shares tags or phones, it scans for 2 seconds at a time, one scan right after the other, instead of 30 seconds at a time. Your trackers use the same scans, so this affects all of them. The decision whether you're home still comes about every 30 seconds.
+While at least one device has a room sensor, all speakers scan for 5 seconds at a time, one scan right after the other, instead of 30 seconds at a time. Your trackers use the same scans. They still decide whether you're home about every 30 seconds.
 
-- **Away can come later.** After a restart or reload, the first time the speakers confirm `not_home` comes about 30 to 60 seconds later. A tracker that starts with its saved `not_home` shows that at once, as before. If speakers often answer slowly or not at all, `not_home` can come many minutes later (11 in one simulation), and a tracker can show `unavailable` in between.
-- **A tracker can show `not_home` by mistake more often**, mainly for a device that the speakers rarely hear. In simulations with five speakers that lost 1% of the requests, and a device heard once a minute on average, 36% of the decisions were wrong, up from 28% without sharing. A device heard every 10 seconds got a wrong decision at most 0.5% of the time in both cases. Your home can differ: in testing on a real installation, a tag that was at home briefly showed `not_home` once, soon after the option was turned on. Whether the option caused that isn't known.
-- **Leaving home with a tag hasn't been tested.** On the real installation, the tag was shielded or switched off instead, and its tracker showed `not_home` within a few minutes.
-- **A device that's barely in range can show `home` more often**, and the values in the [`speakers` attribute](#see-which-speakers-hear-a-device) can be a little stronger, because the strongest of many short scans counts.
-- **A phone that rarely sends Bluetooth signals** hasn't been tested with these scans.
+- **`not_home` can come later.** After a restart or reload, the speakers first confirm it about 30 to 60 seconds later than with normal scans. If even one speaker often takes more than about a third of a second to answer, or doesn't answer, it can take many minutes, and a tracker can show `unavailable` in between.
+- **A tracker can show `not_home` by mistake more often,** mainly for a device that the speakers rarely hear. A speaker can miss a signal that is sent between two scans.
+- **A device that's barely in range can show `home` more often,** and the values in the [`speakers` attribute](#see-which-speakers-hear-a-device) can be a little stronger, because the strongest of several scans counts.
+- **Your speakers get about 6 times as many Bluetooth requests.** Whether that affects the sound they play isn't known. If you notice dropouts, turn the room sensors off.
 
-To confirm `not_home`, a speaker that shares must have run short scans for at least 90 seconds, and must have finished at least 75 seconds of listening in the last 90. It can miss a signal that is sent while it isn't listening.
+If a tracker matters to you, for example because it turns off the heating, watch it for a few days before you rely on it with a room sensor on.
 
-What a speaker hears between two decisions counts from the start of its first scan in that time, which can be about 30 seconds before the signal. The 90 seconds until `not_home`, and any [additional departure delay](#change-departure-timing), run from then. A device that a speaker hears shows `home` at the next decision.
+To confirm `not_home`, a speaker must have run short scans for at least 90 seconds, and must have finished at least 75 seconds of listening in the last 90. What it hears between two decisions counts from the start of its first scan in that time, which can be about 30 seconds before the signal. The 90 seconds until `not_home`, and any [additional departure delay](#change-departure-timing), run from then.
 
-Speakers return to normal scans on their own when sharing doesn't work well:
+### When speakers go back to normal scans
 
-- A speaker that always takes longer than 2 seconds to answer, or answers every short scan with an error other than HTTP 404, returns to normal scans within about 2 minutes, until you reload the integration. It still counts for `home` and `not_home`, but Bermuda doesn't see it.
-- If a speaker's short scans worked at first, but then none does for 90 seconds, it returns to normal scans. It shares again once it answers a normal scan, or later if it's still [recovering from HTTP 404](#after-http-404-to-a-short-scan).
-- If a speaker answers a short scan with HTTP 404 (not found), it returns to normal scans at once, and [tries a short scan again](#after-http-404-to-a-short-scan) up to four times. In testing on a real installation, a speaker did this while it was starting up.
-- After any other error, a speaker keeps running short scans, unless none works for 90 seconds. When it tries again after HTTP 404, though, the first scan must work.
-- If your speakers can't confirm `not_home` for 6 minutes, they all return to normal scans until you reload the integration, and the log says so. Once a speaker hasn't answered at all for 90 seconds, that time isn't counted, so one outage of a speaker or your network normally doesn't make them return. But while any speaker is still [active](#how-the-tracker-works), they always do after about 10 minutes in a row, for example when several speakers stop answering short scans one after another. In simulations, five speakers that lost 5% of the requests always returned.
+A speaker on normal scans still counts for your trackers, but not for the room. The sensor can then show the room of another speaker, or `unknown`.
 
-While your speakers can't newly confirm `not_home`, a tracker keeps showing what was last confirmed, `home` or `not_home`, for up to 5 minutes from that confirmation, and then shows `unavailable`. One that was never confirmed stays `unknown`. If a speaker hears the device, its tracker still shows `home`.
+- **A speaker doesn't answer any short scan within 2 seconds, or answers each one with an error other than HTTP 404:** it goes back within about 2 minutes, until you reload the integration.
+- **Its short scans worked at first, but none has for 90 seconds:** it goes back, and starts short scans again once it answers a normal one.
+- **It answers a short scan with HTTP 404 (not found):** it goes back at once, as it might be starting up. It tries again up to four times: when its normal scans have run without a break for 90 seconds, and 30 seconds have passed since the 404, then 90, 180 and 300 seconds since each try that didn't last. The first try normally comes about 2 minutes after the 404. After the last one, it keeps its normal scans until you reload the integration. A try can delay `not_home` by a few minutes if you leave around the same time.
+- **Your speakers can't confirm `not_home` for 6 minutes:** they all go back until you reload the integration, and the log says so. Time in which a speaker hasn't answered at all for 90 seconds doesn't count, so one unplugged speaker normally doesn't cause this. But while any speaker is still [active](#how-the-tracker-works), they always go back after about 10 minutes in a row.
 
-How soon `not_home` is confirmed after the return depends on the normal scans. In a simulation in which all of them succeeded, it took about 2 minutes. If they fail too, it can take much longer.
+One slow speaker can be enough to make them all go back: if it regularly takes more than about half a second to answer, it can't listen for 75 of 90 seconds. About a minute earlier, the log can warn that this speaker "has not provided continuous Bluetooth coverage". Improve its Wi-Fi connection, [stop using it for Bluetooth tracking](#tracker-is-unavailable) if your other speakers cover its room, or turn the room sensors off. After a reload alone, the same happens again.
 
-One speaker can be enough to make them all return: if it regularly takes between about 0.2 and 2 seconds to answer, it can't listen for 75 of 90 seconds. About a minute earlier, the log can warn that this speaker "has not provided continuous Bluetooth coverage", even though it works. Improve its Wi-Fi connection, [stop using it for Bluetooth tracking](#tracker-is-unavailable) if your other speakers cover its room, or turn this option off. Reloading alone doesn't help: your speakers then can't confirm `not_home` for several minutes again.
+A speaker that takes between about a third and half a second listens for long enough only some of the time. `not_home` can then come minutes later. If your speakers don't manage it at the same time for 6 minutes, they all go back too. In diagnostics, such a speaker's `checks_with_enough_listening` is clearly lower than the number of `short_scans` under `checks`.
 
-If a tracker matters to you, for example because it turns off the heating, watch it for a few days before you rely on it with this option on.
+To see how a speaker scans, [download diagnostics](troubleshooting.md#download-diagnostics). For each speaker, `short_scans` shows whether they're `running`, and otherwise why not, in `not_running_because`:
 
-#### After HTTP 404 to a short scan
-
-A speaker tries a short scan again when its normal scans have run without a break for 90 seconds and a pause is over: 30 seconds after the first 404, then 90, 180 and 300 seconds after each try that didn't last. If its normal scans work, the first try comes about 2 minutes after the 404. A speaker that refuses every time tries for the last time after about 13 minutes, and then keeps its normal scans until you reload the integration.
-
-Each try starts with a single short scan:
-
-- **If it works**, the speaker shares again, and later errors other than HTTP 404 are handled as usual. Once it has shared for 90 seconds, and listened for at least 75 of them, it has recovered: its next 404 counts as the first one again. If it returns to normal scans before that, for any reason, this try is used up too.
-- **If it fails**, with HTTP 404, another error, no answer or an answer after more than 2 seconds, the speaker returns to normal scans, and the try is used up.
-
-A try alone never counts as hearing a device, but `not_home` can come later if you leave around the same time. These are examples from simulations in which the speakers answered everything else quickly, not limits:
-
-- **The speaker refuses again, answers too slowly, or doesn't return the results:** about 30 seconds later. In that time, a tracker can confirm `home` once more without hearing the device again, because a speaker heard it less than 90 seconds before. That confirmation then holds for up to 5 minutes if the speakers can't tell any more.
-- **The speaker doesn't answer the request to start the scan, or answers it with another error, or the short scans work:** about 2 minutes later, because the speaker must then listen for 90 seconds again.
-
-With a poor connection, it can take longer.
-
-### Bermuda doesn't show a room
-
-[Download diagnostics](troubleshooting.md#download-diagnostics). For each speaker, `bermuda` shows whether it's `sharing`, and otherwise why not:
-
-| `not_sharing_because`       | What to do                                                                                                                                                                                                                                         |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `polling_off`               | [Turn on polling](configuration.md#turn-off-polling).                                                                                                                                                                                              |
-| `bluetooth_not_loaded`      | Home Assistant's own Bluetooth integration isn't running. Check the log for its error.                                                                                                                                                             |
-| `bermuda_not_loaded`        | Install and add Bermuda, or enable it.                                                                                                                                                                                                             |
-| `bermuda_version`           | Install Bermuda 0.9.0-pre1 or later, not a copy of its source code. The log says which version it found.                                                                                                                                           |
-| `nothing_to_share`          | Track a tag by its MAC address, or [share a phone](#share-a-phone-with-bermuda). If you did, look at the tracker's `not_shared_because` below.                                                                                                     |
-| `no_normal_scan_yet`        | Wait for the speaker to answer a normal scan. A speaker that's excluded, disabled or doesn't support Bluetooth scans never shares. Otherwise, if this stays, see [Tracker is unavailable](#tracker-is-unavailable).                                |
-| `short_scans_not_answered`  | None of the speaker's short scans worked in the first 90 seconds: it answers too slowly, or only with errors. Improve its Wi-Fi connection, then reload the integration.                                                                           |
-| `short_scans_not_supported` | The speaker answered a short scan with HTTP 404 (not found). It can do that while it starts up. Wait about 15 minutes, as it [tries again](#after-http-404-to-a-short-scan) up to four times. If this stays, reload the integration.               |
-| `away_not_confirmed`        | All speakers returned to normal scans. If the log warned about a speaker, improve its connection or exclude it, as described [above](#what-changes-for-your-trackers), then reload the integration. If it warned about none, turn this option off. |
-| `id_in_use`                 | Another device or scanner uses the ID that Bermuda would know this speaker by. Restart Home Assistant. If this stays, this speaker can't be shared.                                                                                                |
-| `foreign_history`           | The same, for a scanner that Home Assistant remembers. This speaker can't be shared.                                                                                                                                                               |
-| `no_device`, `failed`       | Something unexpected went wrong. [Collect debug logs](troubleshooting.md#collect-debug-logs) and open an issue.                                                                                                                                    |
-
-For each tracker, `not_shared_because` shows why that device can't be shared. It's `null` if nothing about the device itself prevents it:
-
-| `not_shared_because`        | What to do                                                                                                                                                                                                         |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `switch_off`                | [Turn on sharing](#share-a-phone-with-bermuda) for this phone.                                                                                                                                                     |
-| `not_in_private_ble_device` | Add the phone to Private BLE Device with the same IRK, or enable it there.                                                                                                                                         |
-| `not_in_bermuda`            | Reload Bermuda, so that it finds the phone. If this stays, enable the phone's **Area** sensor in Bermuda.                                                                                                          |
-| `address_of_phone`          | You entered this MAC address, but it belongs to a phone you track by IRK, or did when you tracked it. Only that phone's switch counts. If you no longer track the phone by IRK, delete this device and add it again to share it. |
-
-If the speakers share but the device has no room, check that you selected the tag in Bermuda (a phone needs no selection), that each speaker has an area, and that the `speakers` attribute of its tracker lists a speaker.
+| Reason                      | What to do                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `no_normal_scan_yet`        | Wait a minute. Short scans start after the speaker's first normal scan. If this stays, the speaker doesn't answer: see [Tracker is unavailable](#tracker-is-unavailable). |
+| `not_scanning`              | The speaker is excluded, disabled, no longer in your Google account's list, has no known address or doesn't support Bluetooth scans. |
+| `short_scans_not_supported` | The speaker answered with HTTP 404. Give it 15 minutes to try again, then reload the integration.            |
+| `short_scans_not_answered`  | The speaker is too slow for short scans, or answered each one with an error. [Debug logs](troubleshooting.md#collect-debug-logs) show which. If it's too slow, improve its Wi-Fi connection. Then reload the integration. |
+| `away_not_confirmed`        | All speakers went back. Reload the integration, then download diagnostics about 3 and 6 minutes later and compare them. The speaker whose `checks_with_enough_listening` rose least, or whose `failed_requests` rose most, is the likely cause. A single file can mislead, because the values vary from scan to scan. |
+| `polling_off`               | [Turn polling back on](configuration.md#turn-off-polling).                                                    |
+| `failed`                    | Something unexpected went wrong. [Collect debug logs](troubleshooting.md#collect-debug-logs) and open an issue. |
 
 ## Tracker is unavailable
 
-A tracker makes a new `not_home` decision only while at least one speaker is [active](#how-the-tracker-works) and every active speaker has scanned without a break for the last 90 seconds, or [listened for long enough](#what-changes-for-your-trackers) while it shares tags or phones with Bermuda. A speaker becomes active when it returns usable scan results. Failed requests provide no absence evidence; a single missed response does not by itself make a recently confirmed away tracker `unknown` or `unavailable`.
+A tracker makes a new `not_home` decision only while at least one speaker is [active](#how-the-tracker-works) and every active speaker has scanned without a break for the last 90 seconds, or [listened for long enough](#what-changes-for-your-trackers) in short scans for a room sensor. A speaker becomes active when it returns usable scan results. Failed requests provide no absence evidence; a single missed response does not by itself make a recently confirmed away tracker `unknown` or `unavailable`.
 
 A speaker that stops returning usable results remains active for **five minutes from its last usable scan reply**, then stops blocking away. Reloading or restarting does not restart that timeout. If a saved scanner record can no longer be matched to its exact speaker, it expires sooner: **90 seconds from its original last reply**, or its earlier saved deadline. These timeouts are fixed, shared across trackers and separate from the normal 90-second departure window.
 
@@ -293,7 +195,7 @@ Devices that don't support Bluetooth scans, such as a Chromecast Audio or an And
 
 The integration recognizes such a device by its answer to a normal scan, HTTP 404 (not found), and then stops counting it at once. Because a speaker that is starting up might answer the same, it's asked again up to four times, at the first check after 30, 90, 180 and 300 seconds, each counted from its last 404. After that, it's left out until you reload the integration. If it scans without a break for 90 seconds in between, its next 404 counts as the first one again. With normal scans, that takes three or four.
 
-A speaker that recovers this way becomes active with its first usable results, so `not_home` waits until it has scanned for 90 seconds too. In simulations with quick answers, that took about 60 seconds longer, or up to about 2 minutes if the speaker started sharing tags or phones with Bermuda. If it stops answering right after its first results, it can hold `not_home` back for the five minutes above.
+A speaker that recovers this way becomes active with its first usable results, so `not_home` waits until it has scanned for 90 seconds too. In simulations with quick answers, that took about 60 seconds longer, or up to about 2 minutes if the speaker then started short scans for a [room sensor](#what-changes-for-your-trackers). If it stops answering right after its first results, it can hold `not_home` back for the five minutes above.
 
 ## Tracker doesn't show `home` or stays `unknown`
 
@@ -332,22 +234,13 @@ If no line names a speaker, the integration doesn't scan with it: it's excluded 
 - The IRKs and MAC addresses you enter, and the IRKs you copy from Private BLE Device, are stored in Home Assistant's configuration, like the master token. The integration doesn't send them to your speakers, log them, or show them in entity attributes or the [diagnostics file](troubleshooting.md#download-diagnostics).
 - The speakers hear every Bluetooth device nearby, including your neighbors'. The integration keeps only whether your tracked devices were heard, by which speakers and how strongly. It doesn't store or log other addresses.
 - The integration gets the scan results from your speakers over your local network and doesn't send them anywhere.
-- While you [share tags with Bermuda](#show-a-tags-room-with-bermuda-experimental), the MAC address and signal strength of every device you track by MAC address, not only tags, and of every phone that you [turned this on for](#share-a-phone-with-bermuda), and which speaker heard it, are available in Home Assistant for about 4 seconds after each scan starts. Bermuda reads them there, and other integrations can too. That includes other people's devices, if you entered their MAC addresses. An address that belongs to any other phone you track by IRK in the Google Home integration isn't shared, and neither is any address that you don't track there.
-    - The integration never shares an IRK: it shares a phone's current addresses, their signal strength and which speaker heard them. Bermuda takes the IRK from Private BLE Device, and recognizes the addresses with it.
-    - Private BLE Device and Bermuda use the full IRK of a phone that you add to Private BLE Device to identify its devices and entities. Every signed-in Home Assistant user can read it there, not only administrators, whether or not you share the phone here.
-    - If you entered a phone's current address as a MAC address and also track the phone by IRK, only the phone's switch decides. The address isn't shared either once you delete the phone, unless you delete the MAC address too and add it again. The integration can only tell this if it was loaded while you tracked both.
-    - Bermuda's sensors and its tracker show a phone's room to everyone who can see them. The `current_mac` attribute of the sensors shows the last address that Bermuda saw. Home Assistant keeps the history of all of them for 10 days by default, and long-term statistics of **Distance** for longer. If you don't want a record of someone's rooms, [keep them out of the history](#keep-a-phones-rooms-out-of-the-history) before you add the phone to Private BLE Device. If you turn sharing off, what was recorded stays.
-    - Bermuda's debug log and the reply of its `bermuda.dump_devices` action can contain a phone's IRK and address, whether you share it here or not. Check them before you post them.
-    - Bermuda also adds room sensors for every device in Home Assistant's Private BLE Device integration, such as the phones of people in your home, without asking you to select them. It hears those devices through Home Assistant's own Bluetooth adapter or Bluetooth proxies, and gets no IRK from this integration. If you also entered a phone's current MAC address here, and don't track that phone here by IRK, your speakers' readings of it count too. Turning this option off doesn't remove the sensors. If you don't want them, open the **Private BLE Device** integration page before you add Bermuda, and select **⋮** > **Disable** for each phone there. This also turns off its tracker in that integration. Disabling only the phone's device or its tracker entity isn't enough. If Bermuda is already running, see [Stop showing a phone's room](#stop-showing-a-phones-room). Or let Bermuda add the sensors, and then disable them.
-    - The diagnostics file of Home Assistant's Bluetooth integration can contain these addresses: check it before you share it.
-    - Bermuda keeps the devices you selected in it, and Home Assistant keeps the history of their sensors. Turning the option off stops sharing at once, but doesn't delete either.
-    - Home Assistant's Bluetooth integration can keep an ID made up for each speaker, without any addresses it heard.
+- A [room sensor](#show-which-room-a-device-is-in) shows everyone who can sign in to your Home Assistant which room a device is probably in, and Home Assistant records it in its history unless you exclude it. To choose the room, the integration uses only the signal strengths of the last minute. It keeps them in memory, not in the history. The diagnostics file shows how your speakers scan, but neither rooms nor readings.
 - For restart continuity, it keeps one latest snapshot per integration entry in Home Assistant's local `.storage` directory. It contains tracker state and original evidence/expiry times, plus opaque scanner registry or random record IDs and reply/expiry times. It does not contain radio readings, addresses, IRKs, speaker names, local tokens or a history of movements. Its size depends on tracked devices and recent scanner records; it is replaced and pruned, not appended daily. The file is private local storage, not encryption.
 
 ## Known limitations
 
 - Whether scanning affects audio that a speaker plays over Bluetooth hasn't been tested. If you notice dropouts, turn off Bluetooth tracking or exclude that speaker.
 - A speaker that sits near a wall can hear a phone outside, as long as the signal is stronger than -80 dBm. The phone then shows `home` while you're just outside.
-- A silent speaker may be the only one hearing a device that is still home. Once that speaker's timeout expires, scans from the others, which don't hear the device, can incorrectly show `not_home`. While no speaker is active, or an active speaker hasn't scanned without a break for the last 90 seconds (or [listened for long enough](#what-changes-for-your-trackers) while it shares tags or phones with Bermuda), the integration never infers away: it keeps the last confirmed state only until 5 minutes after that confirmation, then shows `unavailable`; without any confirmation it stays `unknown`.
+- A silent speaker may be the only one hearing a device that is still home. Once that speaker's timeout expires, scans from the others, which don't hear the device, can incorrectly show `not_home`. While no speaker is active, or an active speaker hasn't scanned without a break for the last 90 seconds (or [listened for long enough](#what-changes-for-your-trackers) in short scans for a room sensor), the integration never infers away: it keeps the last confirmed state only until 5 minutes after that confirmation, then shows `unavailable`; without any confirmation it stays `unknown`.
 - A tracker that starts with its saved state may hide an arrival or departure during the downtime until the speakers hear the device or confirm `not_home`, or until 5 minutes have passed since the saved confirmation. Because a home confirmation can use a sighting almost 90 seconds earlier, saved home can represent a sighting nearly six and a half minutes old. Saved state doesn't change the normal 90-second presence window. The optional additional departure delay can postpone `not_home` even when the speakers could confirm it, but neither saved state nor the delay guarantees that intermittent false-away transitions disappear.
 - Local writes are best effort. A failed write or interrupted process can lose recent confirmations, leave older still-unexpired state, or forget which speakers were recently active. A disable/re-enable completed before the integration could observe it cannot always be reconstructed after process loss. Wrong system time during downtime can also make saved ages unreliable; detected time discontinuities discard continuity and start fresh.

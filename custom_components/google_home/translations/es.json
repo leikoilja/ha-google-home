@@ -99,6 +99,9 @@
       },
       "wifi_network": {
         "name": "Red Wi-Fi"
+      },
+      "room": {
+        "name": "Habitación"
       }
     },
     "switch": {
@@ -267,7 +270,7 @@
             "name": "Nombre del rastreador, por ejemplo Teléfono de Alex.",
             "private_ble_device": "Opcional. Elige un teléfono que ya esté en la integración Private BLE Device de Home Assistant en lugar de introducir su IRK. La IRK se copia una sola vez: después, Google Home rastrea el teléfono por su cuenta, aunque más adelante lo deshabilites o lo elimines en Private BLE Device. Pide primero permiso al propietario del teléfono.",
             "irk_or_mac": "La Identity Resolving Key (clave de resolución de identidad) de un teléfono, como {irk_hex_length} dígitos hexadecimales o en base64, o una dirección MAC como AA:BB:CC:DD:EE:FF.",
-            "additional_departure_delay": "Tiempo adicional después del período normal de presencia de {presence_window} segundos antes de pasar de «En casa» a «Fuera». Los tiempos normales no añaden ningún retardo. Un retardo mayor también retrasa la detección de una salida real. Si los escaneos no pueden confirmar la ausencia, el rastreador puede pasar a no disponible."
+            "additional_departure_delay": "Tiempo adicional después del período normal de presencia de {presence_window} segundos antes de pasar de «En casa» a «Ausente». Los tiempos normales no añaden ningún retardo. Un retardo mayor también retrasa la detección de una salida real. Si los escaneos no pueden confirmar la ausencia, el rastreador puede pasar a no disponible."
           }
         },
         "reconfigure": {
@@ -275,11 +278,11 @@
           "description": "Cambia cómo se rastrea este dispositivo. No hace falta que vuelvas a introducir su IRK ni su dirección MAC.",
           "data": {
             "additional_departure_delay": "Retardo adicional de salida",
-            "share_with_bermuda": "Compartir con Bermuda (experimental)"
+            "room_sensor": "Sensor de habitación (experimental)"
           },
           "data_description": {
-            "additional_departure_delay": "Tiempo adicional después del período normal de presencia de {presence_window} segundos antes de pasar de «En casa» a «Fuera». Los tiempos normales no añaden ningún retardo. Un retardo mayor también retrasa la detección de una salida real. Si los escaneos no pueden confirmar la ausencia, el rastreador puede pasar a no disponible.",
-            "share_with_bermuda": "Para usuarios avanzados: permite que la integración Bermuda use tus altavoces para estimar en qué habitación está este teléfono. Pide primero permiso al propietario del teléfono. También debes activar «Compartir etiquetas localizadoras con Bermuda» en las opciones de Google Home y añadir el teléfono a la integración Private BLE Device con la misma IRK. Una vez que el teléfono esté allí, cualquier usuario que haya iniciado sesión en Home Assistant podrá leer su IRK, no solo los administradores. Mientras esta opción esté activada, todos los rastreadores pueden mostrar «Fuera» más tarde de lo habitual o mostrarlo por error con más frecuencia. Desactivarla no impide que Bermuda siga rastreando el teléfono mediante adaptadores o proxies Bluetooth. Antes de activarla, consulta {docs_url}."
+            "additional_departure_delay": "Tiempo adicional después del período normal de presencia de {presence_window} segundos antes de pasar de «En casa» a «Ausente». Los tiempos normales no añaden ningún retardo. Un retardo mayor también retrasa la detección de una salida real. Si los escaneos no pueden confirmar la ausencia, el rastreador puede pasar a no disponible.",
+            "room_sensor": "Añade un sensor que muestra en qué habitación está probablemente este dispositivo, según la intensidad con la que lo detecta cada altavoz. La habitación puede ser incorrecta o no estar actualizada. Pide primero permiso al propietario del teléfono. Mientras esta opción esté activada para algún dispositivo, tus altavoces hacen escaneos más cortos y todos los rastreadores pueden mostrar «Ausente» más tarde de lo habitual o mostrarlo por error con más frecuencia. Antes de activarla, consulta {docs_url}."
           }
         }
       },
@@ -316,13 +319,11 @@
             "name": "Bluetooth",
             "data": {
               "bluetooth_tracking": "Seguimiento por Bluetooth",
-              "bluetooth_excluded_speakers": "Altavoces no usados para el seguimiento por Bluetooth",
-              "bluetooth_bermuda": "Compartir etiquetas localizadoras con Bermuda (experimental)"
+              "bluetooth_excluded_speakers": "Altavoces no usados para el seguimiento por Bluetooth"
             },
             "data_description": {
               "bluetooth_tracking": "Usa tus altavoces para saber si tu teléfono u otros dispositivos Bluetooth están en casa. Después de activarlo, selecciona «Rastrear un dispositivo Bluetooth» en la página de la integración para cada dispositivo que quieras rastrear. Mientras esté desactivado, la integración no envía ninguna solicitud Bluetooth a tus altavoces.",
-              "bluetooth_excluded_speakers": "Altavoces que no buscan dispositivos Bluetooth. Añade un altavoz que esté desenchufado o fuera de servicio.",
-              "bluetooth_bermuda": "Para usuarios avanzados: permite que la integración Bermuda estime en qué habitación está una etiqueta localizadora. Necesita Bermuda 0.9.0-pre1 o posterior. Se comparten todos los dispositivos que rastreas por su dirección MAC, no solo las etiquetas. Un teléfono que rastreas por su IRK solo se comparte si también activas «Compartir con Bermuda» para ese teléfono en «Reconfigurar». Tus altavoces reciben unas 14 veces más solicitudes Bluetooth, y todos los rastreadores, incluidos los de los teléfonos, pueden mostrar «Fuera» más tarde de lo habitual o mostrarlo por error con más frecuencia."
+              "bluetooth_excluded_speakers": "Altavoces que no buscan dispositivos Bluetooth. Añade un altavoz que esté desenchufado o fuera de servicio."
             }
           }
         }
